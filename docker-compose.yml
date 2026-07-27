@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sigetic_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: admin_darz
+      POSTGRES_PASSWORD: inefable1152
+      POSTGRES_DB: sigetic_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

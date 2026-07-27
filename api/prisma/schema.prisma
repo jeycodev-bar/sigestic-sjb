@@ -1,0 +1,508 @@
+// =============================================================================
+// api/prisma/schema.prisma
+// SiGeTIC — Sistema Integrado de Gestión de Soporte Técnico e Inventario TIC
+// Municipalidad Distrital de San Juan Bautista
+// -----------------------------------------------------------------------------
+// Nivel: Enterprise-grade | ORM: Prisma | DB: PostgreSQL
+// Convenciones: snake_case en DB, relaciones explícitas, enums controlados,
+//               índices en todas las FKs y campos de búsqueda frecuente.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+// ENUMS
+// Todos los valores de dominio cerrado están tipados. Ningún campo de estado
+// usa String libre — eso elimina inconsistencias de datos en producción.
+// =============================================================================
+
+// Roles del sistema — controla qué endpoints puede llamar cada usuario
+enum RolUsuario {
+  SOLICITANTE   // Cualquier oficina: crea tickets, consulta estado, evalúa
+  TECNICO       // Personal TIC: gestiona tickets, inventario, mantenimientos
+  ADMINISTRADOR // Jefe TIC: acceso total + reportes + configuración
+
+  @@map("rol_usuario")
+}
+
+// Ciclo de vida completo del ticket (7 estados auditables)
+// PENDIENTE → ASIGNADO → EN_PROGRESO → [EN_ESPERA] → RESUELTO → CERRADO
+//                                    ↘ CANCELADO (en cualquier momento)
+enum EstadoTicket {
+  PENDIENTE    // Creado, sin técnico asignado
+  ASIGNADO     // Técnico designado, aún no inicia atención
+  EN_PROGRESO  // Técnico trabajando activamente
+  EN_ESPERA    // Bloqueado: esperando respuesta del solicitante o insumos
+  RESUELTO     // Solución aplicada, pendiente de confirmación del solicitante
+  CERRADO      // Confirmado por el solicitante o cerrado automáticamente (48h)
+  CANCELADO    // Anulado con justificación
+
+  @@map("estado_ticket")
+}
+
+// Prioridad con 4 niveles — CRITICA justifica SLA diferenciado en reportes
+enum Prioridad {
+  BAJA
+  MEDIA
+  ALTA
+  CRITICA // Impacto institucional inmediato (servidor caído, sistema de pagos, etc.)
+
+  @@map("prioridad")
+}
+
+// Tipo de acción registrada en el historial de seguimiento
+enum TipoAccion {
+  CREACION      // Registro inicial del ticket
+  ASIGNACION    // Técnico asignado o reasignado
+  CAMBIO_ESTADO // Transición de estado con o sin comentario
+  COMENTARIO    // Nota sin cambio de estado
+  RESOLUCION    // Cierre técnico con solución documentada
+  EVALUACION    // Solicitante calificó la atención
+
+  @@map("tipo_accion")
+}
+
+// Estados del ciclo de notificación — reemplaza el booleano enviado:Boolean
+// Permite reintentos del job node-cron sin pérdida de trazabilidad
+enum EstadoNotificacion {
+  PENDIENTE // En cola, aún no procesado por el job
+  ENVIADO   // Nodemailer confirmó entrega
+  FALLIDO   // Nodemailer lanzó error — campo error_mensaje registra el detalle
+
+  @@map("estado_notificacion")
+}
+
+// Tipo de evento que disparó la notificación
+enum TipoNotificacion {
+  CREACION_TICKET       // Nuevo ticket registrado
+  ASIGNACION_TICKET     // Técnico asignado
+  CAMBIO_ESTADO         // Cualquier transición de estado
+  COMENTARIO_PUBLICO    // Nota visible al solicitante
+  RESOLUCION_TICKET     // Ticket marcado como RESUELTO
+  CIERRE_TICKET         // Ticket CERRADO (por evaluación o automático)
+  MANTENIMIENTO_PROXIMO // Alerta de mantenimiento en ≤7 días (job diario)
+
+  @@map("tipo_notificacion")
+}
+
+// Estado del activo — nomenclatura alineada a Contraloría General de la República
+enum EstadoActivo {
+  OPERATIVO        // En uso normal
+  EN_MANTENIMIENTO // Fuera de servicio temporalmente
+  DE_BAJA          // Dado de baja formalmente
+  EN_ALMACEN       // Sin asignar, en depósito TIC
+
+  @@map("estado_activo")
+}
+
+// Tipo de mantenimiento
+enum TipoMantenimiento {
+  PREVENTIVO  // Programado proactivamente
+  CORRECTIVO  // En respuesta a una falla
+
+  @@map("tipo_mantenimiento")
+}
+
+// Estado del mantenimiento — reemplaza el String libre del esquema original
+enum EstadoMantenimiento {
+  PROGRAMADO   // Registrado y pendiente de ejecución
+  EN_EJECUCION // Técnico trabajando en el equipo
+  FINALIZADO   // Completado con fecha real registrada
+  CANCELADO    // Anulado con justificación
+
+  @@map("estado_mantenimiento")
+}
+
+// =============================================================================
+// MODELO: Area
+// Soporta jerarquía organizacional recursiva (Gerencia → Subgerencia → Unidad).
+// Un área tiene exactamente un responsable (@unique en responsable_id).
+// =============================================================================
+
+model Area {
+  id          String  @id @default(uuid()) @db.Uuid
+  nombre      String  @unique
+  codigo      String? @unique // Ej: "GM-001", "GT-TIC-002"
+  descripcion String?
+  ubicacion   String? // Ej: "Piso 2, Oficina 204"
+  activo      Boolean @default(true)
+
+  // Jerarquía organizacional recursiva
+  area_padre_id String? @db.Uuid
+  area_padre    Area?   @relation("AreaJerarquia", fields: [area_padre_id], references: [id], onDelete: Restrict)
+  sub_areas     Area[]  @relation("AreaJerarquia")
+
+  // Responsable del área (1:1 — un usuario dirige exactamente un área)
+  responsable_id String?  @unique @db.Uuid
+  responsable    Usuario? @relation("AreaResponsable", fields: [responsable_id], references: [id], onDelete: SetNull)
+
+  // Relaciones inversas
+  usuarios          Usuario[]  @relation("UsuariosArea")
+  activos           Activo[]
+  traslados_origen  Traslado[] @relation("AreaOrigen")
+  traslados_destino Traslado[] @relation("AreaDestino")
+  tickets           Ticket[]   // Área que origina el ticket
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@index([area_padre_id])
+  @@map("areas")
+}
+
+// =============================================================================
+// MODELO: Usuario
+// Actor central del sistema. El rol determina qué puede hacer en cada módulo.
+// Un usuario desactivado (activo=false) no puede autenticarse pero sus registros
+// históricos se preservan (no se elimina en cascada).
+// =============================================================================
+
+model Usuario {
+  id       String     @id @default(uuid()) @db.Uuid
+  nombre   String
+  email    String     @unique
+  password String     // bcrypt hash — nunca se almacena en texto plano
+  rol      RolUsuario
+  activo   Boolean    @default(true) // false = suspendido sin eliminar historial
+
+  area_id String? @db.Uuid
+  area    Area?   @relation("UsuariosArea", fields: [area_id], references: [id], onDelete: SetNull)
+
+  // Si este usuario dirige un área (relación inversa 1:1)
+  area_dirigida Area? @relation("AreaResponsable")
+
+  // ── Relaciones Help Desk ──────────────────────────────────────────────────
+  tickets_solicitados   Ticket[]            @relation("SolicitanteTickets")
+  tickets_atendidos     Ticket[]            @relation("TecnicoTickets")
+  seguimientos          SeguimientoTicket[]
+  evaluaciones_dadas    Evaluacion[]
+  notificaciones        Notificacion[]
+
+  // ── Relaciones Inventario ─────────────────────────────────────────────────
+  activos_asignados     Activo[]        @relation("ActivosAsignados")
+  mantenimientos        Mantenimiento[] @relation("TecnicoMantenimientos")
+  traslados_autorizados Traslado[]      @relation("AutorizadorTraslados")
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@index([area_id])
+  @@index([email])
+  @@index([rol])  // Frecuente en filtros: listar todos los técnicos, etc.
+  @@map("usuarios")
+}
+
+// =============================================================================
+// MODELO: CategoriaActivo
+// Clasificación del parque tecnológico (Laptops, Impresoras, Servidores, etc.)
+// =============================================================================
+
+model CategoriaActivo {
+  id          String  @id @default(uuid()) @db.Uuid
+  nombre      String  @unique
+  descripcion String?
+  activo      Boolean @default(true)
+
+  activos Activo[]
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@map("categorias_activo")
+}
+
+// =============================================================================
+// MODELO: CategoriaProblema
+// Clasifica el tipo de incidencia del Help Desk.
+// prioridad_sugerida usa el mismo enum Prioridad — consistencia garantizada.
+// Es nullable: si no se sugiere prioridad, el solicitante elige libremente.
+// =============================================================================
+
+model CategoriaProblema {
+  id                 String    @id @default(uuid()) @db.Uuid
+  nombre             String    @unique
+  descripcion        String?
+  prioridad_sugerida Prioridad? // Nullable — tipado con el enum, no un Int libre
+  activo             Boolean   @default(true)
+
+  tickets Ticket[]
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@map("categorias_problema")
+}
+
+// =============================================================================
+// MODELO: Activo
+// Representa un bien patrimonial TIC de la municipalidad.
+// codigo_patrimonial sigue la nomenclatura de Contraloría General.
+// La vinculación activo → tickets es la integración central entre módulos.
+// =============================================================================
+
+model Activo {
+  id                 String       @id @default(uuid()) @db.Uuid
+  nombre             String?      // Nombre descriptivo interno (opcional)
+  codigo_patrimonial String       @unique // Código oficial — único e irrepetible
+  marca              String
+  modelo             String
+  numero_serie       String?      @unique // Nullable: algunos equipos no tienen
+  estado             EstadoActivo @default(OPERATIVO)
+  fecha_adquisicion  DateTime?
+  valor_compra       Decimal?     @db.Decimal(10, 2)
+  observaciones      String?      @db.Text
+
+  imagen_url  String?  // Ruta relativa al servidor: /uploads/activos/uuid.jpg
+
+  categoria_id String          @db.Uuid
+  categoria    CategoriaActivo @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+
+  area_id String @db.Uuid
+  area    Area   @relation(fields: [area_id], references: [id], onDelete: Restrict)
+
+  usuario_asignado_id String?  @db.Uuid
+  usuario_asignado    Usuario? @relation("ActivosAsignados", fields: [usuario_asignado_id], references: [id], onDelete: SetNull)
+
+  // Punto de integración Help Desk ↔ Inventario
+  tickets        Ticket[]
+  mantenimientos Mantenimiento[]
+  traslados      Traslado[]
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@index([categoria_id])
+  @@index([area_id])
+  @@index([usuario_asignado_id])
+  @@index([estado])             // Frecuente en dashboard y filtros de inventario
+  @@map("activos")
+}
+
+// =============================================================================
+// MODELO: Mantenimiento
+// Registro de intervenciones técnicas sobre un activo.
+// estado usa EstadoMantenimiento (enum) — reemplaza el String libre original.
+// El job node-cron (CU-16) consulta estado=PROGRAMADO con fecha próxima.
+// =============================================================================
+
+model Mantenimiento {
+  id               String              @id @default(uuid()) @db.Uuid
+  tipo             TipoMantenimiento
+  descripcion      String              @db.Text
+  fecha_programada DateTime
+  fecha_realizada  DateTime?           // Se registra al marcar FINALIZADO
+  estado           EstadoMantenimiento @default(PROGRAMADO)
+  observaciones    String?             @db.Text // Notas post-ejecución
+
+  activo_id String @db.Uuid
+  activo    Activo @relation(fields: [activo_id], references: [id], onDelete: Cascade)
+
+  tecnico_id String  @db.Uuid
+  tecnico    Usuario @relation("TecnicoMantenimientos", fields: [tecnico_id], references: [id], onDelete: Restrict)
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@index([activo_id])
+  @@index([tecnico_id])
+  @@index([estado, fecha_programada]) // Índice compuesto para el job CU-16
+  @@map("mantenimientos")
+}
+
+// =============================================================================
+// MODELO: Traslado
+// Registra el movimiento físico de un activo entre áreas.
+// El servicio registrarTraslado() actualiza activo.area_id y crea este registro
+// en una sola transacción Prisma — garantiza consistencia.
+// =============================================================================
+
+model Traslado {
+  id             String   @id @default(uuid()) @db.Uuid
+  fecha_traslado DateTime @default(now())
+  motivo         String   @db.Text
+
+  activo_id String @db.Uuid
+  activo    Activo @relation(fields: [activo_id], references: [id], onDelete: Cascade)
+
+  origen_area_id String @db.Uuid
+  origen_area    Area   @relation("AreaOrigen", fields: [origen_area_id], references: [id], onDelete: Restrict)
+
+  destino_area_id String @db.Uuid
+  destino_area    Area   @relation("AreaDestino", fields: [destino_area_id], references: [id], onDelete: Restrict)
+
+  usuario_autoriza_id String  @db.Uuid
+  usuario_autoriza    Usuario @relation("AutorizadorTraslados", fields: [usuario_autoriza_id], references: [id], onDelete: Restrict)
+
+  fecha_actualizacion DateTime @updatedAt
+
+  @@index([activo_id])
+  @@index([origen_area_id])
+  @@index([destino_area_id])
+  @@index([fecha_traslado]) // Para reportes de traslados por período
+  @@map("traslados")
+}
+
+// =============================================================================
+// MODELO: Ticket
+// Núcleo del módulo Help Desk. El campo activo_id es el vínculo de integración
+// con el inventario: desde cualquier activo se puede consultar todos sus tickets.
+// tiempo_atencion_min se calcula al resolver y se persiste para reportes CU-08.
+// =============================================================================
+
+model Ticket {
+  id            String       @id @default(uuid()) @db.Uuid
+  numero_ticket String       @unique // Generado por el servicio: TIC-YYYY-NNNN
+  titulo        String
+  descripcion   String       @db.Text
+  prioridad     Prioridad
+  estado        EstadoTicket @default(PENDIENTE)
+
+  // Campos calculados o registrados en transiciones de estado
+  fecha_creacion      DateTime  @default(now())
+  fecha_actualizacion DateTime  @updatedAt
+  fecha_asignacion    DateTime? // Se llena al pasar a ASIGNADO
+  fecha_resolucion    DateTime? // Se llena al pasar a RESUELTO
+  tiempo_atencion_min Int?      // fecha_resolucion - fecha_creacion en minutos
+  solucion_aplicada   String?   @db.Text // Obligatorio al resolver (validado en servicio)
+
+  solicitante_id String  @db.Uuid
+  tecnico_id     String? @db.Uuid // Nullable: el ticket puede estar sin asignar
+  activo_id      String? @db.Uuid // Nullable: no todo ticket tiene activo vinculado
+  categoria_id   String  @db.Uuid
+  area_id        String  @db.Uuid // Área que origina el ticket
+
+  solicitante Usuario           @relation("SolicitanteTickets", fields: [solicitante_id], references: [id], onDelete: Restrict)
+  tecnico     Usuario?          @relation("TecnicoTickets", fields: [tecnico_id], references: [id], onDelete: SetNull)
+  activo      Activo?           @relation(fields: [activo_id], references: [id], onDelete: SetNull)
+  categoria   CategoriaProblema @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  area        Area               @relation(fields: [area_id], references: [id], onDelete: Restrict)
+
+  seguimientos   SeguimientoTicket[]
+  adjuntos       AdjuntoTicket[]
+  notificaciones Notificacion[]
+  evaluacion     Evaluacion?         // Relación 1:1 — un ticket tiene máximo una evaluación
+
+  @@index([solicitante_id])
+  @@index([tecnico_id])
+  @@index([activo_id])
+  @@index([categoria_id])
+  @@index([area_id])
+  @@index([estado])                  // Muy frecuente en filtros del panel TIC
+  @@index([prioridad])
+  @@index([estado, prioridad])       // Índice compuesto para "tickets críticos pendientes"
+  @@index([fecha_creacion])          // Para reportes por período
+  @@map("tickets")
+}
+
+// =============================================================================
+// MODELO: SeguimientoTicket
+// Historial completo e inmutable de cada ticket. Cada cambio de estado, comentario
+// o asignación genera una fila nueva — nunca se actualiza ni elimina.
+// es_publico controla si el solicitante puede ver la nota en su panel.
+// =============================================================================
+
+model SeguimientoTicket {
+  id              String        @id @default(uuid()) @db.Uuid
+  tipo_accion     TipoAccion
+  comentario      String?       @db.Text
+  estado_anterior EstadoTicket? // Null en la creación inicial
+  estado_nuevo    EstadoTicket?
+  es_publico      Boolean       @default(false) // true = visible al solicitante
+  fecha           DateTime      @default(now())
+
+  ticket_id  String @db.Uuid
+  usuario_id String @db.Uuid
+
+  ticket  Ticket  @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([ticket_id])
+  @@index([usuario_id])
+  @@index([ticket_id, es_publico]) // Para filtrar solo notas públicas del solicitante
+  @@map("seguimiento_ticket")
+}
+
+// =============================================================================
+// MODELO: AdjuntoTicket
+// Archivos adjuntos procesados por Multer.
+// La ruta almacena la ruta relativa en el servidor (/uploads/uuid_filename.ext).
+// tamanio_bytes permite validar y mostrar el peso del archivo en la UI.
+// =============================================================================
+
+model AdjuntoTicket {
+  id             String   @id @default(uuid()) @db.Uuid
+  nombre_archivo String   // Nombre original del archivo (para mostrar en UI)
+  ruta           String   // Ruta relativa en servidor: /uploads/abc123_foto.png
+  tipo_mime      String   // image/png, application/pdf, etc.
+  tamanio_bytes  Int      // Tamaño en bytes para mostrar en UI y validar límites
+  fecha_subida   DateTime @default(now())
+
+  ticket_id String @db.Uuid
+  ticket    Ticket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+
+  @@index([ticket_id])
+  @@map("adjuntos_ticket")
+}
+
+// =============================================================================
+// MODELO: Notificacion
+// Cola de notificaciones por email procesada por el job node-cron (CU-07).
+// estado usa EstadoNotificacion (3 valores) en lugar del booleano enviado:Boolean,
+// permitiendo distinguir "pendiente de envío" de "falló el envío".
+// error_mensaje almacena el stack/mensaje de Nodemailer para diagnóstico.
+// =============================================================================
+
+model Notificacion {
+  id             String              @id @default(uuid()) @db.Uuid
+  tipo           TipoNotificacion
+  asunto         String
+  cuerpo         String              @db.Text
+  estado         EstadoNotificacion  @default(PENDIENTE) // Reemplaza enviado:Boolean
+  error_mensaje  String?             @db.Text // Populated on FALLIDO
+  fecha_envio    DateTime?           // Populated on ENVIADO
+  fecha_creacion DateTime            @default(now())
+
+  ticket_id       String  @db.Uuid
+  destinatario_id String  @db.Uuid
+
+  ticket       Ticket  @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  destinatario Usuario @relation(fields: [destinatario_id], references: [id], onDelete: Cascade)
+
+  @@index([ticket_id])
+  @@index([destinatario_id])
+  @@index([estado])               // El job consulta WHERE estado = 'PENDIENTE' cada minuto
+  @@index([estado, fecha_creacion]) // Para reintentos: FALLIDO más antiguos primero
+  @@map("notificaciones")
+}
+
+// =============================================================================
+// MODELO: Evaluacion
+// El solicitante califica la atención una vez que el ticket está RESUELTO.
+// La relación ticket_id @unique garantiza máximo una evaluación por ticket.
+// Al crear la evaluación, el servicio cambia el ticket a CERRADO en la misma
+// transacción Prisma.
+// =============================================================================
+
+model Evaluacion {
+  id           String   @id @default(uuid()) @db.Uuid
+  calificacion Int      @db.SmallInt // 1 a 5 — validado en el servicio/controller
+  comentario   String?  @db.Text
+  fecha        DateTime @default(now())
+
+  ticket_id      String  @unique @db.Uuid // @unique garantiza 1 evaluación por ticket
+  solicitante_id String  @db.Uuid
+
+  ticket       Ticket  @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  solicitante  Usuario @relation(fields: [solicitante_id], references: [id], onDelete: Restrict)
+
+  @@index([solicitante_id])
+  @@index([calificacion]) // Para calcular promedio y distribución en reportes CU-08
+  @@map("evaluaciones")
+}

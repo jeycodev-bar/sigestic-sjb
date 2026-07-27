@@ -1,0 +1,9 @@
+packages:
+  - api
+  - web
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - bcrypt
+  - esbuild
+  - prisma
