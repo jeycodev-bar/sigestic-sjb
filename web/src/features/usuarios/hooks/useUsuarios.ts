@@ -7,19 +7,18 @@ const USUARIOS_KEY = 'usuarios' as const;
 
 export const useUsuarios = (filtros: FiltrosUsuario = {}) =>
     useQuery({
-        queryKey: [USUARIOS_KEY, 'lista', filtros], //CONSISTENCIA DE CACHÉ: 'lista' aísla las consultas de colecciones
-        queryFn: () => UsuariosAPI.getAll(filtros),
+        queryKey: [USUARIOS_KEY, 'lista', filtros],
+        queryFn: () => UsuariosAPI.obtenerTodos(filtros),
         placeholderData: (prev) => prev,
-        staleTime: 1000 * 30, // 30 segundos de gracia para evitar spam al servidor
+        staleTime: 1000 * 30,
     });
 
 export const useCrearUsuario = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (data: CrearUsuarioDTO) => UsuariosAPI.create(data),
+        mutationFn: (data: CrearUsuarioDTO) => UsuariosAPI.crear(data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] }); //INVALIDACIÓN DIRIGIDA: Solo refresca los listados activos
-            // También invalida el selector de técnicos en formularios
+            queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
             queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
         },
     });
@@ -40,20 +39,14 @@ export const useCambiarEstadoUsuario = () => {
 export const useActualizarUsuario = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({
-            id,
-            data,
-        }: {
-            id: string;
-            data: ActualizarUsuarioDTO;
-        }) => UsuariosAPI.actualizar(id, data),
-        onSuccess: (respuesta) => {
+        mutationFn: ({ id, data }: { id: string; data: ActualizarUsuarioDTO }) =>
+            UsuariosAPI.actualizar(id, data),
+        onSuccess: () => {
+            // El componente que llama .mutate() ya recibe ActualizarUsuarioResponse
+            // completo (con advertencia y activosAfectados) en su propio onSuccess —
+            // no hace falta reenviarlo desde acá.
             queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
             queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
-
-            // Si hay advertencia, se maneja en el componente que llama a la mutación
-            // devolvemos la respuesta completa para que el componente la procese
-            return respuesta;
         },
     });
 };

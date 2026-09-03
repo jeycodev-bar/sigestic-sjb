@@ -1,4 +1,4 @@
-// web/src/features/inventario/inventarioPage.tsx
+// web/src/features/inventario/InventarioPage.tsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -8,163 +8,112 @@ import {
 } from 'lucide-react';
 
 import { Paginador } from '../../components/ui/Paginador';
+import { InputBusqueda } from '../../components/ui/InputBusqueda';
 
 import { useActivos, useEstadisticasInventario } from './hooks/useInventario';
 import { ActivoFormModal } from './components/ActivoFormModal';
 import { TrasladoModal } from './components/TrasladoModal';
 import { useAuth } from '../../hooks/useAuth';
+import { useFiltrosPaginados } from '../../hooks/useFiltrosPaginados';
 
 import type { Activo, EstadoActivo } from '../../types';
 import type { FiltrosActivo } from './api/inventario.api';
 
-import { InputBusqueda } from '../../components/ui/InputBusqueda';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Tipos locales
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * El endpoint de listado incluye _count (tickets y mantenimientos).
- * Se extiende aquí para no contaminar el tipo global Activo,
- * ya que _count solo existe en el contexto paginado.
- */
 type ActivoEnLista = Activo & {
-    _count: {
-        tickets: number;
-        mantenimientos: number;
-    };
+    _count: { tickets: number; mantenimientos: number };
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Configuración de estado (badge + tarjeta KPI + ícono)
-// ─────────────────────────────────────────────────────────────────────────────
+type FiltrosPropiosInventario = Omit<FiltrosActivo, 'page' | 'limit'>;
 
 interface EstadoConf {
     label: string;
-    /** Clases del badge inline en la fila */
     badgeClass: string;
-    /** Clases de la tarjeta KPI clickeable */
     cardClass: string;
-    /** Ícono representativo */
     Icon: React.ElementType;
 }
 
 const ESTADO_CONFIG: Record<EstadoActivo, EstadoConf> = {
     OPERATIVO: {
         label: 'Operativo',
-        badgeClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
-        cardClass: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100',
+        badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-1 ring-inset ring-emerald-500/20',
+        cardClass: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-800 dark:text-emerald-400 hover:bg-emerald-500/10',
         Icon: CheckCircle2,
     },
     EN_MANTENIMIENTO: {
         label: 'En mantenimiento',
-        badgeClass: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
-        cardClass: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
+        badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-1 ring-inset ring-amber-500/20',
+        cardClass: 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-400 hover:bg-amber-500/10',
         Icon: Wrench,
     },
     EN_ALMACEN: {
         label: 'En almacén',
-        badgeClass: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
-        cardClass: 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+        badgeClass: 'bg-surface-muted text-text-muted ring-1 ring-inset ring-ui-border',
+        cardClass: 'border-ui-border bg-surface-muted text-text-muted hover:bg-surface-hover',
         Icon: Warehouse,
     },
     DE_BAJA: {
         label: 'De baja',
-        badgeClass: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
-        cardClass: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100',
+        badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-1 ring-inset ring-rose-500/20',
+        cardClass: 'border-rose-500/30 bg-rose-500/5 text-rose-800 dark:text-rose-400 hover:bg-rose-500/10',
         Icon: XCircle,
     },
 };
 
-// Columnas de la tabla con sus anchos mínimos para no romperse en pantallas chicas
 const COLUMNAS = [
     { label: 'Código', minWidth: 'min-w-[140px]' },
-    { label: 'Equipo', minWidth: 'min-w-[280px]' },
+    { label: 'Equipo', minWidth: 'min-w-[260px]' },
     { label: 'Categoría', minWidth: 'min-w-[130px]' },
     { label: 'Área', minWidth: 'min-w-[160px]' },
-    { label: 'Estado', minWidth: 'min-w-[150px]' },
+    { label: 'Estado', minWidth: 'min-w-[170px]' },
     { label: 'Tickets', minWidth: 'min-w-[90px]' },
-    { label: 'Acciones', minWidth: 'min-w-[100px]' },
+    { label: 'Mttos.', minWidth: 'min-w-[90px]' },
+    { label: 'Acciones', minWidth: 'min-w-[110px]' },
 ] as const;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Componente principal
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const InventarioPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
 
-    const [filtros, setFiltros] = useState<FiltrosActivo>({ page: 1, limit: 20 });
+    const { filtros, actualizarFiltros, limpiarFiltros, pagination } =
+        useFiltrosPaginados<FiltrosPropiosInventario>({}, { initialLimit: 20 });
+
     const [busquedaInput, setBusquedaInput] = useState('');
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [activoTraslado, setActivoTraslado] = useState<Activo | null>(null);
 
-    const { data: resultado, isLoading, isError } = useActivos(filtros);
+    const { data: resultado, isLoading, isError, isFetching } = useActivos(filtros);
     const { data: stats } = useEstadisticasInventario();
 
     const activos = (resultado?.data ?? []) as ActivoEnLista[];
-    const pagination = resultado?.pagination;
-
-    // ── Handlers ─────────────────────────────────────────────────────────────
-
-    const handleBuscar = () => {
-        setFiltros((prev) => ({
-            ...prev,
-            busqueda: busquedaInput.trim() || undefined,
-            page: 1,
-        }));
-    };
-
-    const handleClearBusqueda = () => {
-        // Caso A: Si el backend ya tenía un filtro de búsqueda activo, lo removemos y refrescamos
-        if (filtros.busqueda) {
-            setFiltros((prev) => ({
-                ...prev,
-                busqueda: undefined, // Elimina el parámetro de los filtros
-                page: 1,            // Reinicia siempre a la primera página
-            }));
-        }
-        // Caso B: Si filtros.busqueda era undefined, no hace nada (evita llamadas innecesarias)
-    };
-
-    const handleFiltroEstado = (estado: EstadoActivo | '') => {
-        setFiltros((prev) => ({
-            ...prev,
-            estado: estado || undefined,
-            page: 1,
-        }));
-    };
-
-    const handlePagina = (nuevaPagina: number) => {
-        setFiltros((prev) => ({ ...prev, page: nuevaPagina }));
-    };
-
-    const handleLimpiarFiltros = () => {
-        setBusquedaInput('');
-        setFiltros({ page: 1, limit: 20 });
-    };
+    const paginationMeta = resultado?.pagination ?? null;
 
     const hayFiltrosActivos = !!(filtros.busqueda || filtros.estado);
 
-    // ── Render ────────────────────────────────────────────────────────────────
+    const handleBuscar = () => actualizarFiltros({ busqueda: busquedaInput.trim() || undefined });
+
+    const handleClearBusqueda = () => {
+        if (filtros.busqueda) actualizarFiltros({ busqueda: undefined });
+        setBusquedaInput('');
+    };
+
+    const handleFiltroEstado = (estado: EstadoActivo | '') => actualizarFiltros({ estado: estado || undefined });
+
+    const handleLimpiarFiltros = () => {
+        setBusquedaInput('');
+        limpiarFiltros();
+    };
 
     return (
         <div className="space-y-6">
 
-            {/* ── Encabezado ─────────────────────────────────────────────── */}
             <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-white shadow-sm">
                         <Monitor className="h-5 w-5" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                            Inventario TIC
-                        </h1>
-                        <p className="text-sm text-slate-500">
-                            Gestión del parque tecnológico municipal
-                        </p>
+                        <h1 className="text-2xl font-bold tracking-tight text-text-main">Inventario TIC</h1>
+                        <p className="text-sm text-text-muted">Gestión del parque tecnológico municipal</p>
                     </div>
                 </div>
 
@@ -173,12 +122,11 @@ export const InventarioPage = () => {
                         onClick={() => setIsFormOpen(true)}
                         className="
                             inline-flex shrink-0 items-center gap-2
-                            rounded-xl bg-blue-600 px-4 py-2.5
+                            rounded-xl bg-brand-primary px-4 py-2.5
                             text-sm font-semibold text-white shadow-sm
-                            transition-all
-                            hover:bg-blue-700 hover:shadow-md
+                            transition-all duration-300 hover:shadow-glow hover:brightness-105
                             focus-visible:outline focus-visible:outline-2
-                            focus-visible:outline-offset-2 focus-visible:outline-blue-600
+                            focus-visible:outline-offset-2 focus-visible:outline-brand-primary
                         "
                     >
                         <Plus className="h-4 w-4" aria-hidden />
@@ -187,33 +135,18 @@ export const InventarioPage = () => {
                 )}
             </header>
 
-            {/* ── KPIs ───────────────────────────────────────────────────── */}
             {stats && (
-                <section
-                    aria-label="Estadísticas de inventario"
-                    className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-                >
-                    {/* Total — no clickeable, solo informativo */}
-                    <div className="
-                        col-span-2 flex items-center gap-4
-                        rounded-2xl border border-slate-200 bg-white
-                        p-5 shadow-sm
-                        sm:col-span-1 xl:col-span-1
-                    ">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                <section aria-label="Estadísticas de inventario" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="col-span-2 flex items-center gap-4 rounded-2xl border border-ui-border bg-surface-main p-5 shadow-sm sm:col-span-1 xl:col-span-1">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-text-muted">
                             <Package className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Total activos
-                            </p>
-                            <p className="text-3xl font-bold tabular-nums text-slate-900">
-                                {stats.totalActivos}
-                            </p>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">Total activos</p>
+                            <p className="text-3xl font-bold tabular-nums text-text-main">{stats.totalActivos}</p>
                         </div>
                     </div>
 
-                    {/* Tarjetas por estado — clickeables para filtrar */}
                     {stats.porEstado.map((item) => {
                         const conf = ESTADO_CONFIG[item.estado];
                         const seleccionado = filtros.estado === item.estado;
@@ -222,17 +155,14 @@ export const InventarioPage = () => {
                             <button
                                 key={item.estado}
                                 type="button"
-                                onClick={() =>
-                                    handleFiltroEstado(seleccionado ? '' : item.estado)
-                                }
+                                onClick={() => handleFiltroEstado(seleccionado ? '' : item.estado)}
                                 aria-pressed={seleccionado}
                                 className={`
                                     flex items-center gap-3
                                     rounded-2xl border p-5 text-left
-                                    shadow-sm transition-all
-                                    ${conf.cardClass}
+                                    shadow-sm transition-all ${conf.cardClass}
                                     ${seleccionado
-                                        ? 'ring-2 ring-current ring-offset-2'
+                                        ? 'ring-2 ring-current ring-offset-2 ring-offset-surface-main'
                                         : 'hover:-translate-y-0.5 hover:shadow-md'
                                     }
                                     focus-visible:outline focus-visible:outline-2
@@ -241,12 +171,8 @@ export const InventarioPage = () => {
                             >
                                 <conf.Icon className="h-6 w-6 shrink-0 opacity-70" aria-hidden />
                                 <div>
-                                    <p className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                        {conf.label}
-                                    </p>
-                                    <p className="text-3xl font-bold tabular-nums">
-                                        {item.cantidad}
-                                    </p>
+                                    <p className="text-xs font-semibold uppercase tracking-wider opacity-75">{conf.label}</p>
+                                    <p className="text-3xl font-bold tabular-nums">{item.cantidad}</p>
                                 </div>
                             </button>
                         );
@@ -254,52 +180,27 @@ export const InventarioPage = () => {
                 </section>
             )}
 
-            {/* ── Barra de búsqueda y filtros ────────────────────────────── */}
-            <section
-                aria-label="Filtros de búsqueda"
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-            >
-                {/* Buscador */}
-                {/* <label className="
-                    flex flex-1 min-w-56 items-center gap-2.5
-                    rounded-xl border border-slate-300 bg-white px-3.5 py-2.5
-                    transition-colors
-                    focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-100
-                ">
-                    <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                    <input
-                        type="search"
-                        value={busquedaInput}
-                        onChange={(e) => setBusquedaInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleBuscar()}
-                        placeholder="Código, marca, modelo, serie…"
-                        className="flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-                        aria-label="Buscar activos"
-                    />
-                </label> */}
+            <section aria-label="Filtros de búsqueda" className="flex flex-wrap items-center gap-3 rounded-2xl border border-ui-border bg-surface-main p-4 shadow-sm">
                 <InputBusqueda
                     value={busquedaInput}
                     onChange={setBusquedaInput}
                     onBuscar={handleBuscar}
-                    onClear={handleClearBusqueda} // 👈 Pasamos el nuevo handler aquí
+                    onClear={handleClearBusqueda}
                     placeholder="Código, marca, modelo, serie…"
                     ariaLabel="Buscar activos"
                     className="w-full sm:w-64"
                 />
 
-                {/* Filtro de estado */}
                 <div className="flex items-center gap-2">
-                    <SlidersHorizontal className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                    <SlidersHorizontal className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                     <select
                         value={filtros.estado ?? ''}
-                        onChange={(e) =>
-                            handleFiltroEstado(e.target.value as EstadoActivo | '')
-                        }
+                        onChange={(e) => handleFiltroEstado(e.target.value as EstadoActivo | '')}
                         className="
-                            rounded-xl border border-slate-300 bg-white
-                            py-2.5 pl-3.5 pr-8 text-sm text-slate-700
+                            rounded-xl border border-ui-border bg-surface-main
+                            py-2.5 pl-3.5 pr-8 text-sm text-text-main
                             outline-none transition-colors
-                            focus:border-blue-500 focus:ring-4 focus:ring-blue-100
+                            focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/20
                         "
                         aria-label="Filtrar por estado"
                     >
@@ -314,11 +215,11 @@ export const InventarioPage = () => {
                 <button
                     onClick={handleBuscar}
                     className="
-                        rounded-xl bg-blue-600 px-4 py-2.5
+                        rounded-xl bg-brand-primary px-4 py-2.5
                         text-sm font-semibold text-white shadow-sm
-                        transition-colors hover:bg-blue-700
+                        transition-all duration-300 hover:shadow-glow hover:brightness-105
                         focus-visible:outline focus-visible:outline-2
-                        focus-visible:outline-offset-2 focus-visible:outline-blue-600
+                        focus-visible:outline-offset-2 focus-visible:outline-brand-primary
                     "
                 >
                     Buscar
@@ -327,74 +228,57 @@ export const InventarioPage = () => {
                 {hayFiltrosActivos && (
                     <button
                         onClick={handleLimpiarFiltros}
-                        className="text-sm font-medium text-slate-500 underline-offset-2 transition-colors hover:text-slate-800 hover:underline"
+                        className="text-sm font-medium text-text-muted underline-offset-2 transition-colors hover:text-text-main hover:underline"
                     >
                         Limpiar filtros
                     </button>
                 )}
             </section>
 
-            {/* ── Estado: cargando ───────────────────────────────────────── */}
-            {isLoading && (
+            {isLoading && !isFetching && (
                 <div
                     role="status"
                     aria-label="Cargando inventario"
-                    className="
-                        flex h-64 items-center justify-center
-                        rounded-2xl border border-slate-200 bg-white shadow-sm
-                    "
+                    className="flex h-64 items-center justify-center rounded-2xl border border-ui-border bg-surface-main shadow-sm"
                 >
-                    <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+                    <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
                 </div>
             )}
 
-            {/* ── Estado: error ──────────────────────────────────────────── */}
             {isError && (
-                <div
-                    role="alert"
-                    className="
-                        flex h-48 items-center justify-center gap-2.5
-                        rounded-2xl border border-red-200 bg-red-50 text-red-700
-                    "
-                >
+                <div role="alert" className="flex h-48 items-center justify-center gap-2.5 rounded-2xl border border-rose-500/20 bg-rose-500/5 text-rose-700 dark:text-rose-400">
                     <AlertCircle className="h-5 w-5 shrink-0" />
-                    <p className="text-sm font-medium">
-                        Error al cargar el inventario. Verifica tu conexión.
-                    </p>
+                    <p className="text-sm font-medium">Error al cargar el inventario. Verifica tu conexión.</p>
                 </div>
             )}
 
-            {/* ── Tabla ──────────────────────────────────────────────────── */}
-            {!isLoading && !isError && (
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            {(!isLoading || isFetching) && !isError && (
+                <section className="overflow-hidden rounded-2xl border border-ui-border bg-surface-main shadow-sm">
                     <div className="overflow-x-auto">
-                        <table className="min-w-full">
+                        <table className="min-w-full relative">
+                            {isFetching && !isLoading && (
+                                <div className="absolute inset-0 z-10 bg-surface-main/60 flex items-center justify-center backdrop-blur-[1px]">
+                                    <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
+                                </div>
+                            )}
+
                             <thead>
-                                <tr className="border-b border-slate-200 bg-slate-50">
+                                <tr className="border-b border-ui-border">
                                     {COLUMNAS.map((col) => (
                                         <th
                                             key={col.label}
                                             scope="col"
-                                            className={`
-                                                ${col.minWidth}
-                                                px-5 py-3.5 text-left
-                                                text-xs font-semibold
-                                                uppercase tracking-wider
-                                                text-slate-500
-                                            `}
+                                            className={`${col.minWidth} px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-muted`}
                                         >
                                             {col.label}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-ui-divider">
                                 {activos.length === 0 ? (
                                     <tr>
-                                        <td
-                                            colSpan={COLUMNAS.length}
-                                            className="px-6 py-16 text-center text-sm text-slate-400"
-                                        >
+                                        <td colSpan={COLUMNAS.length} className="px-6 py-16 text-center text-sm text-text-placeholder">
                                             No se encontraron activos con los filtros aplicados.
                                         </td>
                                     </tr>
@@ -403,9 +287,7 @@ export const InventarioPage = () => {
                                         <FilaActivo
                                             key={activo.id}
                                             activo={activo}
-                                            onVerDetalle={() =>
-                                                navigate(`/inventario/${activo.id}`)
-                                            }
+                                            onVerDetalle={() => navigate(`/inventario/${activo.id}`)}
                                             onTrasladar={() => setActivoTraslado(activo)}
                                         />
                                     ))
@@ -414,40 +296,28 @@ export const InventarioPage = () => {
                         </table>
                     </div>
 
-                    {/* Paginación */}
-                    {/* Paginación — componente reutilizable con elipsis y accesibilidad */}
-                    {pagination && (
-                        <div className="border-t border-slate-200 bg-slate-50 px-5">
+                    {paginationMeta && activos.length > 0 && (
+                        <div className="border-t border-ui-border bg-surface-muted px-5 py-3">
                             <Paginador
-                                paginaActual={pagination.page}
-                                totalPaginas={pagination.totalPages}
-                                totalRegistros={pagination.total}
-                                limite={pagination.limit}
-                                onCambiarPagina={handlePagina}
-                                isLoading={isLoading}
+                                meta={paginationMeta}
+                                onCambiarPagina={(p) => pagination.goToPage(p, paginationMeta?.totalPages)}
+                                isLoading={isLoading || isFetching}
                             />
                         </div>
                     )}
                 </section>
             )}
 
-            {/* ── Modales ────────────────────────────────────────────────── */}
+            {/* <ActivoFormModal isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} /> */}
             <ActivoFormModal
+                key={isFormOpen ? 'nuevo' : 'cerrado'}
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
             />
-            <TrasladoModal
-                isOpen={!!activoTraslado}
-                onClose={() => setActivoTraslado(null)}
-                activo={activoTraslado}
-            />
+            <TrasladoModal isOpen={!!activoTraslado} onClose={() => setActivoTraslado(null)} activo={activoTraslado} />
         </div>
     );
 };
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Subcomponente: fila de la tabla
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface FilaActivoProps {
     activo: ActivoEnLista;
@@ -459,123 +329,64 @@ const FilaActivo = ({ activo, onVerDetalle, onTrasladar }: FilaActivoProps) => {
     const estadoConf = ESTADO_CONFIG[activo.estado];
 
     return (
-        <tr className="group transition-colors hover:bg-slate-50">
-
-            {/* Código patrimonial */}
+        <tr className="group transition-colors hover:bg-surface-rowHover">
             <td className="px-5 py-4 align-middle">
-                <span className="font-mono text-sm font-semibold text-blue-600">
-                    {activo.codigo_patrimonial}
-                </span>
+                <span className="font-mono text-sm font-semibold text-brand-primary">{activo.codigo_patrimonial}</span>
             </td>
-
-            {/* Equipo: marca, modelo, serie, usuario */}
             <td className="px-5 py-4 align-middle">
-                <p className="text-sm font-semibold text-slate-900 leading-snug">
-                    {activo.marca} {activo.modelo}
-                </p>
-                {activo.numero_serie && (
-                    <p className="mt-0.5 text-xs text-slate-400">
-                        S/N: {activo.numero_serie}
-                    </p>
-                )}
-                {activo.usuario_asignado && (
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        → {activo.usuario_asignado.nombre}
-                    </p>
-                )}
+                <p className="text-sm font-semibold leading-snug text-text-main">{activo.marca} {activo.modelo}</p>
             </td>
-
-            {/* Categoría */}
             <td className="px-5 py-4 align-middle">
                 {activo.categoria?.nombre ? (
-                    <span className="
-                        inline-flex items-center rounded-md
-                        bg-slate-100 px-2.5 py-1
-                        text-xs font-medium text-slate-600
-                    ">
+                    <span className="inline-flex items-center rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium text-text-muted">
                         {activo.categoria.nombre}
                     </span>
                 ) : (
-                    <span className="text-sm text-slate-300">—</span>
+                    <span className="text-sm text-text-placeholder">—</span>
                 )}
             </td>
-
-            {/* Área */}
             <td className="px-5 py-4 align-middle">
-                <span className="text-sm text-slate-700">
-                    {activo.area?.nombre ?? (
-                        <span className="text-slate-300">—</span>
-                    )}
-                </span>
+                <span className="text-sm text-text-main">{activo.area?.nombre ?? <span className="text-text-placeholder">—</span>}</span>
             </td>
-
-            {/* Estado */}
             <td className="px-5 py-4 align-middle">
-                <span className={`
-                    inline-flex items-center rounded-full px-3 py-1
-                    text-xs font-semibold
-                    ${estadoConf.badgeClass}
-                `}>
+                <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${estadoConf.badgeClass}`}>
                     {estadoConf.label}
                 </span>
             </td>
-
-            {/* Contador de tickets */}
             <td className="px-5 py-4 text-center align-middle">
                 {activo._count.tickets > 0 ? (
-                    <span
-                        aria-label={`${activo._count.tickets} ticket(s) abierto(s)`}
-                        className="
-                            inline-flex h-7 w-7 items-center justify-center
-                            rounded-full bg-orange-100
-                            text-xs font-bold text-orange-700
-                        "
-                    >
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-orange-500/10 text-xs font-bold text-orange-700 dark:text-orange-400">
                         {activo._count.tickets}
                     </span>
                 ) : (
-                    <span className="text-sm text-slate-300" aria-label="Sin tickets">
-                        —
-                    </span>
+                    <span className="text-sm text-text-placeholder">—</span>
                 )}
             </td>
-
-            {/* Acciones */}
+            <td className="px-5 py-4 text-center align-middle">
+                {activo._count.mantenimientos > 0 ? (
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-500/10 text-xs font-bold text-amber-700 dark:text-amber-400">
+                        {activo._count.mantenimientos}
+                    </span>
+                ) : (
+                    <span className="text-sm text-text-placeholder">—</span>
+                )}
+            </td>
             <td className="px-5 py-4 align-middle">
                 <div className="flex items-center gap-1.5">
                     <button
                         onClick={onVerDetalle}
-                        title="Ver ficha completa"
-                        aria-label={`Ver detalle de ${activo.marca} ${activo.modelo}`}
-                        className="
-                            inline-flex h-8 w-8 items-center justify-center
-                            rounded-lg border border-slate-200 bg-white
-                            text-slate-500 shadow-sm
-                            transition-all
-                            hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600
-                            focus-visible:outline focus-visible:outline-2
-                            focus-visible:outline-offset-2 focus-visible:outline-blue-500
-                        "
+                        title="Ver detalle"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ui-border bg-surface-main text-text-muted hover:border-brand-primary/30 hover:bg-brand-primary/10 hover:text-brand-primary transition-colors"
                     >
-                        <Eye className="h-3.5 w-3.5" aria-hidden />
+                        <Eye className="h-4 w-4" />
                     </button>
-
                     {activo.estado !== 'DE_BAJA' && (
                         <button
                             onClick={onTrasladar}
-                            title="Registrar traslado"
-                            aria-label={`Trasladar ${activo.marca} ${activo.modelo}`}
-                            className="
-                                inline-flex h-8 w-8 items-center justify-center
-                                rounded-lg border border-slate-200 bg-white
-                                text-slate-500 shadow-sm
-                                transition-all
-                                hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800
-                                focus-visible:outline focus-visible:outline-2
-                                focus-visible:outline-offset-2 focus-visible:outline-slate-500
-                            "
+                            title="Trasladar activo"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ui-border bg-surface-main text-text-muted hover:bg-surface-hover hover:text-text-main transition-colors"
                         >
-                            <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden />
+                            <ArrowRightLeft className="h-4 w-4" />
                         </button>
                     )}
                 </div>

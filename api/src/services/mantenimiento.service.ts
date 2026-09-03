@@ -6,6 +6,7 @@ import {
     TipoMantenimiento,
     Prisma
 } from '../generated/prisma/index.js';
+import { getPaginationParams, buildPaginatedResponse } from '../utils/pagination.util.js';
 import { AppError } from '../errors/AppError.js';
 import type {
     CrearMantenimientoDTO,
@@ -50,30 +51,97 @@ const INCLUDE_MANTENIMIENTO = {
 export class MantenimientoService {
 
     // ── LISTADO CON FILTROS Y PAGINACIÓN ──────────────────────────────────────
-    static async obtenerTodos(filtros: FiltrosMantenimientoDTO) {
-        const {
-            activo_id, tecnico_id, tipo, estado,
-            fecha_desde, fecha_hasta, page, limit, busqueda,
-        } = filtros;
+    // static async obtenerTodos(filtros: FiltrosMantenimientoDTO) {
+    //     const {
+    //         activo_id, tecnico_id, tipo, estado,
+    //         fecha_desde, fecha_hasta, page, limit, busqueda,
+    //     } = filtros;
 
-        // const where: Parameters<typeof prisma.mantenimiento.findMany>[0]['where'] = {};
+    //     // const where: Parameters<typeof prisma.mantenimiento.findMany>[0]['where'] = {};
+    //     const where: Prisma.MantenimientoWhereInput = {};
+
+    //     if (activo_id) where.activo_id = activo_id;
+    //     if (tecnico_id) where.tecnico_id = tecnico_id;
+    //     if (tipo) where.tipo = tipo;
+    //     if (estado) where.estado = estado;
+
+    //     if (fecha_desde ?? fecha_hasta) {
+    //         where.fecha_programada = {
+    //             ...(fecha_desde && { gte: new Date(fecha_desde) }),
+    //             ...(fecha_hasta && { lte: new Date(fecha_hasta) }),
+    //         };
+    //     }
+
+    //     //NUEVO: Integración del filtro de búsqueda global
+    //     if (busqueda?.trim()) {
+    //         const termino = busqueda.trim();
+    //         where.OR = [
+    //             {
+    //                 activo: {
+    //                     OR: [
+    //                         { marca: { contains: termino, mode: 'insensitive' } },
+    //                         { modelo: { contains: termino, mode: 'insensitive' } },
+    //                         { codigo_patrimonial: { contains: termino, mode: 'insensitive' } },
+    //                     ],
+    //                 },
+    //             },
+    //             {
+    //                 tecnico: {
+    //                     nombre: { contains: termino, mode: 'insensitive' },
+    //                 },
+    //             },
+    //         ];
+    //     }
+
+    //     const skip = (page - 1) * limit;
+
+    //     const [mantenimientos, total] = await prisma.$transaction([
+    //         prisma.mantenimiento.findMany({
+    //             where,
+    //             skip,
+    //             take: limit,
+    //             include: INCLUDE_MANTENIMIENTO,
+    //             orderBy: { fecha_programada: 'asc' },
+    //         }),
+    //         prisma.mantenimiento.count({ where }),
+    //     ]);
+
+    //     return {
+    //         data: mantenimientos,
+    //         pagination: {
+    //             total,
+    //             page,
+    //             limit,
+    //             totalPages: Math.ceil(total / limit),
+    //         },
+    //     };
+    // }
+    /**
+     * Obtiene una lista paginada de mantenimientos aplicando filtros de negocio.
+     */
+    static async obtenerTodos(filtros: FiltrosMantenimientoDTO) {
+        // 1. Sanitización y cálculo de parámetros de paginación
+        const { skip, take, page, limit } = getPaginationParams(filtros.page, filtros.limit);
+
         const where: Prisma.MantenimientoWhereInput = {};
 
-        if (activo_id) where.activo_id = activo_id;
-        if (tecnico_id) where.tecnico_id = tecnico_id;
-        if (tipo) where.tipo = tipo;
-        if (estado) where.estado = estado;
+        // 2. Aplicación de filtros exactos
+        if (filtros.activo_id) where.activo_id = filtros.activo_id;
+        if (filtros.tecnico_id) where.tecnico_id = filtros.tecnico_id;
+        if (filtros.tipo) where.tipo = filtros.tipo;
+        if (filtros.estado) where.estado = filtros.estado;
 
-        if (fecha_desde ?? fecha_hasta) {
+        // 3. Filtros de rango de fechas
+        if (filtros.fecha_desde || filtros.fecha_hasta) {
             where.fecha_programada = {
-                ...(fecha_desde && { gte: new Date(fecha_desde) }),
-                ...(fecha_hasta && { lte: new Date(fecha_hasta) }),
+                ...(filtros.fecha_desde && { gte: new Date(filtros.fecha_desde) }),
+                ...(filtros.fecha_hasta && { lte: new Date(filtros.fecha_hasta) }),
             };
         }
 
-        //NUEVO: Integración del filtro de búsqueda global
-        if (busqueda?.trim()) {
-            const termino = busqueda.trim();
+        // 4. Búsqueda global (Relacional y Case-Insensitive)
+        if (filtros.busqueda?.trim()) {
+            const termino = filtros.busqueda.trim();
             where.OR = [
                 {
                     activo: {
@@ -92,28 +160,20 @@ export class MantenimientoService {
             ];
         }
 
-        const skip = (page - 1) * limit;
-
-        const [mantenimientos, total] = await prisma.$transaction([
+        // 5. Ejecución concurrente para máximo rendimiento (Lectura paralela)
+        const [mantenimientos, total] = await Promise.all([
             prisma.mantenimiento.findMany({
                 where,
                 skip,
-                take: limit,
+                take,
                 include: INCLUDE_MANTENIMIENTO,
                 orderBy: { fecha_programada: 'asc' },
             }),
             prisma.mantenimiento.count({ where }),
         ]);
 
-        return {
-            data: mantenimientos,
-            pagination: {
-                total,
-                page,
-                limit,
-                totalPages: Math.ceil(total / limit),
-            },
-        };
+        // 6. Retorno de la estructura de paginación de Dominio
+        return buildPaginatedResponse(mantenimientos, total, page, limit);
     }
 
     // ── DETALLE ───────────────────────────────────────────────────────────────

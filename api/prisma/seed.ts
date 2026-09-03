@@ -313,7 +313,7 @@ async function main() {
         },
     });
 
-    console.log('  ✅ Organigrama municipal completo creado.\n');
+    console.log('Organigrama municipal completo creado.\n');
 
     // ===========================================================================
     // 2. USUARIOS
@@ -321,7 +321,7 @@ async function main() {
     //    - 2 TÉCNICOS
     //    - 5 SOLICITANTES distribuidos en distintas áreas
     // ===========================================================================
-    console.log('👥 Creando usuarios...');
+    console.log('Creando usuarios...');
 
     const hash = await bcrypt.hash('Admin@2026', 10);
     const hashTec = await bcrypt.hash('Tecnico@2026', 10);
@@ -413,13 +413,13 @@ async function main() {
         },
     });
 
-    console.log('  ✅ Usuarios creados (1 admin, 2 técnicos, 5 solicitantes).\n');
+    console.log('Usuarios creados (1 admin, 2 técnicos, 5 solicitantes).\n');
 
     // ===========================================================================
     // 3. CATEGORÍAS DE ACTIVO
     //    Clasificación del parque tecnológico municipal.
     // ===========================================================================
-    console.log('🗂️  Creando categorías de activo...');
+    console.log('Creando categorías de activo...');
 
     const catPC = await prisma.categoriaActivo.create({
         data: {
@@ -470,7 +470,7 @@ async function main() {
         },
     });
 
-    console.log('  ✅ 7 categorías de activo creadas.\n');
+    console.log('7 categorías de activo creadas.\n');
 
     // ===========================================================================
     // 4. CATEGORÍAS DE PROBLEMA
@@ -542,7 +542,7 @@ async function main() {
         },
     });
 
-    console.log('  ✅ 8 categorías de problema creadas.\n');
+    console.log('8 categorías de problema creadas.\n');
 
     // ===========================================================================
     // 5. ACTIVOS — Inventario TIC (mínimo 5, se crean 10 representativos)
@@ -706,7 +706,7 @@ async function main() {
         },
     });
 
-    console.log('  ✅ 10 activos TIC registrados en inventario.\n');
+    console.log('10 activos TIC registrados en inventario.\n');
 
     // // ===========================================================================
     // // 6. MANTENIMIENTOS

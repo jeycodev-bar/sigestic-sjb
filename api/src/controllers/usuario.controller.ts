@@ -10,16 +10,30 @@ import type {
 } from '../schemas/usuario.schema.js';
 
 export class UsuarioController {
-
+    
+    /**
+     * Maneja la petición HTTP para el listado de usuarios.
+     */
     static async obtenerUsuarios(
         req: Request,
         res: Response,
         next: NextFunction
     ): Promise<void> {
         try {
+            // Extraemos los filtros validados por nuestro middleware (Zod)
             const filtros = (req.validated?.['query'] ?? {}) as FiltrosUsuarioDTO;
+
+            // Invocamos al servicio de dominio
             const resultado = await UsuarioService.obtenerTodos(filtros);
-            res.json({ success: true, ...resultado });
+
+            // Adaptando la salida al Envelope Pattern { success, data, meta: { pagination } }
+            res.status(200).json({
+                success: true,
+                data: resultado.data,
+                meta: {
+                    pagination: resultado.pagination,
+                }
+            });
         } catch (error) {
             next(error);
         }

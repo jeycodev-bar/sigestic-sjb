@@ -45,14 +45,14 @@ export const InputBusqueda = ({
         <label
             className={`
                 flex flex-1 min-w-56 items-center gap-2.5
-                rounded-xl border border-slate-300 bg-white
+                rounded-xl border border-ui-border bg-surface-main
                 px-3.5 py-2.5 transition-colors cursor-text
-                focus-within:border-blue-500 focus-within:ring-4
-                focus-within:ring-blue-100
+                focus-within:border-brand-primary focus-within:ring-4
+                focus-within:ring-brand-primary/20
                 ${className}
             `}
         >
-            <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
 
             <input
                 ref={inputRef}
@@ -61,7 +61,7 @@ export const InputBusqueda = ({
                 onChange={(e) => onChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
-                className="flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
+                className="flex-1 bg-transparent text-sm text-text-main outline-none placeholder:text-text-placeholder"
                 aria-label={ariaLabel}
             />
 
@@ -73,10 +73,10 @@ export const InputBusqueda = ({
                     className="
                         flex items-center justify-center
                         h-5 w-5 rounded-full shrink-0
-                        text-slate-400 hover:text-slate-700
-                        hover:bg-slate-100 transition-colors
+                        text-text-muted hover:text-text-main
+                        hover:bg-surface-hover transition-colors
                         focus-visible:outline focus-visible:outline-2
-                        focus-visible:outline-blue-500
+                        focus-visible:outline-brand-primary
                     "
                 >
                     <X className="h-3.5 w-3.5" aria-hidden />

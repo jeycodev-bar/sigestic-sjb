@@ -1,0 +1,363 @@
+/* web/src/styles/globals.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ────────────────────────────────────────────────────────────────────────
+    TOKENS
+    Fuente única de verdad: todo lo derivado (glow, gradientes, hovers de
+    botón) se calcula a partir de --brand-primary / --brand-accent. Cambiar
+    la marca es cambiar 2 valores acá, nunca tocar hex sueltos en otro lado.
+   ──────────────────────────────────────────────────────────────────────── */
+@layer base {
+    :root {
+        color-scheme: light;
+
+        --bg-app: 250 250 245;
+        --surface-main: 255 255 250;
+        --surface-muted: 230 230 220;
+        --surface-hover: 210 210 200;
+        --surface-row-hover: 240 240 233;
+
+        --ui-divider: 230 230 220;
+        --ui-border: 180 180 160;
+
+        --text-main: 30 30 25;
+        --text-muted: 100 100 90;
+        --text-placeholder: 180 180 160;
+        --text-on-brand: 189 123 4;
+        /* texto oscuro sobre fondo dorado — WCAG AA */
+        --text-sidebar: 0 100 158; /* violet-500 */
+
+        --brand-primary: 212 174 0;
+        /* --brand-primary: 219 156 4; */
+        /* Yellow 500 (Oro) — acentos, bordes, glow */
+        --brand-primary-strong: 161 98 7;
+        /* Yellow 700 — fondo de botones (contraste con texto blanco) */
+        --brand-primary-soft: 254 249 195;
+        /* Yellow 100 — tono claro para gradientes */
+        --brand-accent: 156 163 175;
+        /* Gray 400 (Plata) */
+        --brand-accent-soft: 229 231 235;
+        /* Gray 200 — tono claro para gradientes */
+
+        --warning: 220 38 38;
+        /* Red 600 */
+        --warning-strong: 185 28 28;
+        /* Red 700 */
+        --warning-soft: 254 226 226;
+        /* Red 100 */
+        --warning-glow: 0 0 15px rgb(var(--warning) / 0.5);
+
+
+        /* Derivados — no hardcodear hex acá */
+        --gradient-app: linear-gradient(135deg,
+                rgb(var(--brand-primary-soft)),
+                rgb(var(--brand-accent-soft)),
+                rgb(var(--brand-primary)));
+        --gradient-surface: linear-gradient(145deg,
+                rgb(var(--brand-primary-soft)),
+                rgb(var(--brand-primary-soft)));
+        --glow-primary: 0 0 15px rgb(var(--brand-primary) / 0.6);
+        --glow-accent: 0 0 20px rgb(var(--brand-accent) / 0.7);
+
+        --gradient-menu: radial-gradient(circle,
+                /* rgb(var(--brand-primary-soft)), */
+                rgb(var(--brand-accent-soft)),
+                rgb(var(--brand-primary)));
+
+
+        /* Paleta exclusiva de sonner — independiente*/
+        --sonner-success: 5 150 105;
+        /* Emerald 600 — texto/borde */
+        --sonner-success-glow: 16 185 129;
+        /* Emerald 500 — punto de luz del radial */
+
+        --sonner-error: 190 18 60;
+        /* Rose 700 */
+        --sonner-error-glow: 244 63 94;
+        /* Rose 500 */
+
+        --sonner-warning: 194 65 12;
+        /* Orange 700 */
+        --sonner-warning-glow: 249 115 22;
+        /* Orange 500 */
+
+        --sonner-info: 79 70 229;
+        /* Indigo 600 */
+        --sonner-info-glow: 129 140 248;
+        /* Indigo 400 */
+    }
+
+    .dark {
+        color-scheme: dark;
+
+        --bg-app: 15 15 10;
+        --surface-main: 30 30 20;
+        --surface-muted: 60 60 50;
+        --surface-hover: 90 90 70;
+        --surface-row-hover: 40 40 30;
+
+        --ui-divider: 60 60 50;
+        --ui-border: 90 90 70;
+
+        --text-main: 250 250 240;
+        --text-muted: 180 180 160;
+        --text-placeholder: 100 100 90;
+        --text-on-brand: 255 197 92;
+        /* --text-on-brand: 30 30 25; */
+        --text-sidebar: 255 197 0;
+
+        --brand-primary: 202 138 4;
+        /* Yellow 600 */
+        --brand-primary-strong: 133 77 14;
+        /* Yellow 800 */
+        --brand-primary-soft: 120 53 15;
+        /* Yellow 900 — tono oscuro para gradientes en dark */
+        --brand-accent: 107 114 128;
+        /* Gray 500 */
+        --brand-accent-soft: 31 41 55;
+        /* Gray 800 */
+
+
+        --warning: 248 113 113;
+        /* Red 400 */
+        --warning-strong: 220 38 38;
+        /* Red 600 */
+        --warning-soft: 69 20 20;
+        --warning-glow: 0 0 15px rgb(var(--warning) / 0.5);
+
+
+        --gradient-app: linear-gradient(135deg,
+                rgb(var(--brand-primary-soft)),
+                rgb(var(--brand-accent-soft)),
+                rgb(17 24 39));
+        --gradient-surface: linear-gradient(145deg,
+                rgb(var(--brand-accent-soft)),
+                rgb(var(--brand-primary-soft)));
+
+        --gradient-menu: linear-gradient(145deg,
+                rgb(var(--brand-accent-soft)),
+                rgb(var(--brand-primary-soft)));
+        --glow-primary: 0 0 15px rgb(var(--brand-primary) / 0.6);
+        --glow-accent: 0 0 20px rgb(var(--brand-accent) / 0.7);
+
+
+
+        /* Paleta exclusiva de sonner — independiente*/
+        --sonner-success: 52 211 153;
+        /* Emerald 400 — más vívido sobre fondo oscuro */
+        --sonner-success-glow: 16 185 129;
+
+        --sonner-error: 251 113 133;
+        /* Rose 400 */
+        --sonner-error-glow: 190 18 60;
+
+        --sonner-warning: 251 146 60;
+        /* Orange 400 */
+        --sonner-warning-glow: 194 65 12;
+
+        --sonner-info: 165 180 252;
+        /* Indigo 300 */
+        --sonner-info-glow: 79 70 229;
+    }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+    BASE — resets y elementos HTML únicamente
+   ──────────────────────────────────────────────────────────────────────── */
+@layer base {
+
+    html,
+    body,
+    #root {
+        @apply h-full w-full m-0 p-0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+    }
+
+    body {
+        background: var(--gradient-app);
+        @apply bg-fixed text-text-main antialiased selection:bg-brand-primary/70 selection:text-brand-primary;
+        font-feature-settings: "cv02", "cv03", "tnum", "calt";
+    }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+    COMPONENTS — patrones de UI reutilizables con nombre semántico
+   ──────────────────────────────────────────────────────────────────────── */
+@layer components {
+    .card {
+        background: var(--gradient-surface);
+        box-shadow: var(--glow-accent);
+        border-radius: 0.75rem;
+        border: 1px solid rgb(var(--ui-border));
+    }
+
+    .btn {
+        /* Fondo con -strong para garantizar contraste AA con texto blanco */
+        background: linear-gradient(135deg,
+                rgb(var(--brand-primary-strong)),
+                rgb(var(--brand-accent)));
+        color: rgb(255 255 255);
+        border-radius: 0.5rem;
+        box-shadow: var(--glow-primary);
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .btn:hover {
+        background: linear-gradient(135deg,
+                rgb(var(--brand-accent)),
+                rgb(var(--brand-primary-strong)));
+        box-shadow: var(--glow-accent);
+    }
+
+    .divider {
+        height: 2px;
+        background: linear-gradient(to right,
+                transparent,
+                rgb(var(--brand-primary)),
+                transparent);
+    }
+
+    .profile-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 9999px;
+        background: radial-gradient(circle at center,
+                rgb(var(--brand-primary)),
+                rgb(var(--brand-accent)));
+        color: rgb(var(--text-on-brand));
+        font-weight: 700;
+        box-shadow: var(--glow-primary);
+        transition:
+            background 0.25s ease,
+            border-color 0.25s ease,
+            box-shadow 0.25s ease;
+    }
+
+    .profile-avatar:hover {
+        background: radial-gradient(circle at center,
+                rgb(var(--brand-accent)),
+                rgb(var(--brand-primary)));
+        box-shadow: var(--glow-accent);
+    }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+    UTILITIES — clases atómicas de bajo nivel
+   ──────────────────────────────────────────────────────────────────────── */
+@layer utilities {
+
+    /* Scrollbar fina, temeable con tokens — reemplazo CSS puro del plugin
+       tailwind-scrollbar (evita dependencia extra en el build). */
+    .scrollbar-thin-app {
+        scrollbar-width: thin;
+        /* Firefox */
+        scrollbar-color: rgb(var(--surface-hover)) transparent;
+        /* Firefox */
+    }
+
+    .scrollbar-thin-app::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    .scrollbar-thin-app::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .scrollbar-thin-app::-webkit-scrollbar-thumb {
+        background-color: rgb(var(--surface-hover));
+        border-radius: 9999px;
+    }
+
+    .scrollbar-thin-app::-webkit-scrollbar-thumb:hover {
+        background-color: rgb(var(--brand-primary) / 0.6);
+    }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+    SONNER — richColors, tema "Marca dorada"
+
+    IMPORTANTE: este bloque va DELIBERADAMENTE fuera de @layer.
+    Sonner inyecta su propio CSS sin capa (unlayered). Por especificación de
+    CSS Cascade Layers, el CSS sin capa siempre gana sobre el CSS con capa,
+    sin importar selector ni orden. Si esto se mete dentro de @layer base/
+    components/utilities, pierde en silencio contra sonner — exactamente el
+    bug que teníamos. Se agrega !important como refuerzo, ya que además
+    compite contra estilos inline que sonner aplica en algunos casos.
+   ════════════════════════════════════════════════════════════════════════ */
+[data-sonner-toaster] {
+    --normal-bg: rgb(var(--surface-main)) !important;
+    --normal-text: rgb(var(--text-main)) !important;
+    --normal-border: rgb(var(--ui-border)) !important;
+
+    --success-bg: radial-gradient(circle at center,
+            rgb(var(--sonner-success-glow) / 0.06),
+            rgb(var(--sonner-success) / 0.33)),
+        rgb(var(--surface-main)) !important;
+    --success-text: rgb(var(--normal-text)) !important;
+    --success-border: rgb(var(--sonner-success) / 0.55) !important;
+
+    --error-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-error-glow) / 0.16),
+            rgb(var(--sonner-error-glow) / 0.33)),
+        rgb(var(--surface-main)) !important;
+    --error-text: rgb(var(--sonner-error)) !important;
+    --error-border: rgb(var(--sonner-error) / 0.55) !important;
+
+    --warning-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-warning-glow) / 0.16),
+            rgb(var(--sonner-warning-glow) / 0.33)),
+        rgb(var(--surface-main)) !important;
+    --warning-text: rgb(var(--sonner-warning)) !important;
+    --warning-border: rgb(var(--sonner-warning) / 0.55) !important;
+
+    --info-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-info-glow) / 0.16),
+            rgb(var(--sonner-info-glow) / 0.33)),
+        rgb(var(--surface-main)) !important;
+    --info-text: rgb(var(--sonner-info)) !important;
+    --info-border: rgb(var(--sonner-info) / 0.55) !important;
+}
+
+.dark [data-sonner-toaster] {
+    --normal-bg: rgb(var(--surface-main)) !important;
+    --normal-text: rgb(var(--text-main)) !important;
+    --normal-border: rgb(var(--ui-border)) !important;
+
+    --success-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-success-glow) / 0.22),
+            rgb(var(--sonner-success-glow) / 0.04)),
+        rgb(var(--surface-main)) !important;
+    --success-text: rgb(var(--sonner-success)) !important;
+    --success-border: rgb(var(--sonner-success) / 0.4) !important;
+
+    --error-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-error-glow) / 0.22),
+            rgb(var(--sonner-error-glow) / 0.04)),
+        rgb(var(--surface-main)) !important;
+    --error-text: rgb(var(--sonner-error)) !important;
+    --error-border: rgb(var(--sonner-error) / 0.4) !important;
+
+    --warning-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-warning-glow) / 0.22),
+            rgb(var(--sonner-warning-glow) / 0.04)),
+        rgb(var(--surface-main)) !important;
+    --warning-text: rgb(var(--sonner-warning)) !important;
+    --warning-border: rgb(var(--sonner-warning) / 0.4) !important;
+
+    --info-bg: radial-gradient(circle at top left,
+            rgb(var(--sonner-info-glow) / 0.22),
+            rgb(var(--sonner-info-glow) / 0.04)),
+        rgb(var(--surface-main)) !important;
+    --info-text: rgb(var(--sonner-info)) !important;
+    --info-border: rgb(var(--sonner-info) / 0.4) !important;
+}

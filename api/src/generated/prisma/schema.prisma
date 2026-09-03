@@ -452,22 +452,28 @@ model AdjuntoTicket {
 }
 
 // =============================================================================
-// MODELO: Notificacion
-// Cola de notificaciones por email procesada por el job node-cron (CU-07).
-// estado usa EstadoNotificacion (3 valores) en lugar del booleano enviado:Boolean,
-// permitiendo distinguir "pendiente de envío" de "falló el envío".
-// error_mensaje almacena el stack/mensaje de Nodemailer para diagnóstico.
+// MODELO: Notificacion (Rediseño Event-Driven)
+// Controla tanto la visualización In-App (campanita) como la auditoría del Email.
+// El envío de correos ya NO usa Cron, sino una cola en Redis (BullMQ).
 // =============================================================================
 
 model Notificacion {
-  id             String             @id @default(uuid()) @db.Uuid
-  tipo           TipoNotificacion
-  asunto         String
-  cuerpo         String             @db.Text
-  estado         EstadoNotificacion @default(PENDIENTE) // Reemplaza enviado:Boolean
-  error_mensaje  String?            @db.Text // Populated on FALLIDO
-  fecha_envio    DateTime? // Populated on ENVIADO
-  fecha_creacion DateTime           @default(now())
+  id      String           @id @default(uuid()) @db.Uuid
+  tipo    TipoNotificacion
+  titulo  String // Para la campanita de la UI
+  mensaje String           @db.Text // Para la campanita de la UI
+
+  // ── Control de visualización en la UI (In-App) ──
+  leida         Boolean   @default(false)
+  fecha_lectura DateTime?
+
+  // ── Auditoría de Envío de Email (Procesado por Redis/BullMQ) ──
+  enviar_email  Boolean            @default(true) // Flag por si algunos eventos no requieren email
+  estado_email  EstadoNotificacion @default(PENDIENTE)
+  error_mensaje String?            @db.Text
+  fecha_envio   DateTime?
+
+  fecha_creacion DateTime @default(now())
 
   ticket_id       String @db.Uuid
   destinatario_id String @db.Uuid
@@ -476,9 +482,7 @@ model Notificacion {
   destinatario Usuario @relation(fields: [destinatario_id], references: [id], onDelete: Cascade)
 
   @@index([ticket_id])
-  @@index([destinatario_id])
-  @@index([estado]) // El job consulta WHERE estado = 'PENDIENTE' cada minuto
-  @@index([estado, fecha_creacion]) // Para reintentos: FALLIDO más antiguos primero
+  @@index([destinatario_id, leida]) // Índice ultra rápido para: SELECT COUNT(*) WHERE destinatario_id = X AND leida = false
   @@map("notificaciones")
 }
 

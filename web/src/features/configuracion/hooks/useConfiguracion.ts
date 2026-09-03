@@ -1,3 +1,4 @@
+// web/src/features/configuracion/hooks/useConfiguracion.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ConfiguracionAPI } from '../api/configuracion.api';
 import type {

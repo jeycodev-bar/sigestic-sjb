@@ -1,3 +1,4 @@
+version: "3.8"
 services:
   postgres:
     image: postgres:16-alpine
@@ -5,12 +6,35 @@ services:
     restart: always
     environment:
       POSTGRES_USER: admin_darz
+      # Reemplaza por el password exacto de tu .env
       POSTGRES_PASSWORD: inefable1152
       POSTGRES_DB: sigetic_db
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin_darz -d sigetic_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: sigetic_redis
+    restart: always
+    # Configuración para que Redis guarde datos en disco (persistencia básica)
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pgdata:
+  redisdata:

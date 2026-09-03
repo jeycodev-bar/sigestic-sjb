@@ -6,11 +6,12 @@ import type { ActivoSelector } from '../api/catalogos.api';
 
 import { useMemo } from 'react';
 
-export const useActivosSelector = () =>
+export const useActivosSelector = (enabled = true) =>
     useQuery({
         queryKey: ['activos-selector'],
         queryFn: CatalogosAPI.getActivosSelector,
         staleTime: 1000 * 60 * 5, // 5 minutos — los activos no cambian tan seguido
+        enabled,
     });
 
 // Hook derivado: filtra en memoria según el área seleccionada
@@ -51,9 +52,17 @@ export const useMisActivos = () =>
         staleTime: 1000 * 60 * 5,
     });
 
-export const useTecnicos = () =>
+// export const useTecnicos = () =>
+//     useQuery({
+//         queryKey: ['tecnicos'],
+//         queryFn: CatalogosAPI.getTecnicos,
+//         staleTime: 1000 * 60 * 5,
+//     });
+// web/src/features/catalogos/hooks/useCatalogos.ts
+export const useTecnicos = (enabled = true) =>  //SOLUCIONAR EL BUG DE FETCH PARA SOLICITANTE (CHANGE 1)
     useQuery({
         queryKey: ['tecnicos'],
         queryFn: CatalogosAPI.getTecnicos,
         staleTime: 1000 * 60 * 5,
+        enabled,
     });

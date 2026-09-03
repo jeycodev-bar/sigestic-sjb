@@ -1,5 +1,53 @@
 // web/src/types/index.ts
 
+//-----------TIPOS PARA LA PAGINACIÓN
+/**
+ * Espejo exacto de la utilidad de paginación del backend.
+ */
+export interface PaginationMeta {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+}
+
+/**
+ * Contrato para respuestas paginadas (Listados).
+ * Usamos 'type' en lugar de 'interface' para evitar choques de nombres globales (Interface Merging).
+ */
+export type PaginatedApiResponse<T> = {
+    success: boolean;
+    data: T[];
+    meta: {
+        pagination: PaginationMeta;
+    };
+    error?: string;
+};
+
+/**
+ * Contrato para respuestas únicas (Detalles, Creación, Edición).
+ * Patrón Avanzado: Unión Discriminada.
+ * - Si success es true: 'data' es obligatorio, 'error' no existe.
+ * - Si success es false: 'data' es opcional/nulo, 'error' es obligatorio.
+ */
+/**
+ * CONTRATO DE RESPUESTA GLOBAL (Unificado)
+ * Patrón: Unión Discriminada + Genérico por defecto.
+ * 
+ * - Éxito: success es true, data existe (aunque puede ser undefined si es un DELETE, ej: T = void).
+ * - Error: success es false, error es un string obligatorio.
+ * - Mensaje: opcional en ambos casos.
+ */
+export type ApiResponse<T = unknown> = 
+    | { success: true; data?: T; error?: never; mensaje?: string }
+    | { success: false; data?: never; error: string; mensaje?: string };
+
+
+
+//|---------------------------------------------------------------------|
+
 // 1. ENUMS (Reflejo exacto del Backend)
 export type RolUsuario = 'ADMINISTRADOR' | 'TECNICO' | 'SOLICITANTE';
 export type EstadoActivo = 'OPERATIVO' | 'EN_MANTENIMIENTO' | 'DE_BAJA' | 'EN_ALMACEN';
@@ -9,12 +57,12 @@ export type TipoAccion = 'CREACION' | 'ASIGNACION' | 'CAMBIO_ESTADO' | 'COMENTAR
 
 // 2. CONTRATO DE RESPUESTA GLOBAL
 // Nuestro backend siempre responde con este formato: { success, data?, error?, mensaje? }
-export interface ApiResponse<T = unknown> {
-    success: boolean;
-    data?: T;
-    error?: string;
-    mensaje?: string;
-}
+// export interface ApiResponse<T = unknown> {
+//     success: boolean;
+//     data?: T;
+//     error?: string;
+//     mensaje?: string;
+// }
 
 // 3. CATÁLOGOS (Tablas maestras)
 export interface Area {
@@ -169,58 +217,6 @@ export interface EstadisticasInventario {
     porEstado: { estado: EstadoActivo; cantidad: number }[];
     porCategoria: { categoria: string; cantidad: number }[];
 }
-
-
-
-
-
-
-
-
-
-// Añade al final de tu types/index.ts
-// export interface TicketsPorEstado { estado: string; cantidad: number }
-// export interface TicketsPorPrioridad { prioridad: string; cantidad: number }
-// export interface TicketsPorCategoria { categoria: string; cantidad: number }
-// export interface TicketsPorMes { mes: string; anio: number; cantidad: number }
-
-// export interface TecnicoRendimiento {
-//     nombre: string;
-//     ticketsResueltos: number;
-//     tiempoPromedioMin: number;
-// }
-
-// export interface ActivosPorEstado {
-//     estado: string;
-//     cantidad: number;
-// }
-
-// export interface EquipoConMasIncidencias {
-//     codigoPatrimonial: string;
-//     descripcion: string;
-//     totalTickets: number;
-// }
-
-// export interface DashboardStats {
-//     totalTickets: number;
-//     ticketsPendientes: number;
-//     ticketsEnProgreso: number;
-//     ticketsResueltosHoy: number;
-//     tiempoPromedioAtencion: number | null;
-//     satisfaccionPromedio: number | null;
-
-//     porEstado: TicketsPorEstado[];
-//     porPrioridad: TicketsPorPrioridad[];
-//     porCategoria: TicketsPorCategoria[];
-//     tendenciaMeses: TicketsPorMes[];
-//     rendimientoTecnicos: TecnicoRendimiento[];
-
-//     totalActivos: number;
-//     activosOperativos: number;
-//     activosEnMantenimiento: number;
-//     activosPorEstado: ActivosPorEstado[];
-//     equiposConMasIncidencias: EquipoConMasIncidencias[];
-// }
 
 // Reemplaza las interfaces DashboardStats existentes por estas:
 

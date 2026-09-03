@@ -1,6 +1,7 @@
-// web/src/components/ui/ContextDropdown.tsx — versión completa corregida
-import { useState, useRef, useEffect, useCallback } from 'react';
+// web/src/components/ui/ContextDropdown.tsx
+import { useState, useRef, useCallback } from 'react';
 import { MoreVertical } from 'lucide-react';
+import { useClickOutside } from '../../hooks/useClickOutside';
 
 export interface DropdownItem {
     label: string;
@@ -24,31 +25,10 @@ export const ContextDropdown = ({
 
     const cerrar = useCallback(() => {
         setIsOpen(false);
-        // Devuelve el foco al trigger al cerrar — estándar ARIA para menús
         triggerRef.current?.focus();
     }, []);
 
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleClickOutside = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                cerrar();
-            }
-        };
-
-        // Escape cierra el menú — comportamiento estándar
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') cerrar();
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isOpen, cerrar]);
+    useClickOutside(menuRef, isOpen, cerrar);
 
     return (
         <div className="relative" ref={menuRef}>
@@ -56,7 +36,7 @@ export const ContextDropdown = ({
                 ref={triggerRef}
                 type="button"
                 onClick={() => setIsOpen((v) => !v)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 transition-colors"
+                className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors"
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 aria-label={ariaLabel}
@@ -68,7 +48,7 @@ export const ContextDropdown = ({
                 <div
                     role="menu"
                     aria-label={ariaLabel}
-                    className="absolute right-0 mt-1 w-52 bg-white border border-slate-200 rounded-lg shadow-lg z-30 py-1 animate-in fade-in slide-in-from-top-1 duration-100"
+                    className="absolute right-0 mt-1 w-52 bg-surface-main border border-ui-border rounded-lg shadow-elegant z-30 py-1 animate-fadeInScale"
                 >
                     {items.map((item, index) => {
                         const Icon = item.icon;
@@ -85,16 +65,15 @@ export const ContextDropdown = ({
                                     w-full flex items-center gap-2.5
                                     px-3 py-2 text-xs font-medium
                                     transition-colors text-left
-                                    focus-visible:outline-none focus-visible:bg-slate-50
+                                    focus-visible:outline-none focus-visible:bg-surface-hover
                                     ${item.danger
-                                        ? 'text-rose-600 hover:bg-rose-50'
-                                        : 'text-slate-700 hover:bg-slate-50'
+                                        ? 'text-rose-600 hover:bg-rose-500/10'
+                                        : 'text-text-main hover:bg-surface-hover'
                                     }
                                 `}
                             >
                                 <Icon
-                                    className={`h-3.5 w-3.5 flex-shrink-0 ${item.danger ? 'text-rose-500' : 'text-slate-400'
-                                        }`}
+                                    className={`h-3.5 w-3.5 flex-shrink-0 ${item.danger ? 'text-rose-500' : 'text-text-muted'}`}
                                     aria-hidden
                                 />
                                 {item.label}

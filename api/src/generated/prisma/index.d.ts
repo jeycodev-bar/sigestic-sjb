@@ -249,7 +249,7 @@ export class PrismaClient<
    * Read more in our [docs](https://pris.ly/d/client).
    */
 
-  constructor(optionsArg ?: Prisma.Subset<ClientOptions, Prisma.PrismaClientOptions>);
+  constructor(optionsArg ?: Prisma.PrismaClientConstructorArgs<ClientOptions>);
   $on<V extends U>(eventType: V, callback: (event: V extends 'query' ? Prisma.QueryEvent : Prisma.LogEvent) => void): PrismaClient;
 
   /**
@@ -499,8 +499,8 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 7.8.0
-   * Query Engine version: 3c6e192761c0362d496ed980de936e2f3cebcd3a
+   * Prisma Client JS version: 7.9.1
+   * Query Engine version: e922089b7d7502aff4249d5da3420f6fa55fc6ad
    */
   export type PrismaVersion = {
     client: string
@@ -635,6 +635,19 @@ export namespace Prisma {
   };
 
   /**
+   * Resolved type of the argument passed to the `PrismaClient` constructor.
+   *
+   * When called without a narrower options type (the common case), this resolves
+   * to `PrismaClientOptions` directly, which produces a clear TypeScript error
+   * message (`not assignable to parameter of type 'PrismaClientOptions'`) when
+   * the argument is missing or incomplete. When the user supplies a narrower
+   * options type (e.g. via a literal), it falls back to `Subset` to keep
+   * filtering out unknown properties.
+   */
+  export type PrismaClientConstructorArgs<Options extends PrismaClientOptions> =
+    [PrismaClientOptions] extends [Options] ? PrismaClientOptions : Subset<Options, PrismaClientOptions>;
+
+  /**
    * SelectSubset
    * @desc From `T` pick properties that exist in `U`. Simple version of Intersection.
    * Additionally, it validates, if both select and include are present. If the case, it errors.
@@ -666,7 +679,7 @@ export namespace Prisma {
   type XOR<T, U> =
     T extends object ?
     U extends object ?
-      (Without<T, U> & U) | (Without<U, T> & T)
+      ((Without<T, U> & U) | (Without<U, T> & T)) & object
     : U : T
 
 
@@ -1870,11 +1883,26 @@ export namespace Prisma {
       isolationLevel?: Prisma.TransactionIsolationLevel
     }
     /**
-     * Instance of a Driver Adapter, e.g., like one provided by `@prisma/adapter-planetscale`
+     * A driver adapter that PrismaClient uses to connect to your database, such as the ones provided by `@prisma/adapter-pg`, `@prisma/adapter-libsql`, `@prisma/adapter-planetscale`, etc.
+     * 
+     * A driver adapter is **required** unless you connect to your database through Prisma Accelerate (in which case use `accelerateUrl` instead).
+     * 
+     * Learn more: https://pris.ly/d/driver-adapters
+     * 
+     * @example
+     * ```ts
+     * import { PrismaPg } from '@prisma/adapter-pg'
+     * import { PrismaClient } from './generated/prisma/client'
+     * 
+     * const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
+     * const prisma = new PrismaClient({ adapter })
+     * ```
      */
     adapter?: runtime.SqlDriverAdapterFactory
     /**
-     * Prisma Accelerate URL allowing the client to connect through Accelerate instead of a direct database.
+     * The Prisma Accelerate connection URL. Use this option to connect to your database through Prisma Accelerate instead of using a driver adapter to connect directly.
+     * 
+     * Learn more: https://pris.ly/d/accelerate
      */
     accelerateUrl?: string
     /**
@@ -14574,9 +14602,12 @@ export namespace Prisma {
   export type NotificacionMinAggregateOutputType = {
     id: string | null
     tipo: $Enums.TipoNotificacion | null
-    asunto: string | null
-    cuerpo: string | null
-    estado: $Enums.EstadoNotificacion | null
+    titulo: string | null
+    mensaje: string | null
+    leida: boolean | null
+    fecha_lectura: Date | null
+    enviar_email: boolean | null
+    estado_email: $Enums.EstadoNotificacion | null
     error_mensaje: string | null
     fecha_envio: Date | null
     fecha_creacion: Date | null
@@ -14587,9 +14618,12 @@ export namespace Prisma {
   export type NotificacionMaxAggregateOutputType = {
     id: string | null
     tipo: $Enums.TipoNotificacion | null
-    asunto: string | null
-    cuerpo: string | null
-    estado: $Enums.EstadoNotificacion | null
+    titulo: string | null
+    mensaje: string | null
+    leida: boolean | null
+    fecha_lectura: Date | null
+    enviar_email: boolean | null
+    estado_email: $Enums.EstadoNotificacion | null
     error_mensaje: string | null
     fecha_envio: Date | null
     fecha_creacion: Date | null
@@ -14600,9 +14634,12 @@ export namespace Prisma {
   export type NotificacionCountAggregateOutputType = {
     id: number
     tipo: number
-    asunto: number
-    cuerpo: number
-    estado: number
+    titulo: number
+    mensaje: number
+    leida: number
+    fecha_lectura: number
+    enviar_email: number
+    estado_email: number
     error_mensaje: number
     fecha_envio: number
     fecha_creacion: number
@@ -14615,9 +14652,12 @@ export namespace Prisma {
   export type NotificacionMinAggregateInputType = {
     id?: true
     tipo?: true
-    asunto?: true
-    cuerpo?: true
-    estado?: true
+    titulo?: true
+    mensaje?: true
+    leida?: true
+    fecha_lectura?: true
+    enviar_email?: true
+    estado_email?: true
     error_mensaje?: true
     fecha_envio?: true
     fecha_creacion?: true
@@ -14628,9 +14668,12 @@ export namespace Prisma {
   export type NotificacionMaxAggregateInputType = {
     id?: true
     tipo?: true
-    asunto?: true
-    cuerpo?: true
-    estado?: true
+    titulo?: true
+    mensaje?: true
+    leida?: true
+    fecha_lectura?: true
+    enviar_email?: true
+    estado_email?: true
     error_mensaje?: true
     fecha_envio?: true
     fecha_creacion?: true
@@ -14641,9 +14684,12 @@ export namespace Prisma {
   export type NotificacionCountAggregateInputType = {
     id?: true
     tipo?: true
-    asunto?: true
-    cuerpo?: true
-    estado?: true
+    titulo?: true
+    mensaje?: true
+    leida?: true
+    fecha_lectura?: true
+    enviar_email?: true
+    estado_email?: true
     error_mensaje?: true
     fecha_envio?: true
     fecha_creacion?: true
@@ -14727,9 +14773,12 @@ export namespace Prisma {
   export type NotificacionGroupByOutputType = {
     id: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida: boolean
+    fecha_lectura: Date | null
+    enviar_email: boolean
+    estado_email: $Enums.EstadoNotificacion
     error_mensaje: string | null
     fecha_envio: Date | null
     fecha_creacion: Date
@@ -14757,9 +14806,12 @@ export namespace Prisma {
   export type NotificacionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     tipo?: boolean
-    asunto?: boolean
-    cuerpo?: boolean
-    estado?: boolean
+    titulo?: boolean
+    mensaje?: boolean
+    leida?: boolean
+    fecha_lectura?: boolean
+    enviar_email?: boolean
+    estado_email?: boolean
     error_mensaje?: boolean
     fecha_envio?: boolean
     fecha_creacion?: boolean
@@ -14772,9 +14824,12 @@ export namespace Prisma {
   export type NotificacionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     tipo?: boolean
-    asunto?: boolean
-    cuerpo?: boolean
-    estado?: boolean
+    titulo?: boolean
+    mensaje?: boolean
+    leida?: boolean
+    fecha_lectura?: boolean
+    enviar_email?: boolean
+    estado_email?: boolean
     error_mensaje?: boolean
     fecha_envio?: boolean
     fecha_creacion?: boolean
@@ -14787,9 +14842,12 @@ export namespace Prisma {
   export type NotificacionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     tipo?: boolean
-    asunto?: boolean
-    cuerpo?: boolean
-    estado?: boolean
+    titulo?: boolean
+    mensaje?: boolean
+    leida?: boolean
+    fecha_lectura?: boolean
+    enviar_email?: boolean
+    estado_email?: boolean
     error_mensaje?: boolean
     fecha_envio?: boolean
     fecha_creacion?: boolean
@@ -14802,9 +14860,12 @@ export namespace Prisma {
   export type NotificacionSelectScalar = {
     id?: boolean
     tipo?: boolean
-    asunto?: boolean
-    cuerpo?: boolean
-    estado?: boolean
+    titulo?: boolean
+    mensaje?: boolean
+    leida?: boolean
+    fecha_lectura?: boolean
+    enviar_email?: boolean
+    estado_email?: boolean
     error_mensaje?: boolean
     fecha_envio?: boolean
     fecha_creacion?: boolean
@@ -14812,7 +14873,7 @@ export namespace Prisma {
     destinatario_id?: boolean
   }
 
-  export type NotificacionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tipo" | "asunto" | "cuerpo" | "estado" | "error_mensaje" | "fecha_envio" | "fecha_creacion" | "ticket_id" | "destinatario_id", ExtArgs["result"]["notificacion"]>
+  export type NotificacionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tipo" | "titulo" | "mensaje" | "leida" | "fecha_lectura" | "enviar_email" | "estado_email" | "error_mensaje" | "fecha_envio" | "fecha_creacion" | "ticket_id" | "destinatario_id", ExtArgs["result"]["notificacion"]>
   export type NotificacionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     ticket?: boolean | TicketDefaultArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
@@ -14835,9 +14896,12 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       tipo: $Enums.TipoNotificacion
-      asunto: string
-      cuerpo: string
-      estado: $Enums.EstadoNotificacion
+      titulo: string
+      mensaje: string
+      leida: boolean
+      fecha_lectura: Date | null
+      enviar_email: boolean
+      estado_email: $Enums.EstadoNotificacion
       error_mensaje: string | null
       fecha_envio: Date | null
       fecha_creacion: Date
@@ -15270,9 +15334,12 @@ export namespace Prisma {
   interface NotificacionFieldRefs {
     readonly id: FieldRef<"Notificacion", 'String'>
     readonly tipo: FieldRef<"Notificacion", 'TipoNotificacion'>
-    readonly asunto: FieldRef<"Notificacion", 'String'>
-    readonly cuerpo: FieldRef<"Notificacion", 'String'>
-    readonly estado: FieldRef<"Notificacion", 'EstadoNotificacion'>
+    readonly titulo: FieldRef<"Notificacion", 'String'>
+    readonly mensaje: FieldRef<"Notificacion", 'String'>
+    readonly leida: FieldRef<"Notificacion", 'Boolean'>
+    readonly fecha_lectura: FieldRef<"Notificacion", 'DateTime'>
+    readonly enviar_email: FieldRef<"Notificacion", 'Boolean'>
+    readonly estado_email: FieldRef<"Notificacion", 'EstadoNotificacion'>
     readonly error_mensaje: FieldRef<"Notificacion", 'String'>
     readonly fecha_envio: FieldRef<"Notificacion", 'DateTime'>
     readonly fecha_creacion: FieldRef<"Notificacion", 'DateTime'>
@@ -16992,9 +17059,12 @@ export namespace Prisma {
   export const NotificacionScalarFieldEnum: {
     id: 'id',
     tipo: 'tipo',
-    asunto: 'asunto',
-    cuerpo: 'cuerpo',
-    estado: 'estado',
+    titulo: 'titulo',
+    mensaje: 'mensaje',
+    leida: 'leida',
+    fecha_lectura: 'fecha_lectura',
+    enviar_email: 'enviar_email',
+    estado_email: 'estado_email',
     error_mensaje: 'error_mensaje',
     fecha_envio: 'fecha_envio',
     fecha_creacion: 'fecha_creacion',
@@ -18166,9 +18236,12 @@ export namespace Prisma {
     NOT?: NotificacionWhereInput | NotificacionWhereInput[]
     id?: UuidFilter<"Notificacion"> | string
     tipo?: EnumTipoNotificacionFilter<"Notificacion"> | $Enums.TipoNotificacion
-    asunto?: StringFilter<"Notificacion"> | string
-    cuerpo?: StringFilter<"Notificacion"> | string
-    estado?: EnumEstadoNotificacionFilter<"Notificacion"> | $Enums.EstadoNotificacion
+    titulo?: StringFilter<"Notificacion"> | string
+    mensaje?: StringFilter<"Notificacion"> | string
+    leida?: BoolFilter<"Notificacion"> | boolean
+    fecha_lectura?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
+    enviar_email?: BoolFilter<"Notificacion"> | boolean
+    estado_email?: EnumEstadoNotificacionFilter<"Notificacion"> | $Enums.EstadoNotificacion
     error_mensaje?: StringNullableFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeFilter<"Notificacion"> | Date | string
@@ -18181,9 +18254,12 @@ export namespace Prisma {
   export type NotificacionOrderByWithRelationInput = {
     id?: SortOrder
     tipo?: SortOrder
-    asunto?: SortOrder
-    cuerpo?: SortOrder
-    estado?: SortOrder
+    titulo?: SortOrder
+    mensaje?: SortOrder
+    leida?: SortOrder
+    fecha_lectura?: SortOrderInput | SortOrder
+    enviar_email?: SortOrder
+    estado_email?: SortOrder
     error_mensaje?: SortOrderInput | SortOrder
     fecha_envio?: SortOrderInput | SortOrder
     fecha_creacion?: SortOrder
@@ -18199,9 +18275,12 @@ export namespace Prisma {
     OR?: NotificacionWhereInput[]
     NOT?: NotificacionWhereInput | NotificacionWhereInput[]
     tipo?: EnumTipoNotificacionFilter<"Notificacion"> | $Enums.TipoNotificacion
-    asunto?: StringFilter<"Notificacion"> | string
-    cuerpo?: StringFilter<"Notificacion"> | string
-    estado?: EnumEstadoNotificacionFilter<"Notificacion"> | $Enums.EstadoNotificacion
+    titulo?: StringFilter<"Notificacion"> | string
+    mensaje?: StringFilter<"Notificacion"> | string
+    leida?: BoolFilter<"Notificacion"> | boolean
+    fecha_lectura?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
+    enviar_email?: BoolFilter<"Notificacion"> | boolean
+    estado_email?: EnumEstadoNotificacionFilter<"Notificacion"> | $Enums.EstadoNotificacion
     error_mensaje?: StringNullableFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeFilter<"Notificacion"> | Date | string
@@ -18214,9 +18293,12 @@ export namespace Prisma {
   export type NotificacionOrderByWithAggregationInput = {
     id?: SortOrder
     tipo?: SortOrder
-    asunto?: SortOrder
-    cuerpo?: SortOrder
-    estado?: SortOrder
+    titulo?: SortOrder
+    mensaje?: SortOrder
+    leida?: SortOrder
+    fecha_lectura?: SortOrderInput | SortOrder
+    enviar_email?: SortOrder
+    estado_email?: SortOrder
     error_mensaje?: SortOrderInput | SortOrder
     fecha_envio?: SortOrderInput | SortOrder
     fecha_creacion?: SortOrder
@@ -18233,9 +18315,12 @@ export namespace Prisma {
     NOT?: NotificacionScalarWhereWithAggregatesInput | NotificacionScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"Notificacion"> | string
     tipo?: EnumTipoNotificacionWithAggregatesFilter<"Notificacion"> | $Enums.TipoNotificacion
-    asunto?: StringWithAggregatesFilter<"Notificacion"> | string
-    cuerpo?: StringWithAggregatesFilter<"Notificacion"> | string
-    estado?: EnumEstadoNotificacionWithAggregatesFilter<"Notificacion"> | $Enums.EstadoNotificacion
+    titulo?: StringWithAggregatesFilter<"Notificacion"> | string
+    mensaje?: StringWithAggregatesFilter<"Notificacion"> | string
+    leida?: BoolWithAggregatesFilter<"Notificacion"> | boolean
+    fecha_lectura?: DateTimeNullableWithAggregatesFilter<"Notificacion"> | Date | string | null
+    enviar_email?: BoolWithAggregatesFilter<"Notificacion"> | boolean
+    estado_email?: EnumEstadoNotificacionWithAggregatesFilter<"Notificacion"> | $Enums.EstadoNotificacion
     error_mensaje?: StringNullableWithAggregatesFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableWithAggregatesFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeWithAggregatesFilter<"Notificacion"> | Date | string
@@ -19297,9 +19382,12 @@ export namespace Prisma {
   export type NotificacionCreateInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -19310,9 +19398,12 @@ export namespace Prisma {
   export type NotificacionUncheckedCreateInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -19323,9 +19414,12 @@ export namespace Prisma {
   export type NotificacionUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -19336,9 +19430,12 @@ export namespace Prisma {
   export type NotificacionUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -19349,9 +19446,12 @@ export namespace Prisma {
   export type NotificacionCreateManyInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -19362,9 +19462,12 @@ export namespace Prisma {
   export type NotificacionUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -19373,9 +19476,12 @@ export namespace Prisma {
   export type NotificacionUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -20447,9 +20553,12 @@ export namespace Prisma {
   export type NotificacionCountOrderByAggregateInput = {
     id?: SortOrder
     tipo?: SortOrder
-    asunto?: SortOrder
-    cuerpo?: SortOrder
-    estado?: SortOrder
+    titulo?: SortOrder
+    mensaje?: SortOrder
+    leida?: SortOrder
+    fecha_lectura?: SortOrder
+    enviar_email?: SortOrder
+    estado_email?: SortOrder
     error_mensaje?: SortOrder
     fecha_envio?: SortOrder
     fecha_creacion?: SortOrder
@@ -20460,9 +20569,12 @@ export namespace Prisma {
   export type NotificacionMaxOrderByAggregateInput = {
     id?: SortOrder
     tipo?: SortOrder
-    asunto?: SortOrder
-    cuerpo?: SortOrder
-    estado?: SortOrder
+    titulo?: SortOrder
+    mensaje?: SortOrder
+    leida?: SortOrder
+    fecha_lectura?: SortOrder
+    enviar_email?: SortOrder
+    estado_email?: SortOrder
     error_mensaje?: SortOrder
     fecha_envio?: SortOrder
     fecha_creacion?: SortOrder
@@ -20473,9 +20585,12 @@ export namespace Prisma {
   export type NotificacionMinOrderByAggregateInput = {
     id?: SortOrder
     tipo?: SortOrder
-    asunto?: SortOrder
-    cuerpo?: SortOrder
-    estado?: SortOrder
+    titulo?: SortOrder
+    mensaje?: SortOrder
+    leida?: SortOrder
+    fecha_lectura?: SortOrder
+    enviar_email?: SortOrder
+    estado_email?: SortOrder
     error_mensaje?: SortOrder
     fecha_envio?: SortOrder
     fecha_creacion?: SortOrder
@@ -23316,9 +23431,12 @@ export namespace Prisma {
   export type NotificacionCreateWithoutDestinatarioInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -23328,9 +23446,12 @@ export namespace Prisma {
   export type NotificacionUncheckedCreateWithoutDestinatarioInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -23672,9 +23793,12 @@ export namespace Prisma {
     NOT?: NotificacionScalarWhereInput | NotificacionScalarWhereInput[]
     id?: UuidFilter<"Notificacion"> | string
     tipo?: EnumTipoNotificacionFilter<"Notificacion"> | $Enums.TipoNotificacion
-    asunto?: StringFilter<"Notificacion"> | string
-    cuerpo?: StringFilter<"Notificacion"> | string
-    estado?: EnumEstadoNotificacionFilter<"Notificacion"> | $Enums.EstadoNotificacion
+    titulo?: StringFilter<"Notificacion"> | string
+    mensaje?: StringFilter<"Notificacion"> | string
+    leida?: BoolFilter<"Notificacion"> | boolean
+    fecha_lectura?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
+    enviar_email?: BoolFilter<"Notificacion"> | boolean
+    estado_email?: EnumEstadoNotificacionFilter<"Notificacion"> | $Enums.EstadoNotificacion
     error_mensaje?: StringNullableFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeFilter<"Notificacion"> | Date | string
@@ -25127,9 +25251,12 @@ export namespace Prisma {
   export type NotificacionCreateWithoutTicketInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -25139,9 +25266,12 @@ export namespace Prisma {
   export type NotificacionUncheckedCreateWithoutTicketInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -26644,9 +26774,12 @@ export namespace Prisma {
   export type NotificacionCreateManyDestinatarioInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -26884,9 +27017,12 @@ export namespace Prisma {
   export type NotificacionUpdateWithoutDestinatarioInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -26896,9 +27032,12 @@ export namespace Prisma {
   export type NotificacionUncheckedUpdateWithoutDestinatarioInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -26908,9 +27047,12 @@ export namespace Prisma {
   export type NotificacionUncheckedUpdateManyWithoutDestinatarioInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -27407,9 +27549,12 @@ export namespace Prisma {
   export type NotificacionCreateManyTicketInput = {
     id?: string
     tipo: $Enums.TipoNotificacion
-    asunto: string
-    cuerpo: string
-    estado?: $Enums.EstadoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
@@ -27479,9 +27624,12 @@ export namespace Prisma {
   export type NotificacionUpdateWithoutTicketInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -27491,9 +27639,12 @@ export namespace Prisma {
   export type NotificacionUncheckedUpdateWithoutTicketInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -27503,9 +27654,12 @@ export namespace Prisma {
   export type NotificacionUncheckedUpdateManyWithoutTicketInput = {
     id?: StringFieldUpdateOperationsInput | string
     tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
-    asunto?: StringFieldUpdateOperationsInput | string
-    cuerpo?: StringFieldUpdateOperationsInput | string
-    estado?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string

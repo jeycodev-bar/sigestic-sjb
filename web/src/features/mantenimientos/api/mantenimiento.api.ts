@@ -1,10 +1,11 @@
 // web/src/features/mantenimientos/api/mantenimiento.api.ts
 import { api } from '../../../config/axios';
+import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
+import type { PaginatedResult } from '../../../utils/api-pagination.util';
 import type {
     Mantenimiento,
     TipoMantenimiento,
     EstadoMantenimiento,
-    PaginatedResponse,
     ApiResponse,
 } from '../../../types';
 
@@ -36,15 +37,9 @@ export interface CambiarEstadoDTO {
 }
 
 export const MantenimientoAPI = {
-    getAll: async (filtros: FiltrosMantenimiento = {}): Promise<PaginatedResponse<Mantenimiento>> => {
-        const params = new URLSearchParams();
-        Object.entries(filtros).forEach(([key, value]) => {
-            if (value !== undefined && value !== '') params.append(key, String(value));
-        });
-        const response = await api.get<PaginatedResponse<Mantenimiento>>(
-            `/mantenimientos?${params.toString()}`
-        );
-        return response.data;
+    getAll: async (filtros: FiltrosMantenimiento = {}): Promise<PaginatedResult<Mantenimiento>> => {
+        const query = buildQueryParams(filtros);
+        return fetchPaginated<Mantenimiento>(api, `/mantenimientos?${query}`, 'mantenimientos');
     },
 
     getById: async (id: string): Promise<Mantenimiento> => {

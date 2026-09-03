@@ -10,20 +10,6 @@ import type {
 } from '../schemas/mantenimiento.schema.js';
 import { extraerParamId } from '../utils/request.utils.js';
 
-// Reutilizamos el mismo helper que en activo.controller — candidato a utilidad compartida
-// function extraerParamId(
-//     params: Request['params'],
-//     nombre: string,
-//     next: NextFunction
-// ): string | null {
-//     const valor = params[nombre];
-//     if (typeof valor !== 'string' || valor.trim() === '') {
-//         next(new AppError(`Parámetro de ruta '${nombre}' inválido o ausente`, 400));
-//         return null;
-//     }
-//     return valor;
-// }
-
 export class MantenimientoController {
 
     // static async obtenerMantenimientos(
@@ -32,22 +18,36 @@ export class MantenimientoController {
     //     next: NextFunction
     // ): Promise<void> {
     //     try {
-    //         const filtros = req.query as unknown as FiltrosMantenimientoDTO;
+    //         const filtros = (req.validated?.['query'] ?? {}) as FiltrosMantenimientoDTO;
     //         const resultado = await MantenimientoService.obtenerTodos(filtros);
     //         res.json({ success: true, ...resultado });
     //     } catch (error) {
     //         next(error);
     //     }
     // }
+    /**
+     * Maneja la petición HTTP para listar mantenimientos.
+     */
     static async obtenerMantenimientos(
         req: Request,
         res: Response,
         next: NextFunction
     ): Promise<void> {
         try {
+            // Extraemos la query ya sanitizada y validada por nuestro middleware de Zod
             const filtros = (req.validated?.['query'] ?? {}) as FiltrosMantenimientoDTO;
+
+            // Delegamos toda la lógica y paginación al servicio
             const resultado = await MantenimientoService.obtenerTodos(filtros);
-            res.json({ success: true, ...resultado });
+
+            // Respondemos con el contrato Envelope estándar para el Frontend
+            res.status(200).json({
+                success: true,
+                data: resultado.data,
+                meta: {
+                    pagination: resultado.pagination,
+                }
+            });
         } catch (error) {
             next(error);
         }

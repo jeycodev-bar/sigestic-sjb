@@ -1,6 +1,7 @@
 // api/src/services/usuario.service.ts
 import bcrypt from 'bcrypt';
 import prisma from '../config/prisma.js';
+import { getPaginationParams, buildPaginatedResponse } from '../utils/pagination.util.js';
 import { RolUsuario } from '../generated/prisma/index.js';
 import { AppError } from '../errors/AppError.js';
 import type {
@@ -27,44 +28,84 @@ const SALT_ROUNDS = 12;
 
 export class UsuarioService {
 
+    // static async obtenerTodos(filtros: FiltrosUsuarioDTO) {
+    //     const { rol, activo, area_id, busqueda, page, limit } = filtros;
+
+    //     const where: Prisma.UsuarioWhereInput = {};
+
+    //     if (rol !== undefined) where.rol = rol;
+    //     if (activo !== undefined) where.activo = activo;
+    //     if (area_id !== undefined) where.area_id = area_id;
+
+    //     if (busqueda) {
+    //         where.OR = [
+    //             { nombre: { contains: busqueda, mode: 'insensitive' } },
+    //             { email: { contains: busqueda, mode: 'insensitive' } },
+    //         ];
+    //     }
+
+    //     const skip = (page - 1) * limit;
+
+    //     const [usuarios, total] = await prisma.$transaction([
+    //         prisma.usuario.findMany({
+    //             where,
+    //             skip,
+    //             take: limit,
+    //             select: SELECT_USUARIO_SEGURO,
+    //             orderBy: { nombre: 'asc' },
+    //         }),
+    //         prisma.usuario.count({ where }),
+    //     ]);
+
+    //     return {
+    //         data: usuarios,
+    //         pagination: {
+    //             total,
+    //             page,
+    //             limit,
+    //             totalPages: Math.ceil(total / limit),
+    //         },
+    //     };
+    // }
+    /**
+     * Obtiene una lista paginada de usuarios aplicando filtros de negocio.
+     * @param filtros DTO con los parámetros de búsqueda y paginación.
+     * @returns Objeto paginado de dominio sin datos sensibles (ej. contraseñas).
+     */
     static async obtenerTodos(filtros: FiltrosUsuarioDTO) {
-        const { rol, activo, area_id, busqueda, page, limit } = filtros;
+        // 1. Sanitización universal de paginación
+        const { skip, take, page, limit } = getPaginationParams(filtros.page, filtros.limit);
 
         const where: Prisma.UsuarioWhereInput = {};
 
-        if (rol !== undefined) where.rol = rol;
-        if (activo !== undefined) where.activo = activo;
-        if (area_id !== undefined) where.area_id = area_id;
+        // 2. Filtros estrictos (Se usa !== undefined para soportar valores false y enum)
+        if (filtros.rol !== undefined) where.rol = filtros.rol;
+        if (filtros.activo !== undefined) where.activo = filtros.activo;
+        if (filtros.area_id !== undefined) where.area_id = filtros.area_id;
 
-        if (busqueda) {
+        // 3. Búsqueda global (Case-insensitive)
+        if (filtros.busqueda?.trim()) {
+            const termino = filtros.busqueda.trim();
             where.OR = [
-                { nombre: { contains: busqueda, mode: 'insensitive' } },
-                { email: { contains: busqueda, mode: 'insensitive' } },
+                { nombre: { contains: termino, mode: 'insensitive' } },
+                { email: { contains: termino, mode: 'insensitive' } },
             ];
         }
 
-        const skip = (page - 1) * limit;
-
-        const [usuarios, total] = await prisma.$transaction([
+        // 4. Ejecución concurrente sin bloquear la DB
+        const [usuarios, total] = await Promise.all([
             prisma.usuario.findMany({
                 where,
                 skip,
-                take: limit,
-                select: SELECT_USUARIO_SEGURO,
+                take,
+                select: SELECT_USUARIO_SEGURO, // Capa de seguridad en la proyección
                 orderBy: { nombre: 'asc' },
             }),
             prisma.usuario.count({ where }),
         ]);
 
-        return {
-            data: usuarios,
-            pagination: {
-                total,
-                page,
-                limit,
-                totalPages: Math.ceil(total / limit),
-            },
-        };
+        // 5. Respuesta empaquetada
+        return buildPaginatedResponse(usuarios, total, page, limit);
     }
 
     static async obtenerPorId(id: string) {

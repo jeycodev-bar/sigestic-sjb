@@ -123,7 +123,7 @@ El esquema Prisma (`api/prisma/schema.prisma`) define un modelo de datos de nive
 
 1. **Clonar el repositorio**
    ```bash
-   git clone <url-del-repositorio>
+   git clone https://github.com/jeycodev-bar/sigetic-sjb.git
    cd SIGETIC-SJB
    ```
 

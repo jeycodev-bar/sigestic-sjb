@@ -1,4 +1,4 @@
-// // api/src/services/dashboard.service.ts
+// api/src/services/dashboard.service.ts
 import prisma from '../config/prisma.js';
 import {
     EstadoTicket,

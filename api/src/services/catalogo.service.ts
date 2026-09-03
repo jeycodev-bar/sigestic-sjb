@@ -23,21 +23,6 @@ export class CatalogoService {
         });
     }
 
-    // static async obtenerActivosPorArea(area_id: string) {
-    //     return await prisma.activo.findMany({
-    //         where: {
-    //             area_id: area_id,
-    //             estado: EstadoActivo.OPERATIVO, // Filtramos equipos dados de baja
-    //         },
-    //         select: {
-    //             id: true,
-    //             codigo_patrimonial: true,
-    //             marca: true,
-    //             modelo: true
-    //         },
-    //         orderBy: { codigo_patrimonial: 'asc' }
-    //     });
-    // }
     // Ahora incluye usuario_asignado_id para que el frontend pueda
     // pre-seleccionar el activo asignado al usuario autenticado.
     static async obtenerActivosPorArea(area_id: string) {

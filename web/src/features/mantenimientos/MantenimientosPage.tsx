@@ -3,33 +3,31 @@ import { useState } from 'react';
 import {
     Wrench, Plus, Filter, Loader2,
     AlertCircle, Inbox, PlayCircle, CheckCircle2,
-    XCircle, Calendar, User, FilterX,
+    XCircle, Calendar, User, FilterX, FolderCheck,
+    CircleCheckBig,
 } from 'lucide-react';
-import {
-    useMantenimientos,
-    useCambiarEstadoMantenimiento,
-} from './hooks/useMantenimientos';
+import { useMantenimientos, useCambiarEstadoMantenimiento } from './hooks/useMantenimientos';
 import { MantenimientoFormModal } from './components/MantenimientoFormModal';
 import { FinalizarMantenimientoModal } from './components/FinalizarMantenimientoModal';
 import { Paginador } from '../../components/ui/Paginador';
 import { useAuth } from '../../hooks/useAuth';
+import { useFiltrosPaginados } from '../../hooks/useFiltrosPaginados';
 import type { Mantenimiento, EstadoMantenimiento, TipoMantenimiento } from '../../types';
 import type { FiltrosMantenimiento } from './api/mantenimiento.api';
-
 import { InputBusqueda } from '../../components/ui/InputBusqueda';
-
-// ── Constantes de presentación ────────────────────────────────────────────────
+import { formatearFechaHora } from '../../utils/formato.util';
+import { toast } from 'sonner';
 
 const ESTADO_CONFIG: Record<EstadoMantenimiento, { label: string; className: string }> = {
-    PROGRAMADO: { label: 'Programado', className: 'bg-blue-50   text-blue-700   border-blue-200' },
-    EN_EJECUCION: { label: 'En ejecución', className: 'bg-amber-50  text-amber-700  border-amber-200' },
-    FINALIZADO: { label: 'Finalizado', className: 'bg-green-50  text-green-700  border-green-200' },
-    CANCELADO: { label: 'Cancelado', className: 'bg-red-50    text-red-700    border-red-200' },
+    PROGRAMADO: { label: 'Programado', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
+    EN_EJECUCION: { label: 'En ejecución', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
+    FINALIZADO: { label: 'Finalizado', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+    CANCELADO: { label: 'Cancelado', className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20' },
 };
 
 const TIPO_CONFIG: Record<TipoMantenimiento, { label: string; className: string }> = {
-    PREVENTIVO: { label: 'Preventivo', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-    CORRECTIVO: { label: 'Correctivo', className: 'bg-orange-50 text-orange-700 border-orange-200' },
+    PREVENTIVO: { label: 'Preventivo', className: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20' },
+    CORRECTIVO: { label: 'Correctivo', className: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20' },
 };
 
 const COLUMNAS = [
@@ -41,107 +39,63 @@ const COLUMNAS = [
     { label: 'Acciones', minWidth: 'min-w-[180px]' },
 ] as const;
 
-// Tipo local — extiende Mantenimiento con las acciones calculadas
-type MantenimientoConAccion = Mantenimiento;
+type FiltrosPropiosMantenimiento = Omit<FiltrosMantenimiento, 'page' | 'limit'>;
 
-// ── Componente principal ──────────────────────────────────────────────────────
 export const MantenimientosPage = () => {
     const { user } = useAuth();
+    const { filtros, actualizarFiltros, limpiarFiltros, pagination } =
+        useFiltrosPaginados<FiltrosPropiosMantenimiento>({}, { initialLimit: 20 });
 
-    const [filtros, setFiltros] = useState<FiltrosMantenimiento>({
-        page: 1, limit: 20,
-    });
     const [busquedaInput, setBusquedaInput] = useState('');
     const [isFormOpen, setIsFormOpen] = useState(false);
-    const [mantenimientoAFinalizar, setMantenimientoAFinalizar] =
-        useState<Mantenimiento | null>(null);
+    const [mantenimientoAFinalizar, setMantenimientoAFinalizar] = useState<Mantenimiento | null>(null);
 
-    const { data: resultado, isLoading, isError, isFetching } =
-        useMantenimientos(filtros);
-
+    const { data: resultado, isLoading, isError, isFetching } = useMantenimientos(filtros);
     const cambiarEstado = useCambiarEstadoMantenimiento();
 
-    const mantenimientos = (resultado?.data ?? []) as MantenimientoConAccion[];
-    const pagination = resultado?.pagination;
+    const mantenimientos = resultado?.data ?? [];
+    const paginationMeta = resultado?.pagination ?? null;
 
-    // ── Handlers ──────────────────────────────────────────────────────────────
-
-    const handleBuscar = () => {
-        setFiltros((prev) => ({
-            ...prev,
-            busqueda: busquedaInput.trim() || undefined,
-            page: 1,
-        }));
-    };
-
+    const handleBuscar = () => actualizarFiltros({ busqueda: busquedaInput.trim() || undefined });
     const handleClearBusqueda = () => {
-        // Caso A: Si el backend ya tenía un filtro de búsqueda activo, lo removemos y refrescamos
-        if (filtros.busqueda) {
-            setFiltros((prev) => ({
-                ...prev,
-                busqueda: undefined, // Elimina el parámetro de los filtros
-                page: 1,            // Reinicia siempre a la primera página
-            }));
-        }
-        // Caso B: Si filtros.busqueda era undefined, no hace nada (evita llamadas innecesarias)
-    };
-
-    const handleFiltroEstado = (estado: EstadoMantenimiento | '') => {
-        setFiltros((prev) => ({
-            ...prev,
-            estado: estado || undefined,
-            page: 1,
-        }));
-    };
-
-    const handleFiltroTipo = (tipo: TipoMantenimiento | '') => {
-        setFiltros((prev) => ({
-            ...prev,
-            tipo: tipo || undefined,
-            page: 1,
-        }));
-    };
-
-    const handleLimpiarFiltros = () => {
+        if (filtros.busqueda) actualizarFiltros({ busqueda: undefined });
         setBusquedaInput('');
-        setFiltros({ page: 1, limit: 20 });
     };
+    const handleFiltroEstado = (estado: EstadoMantenimiento | '') => actualizarFiltros({ estado: estado || undefined });
+    const handleFiltroTipo = (tipo: TipoMantenimiento | '') => actualizarFiltros({ tipo: tipo || undefined });
+    const handleLimpiarFiltros = () => { setBusquedaInput(''); limpiarFiltros(); };
 
-    const handleIniciar = (id: string) => {
-        cambiarEstado.mutate({ id, data: { estado: 'EN_EJECUCION' } });
-    };
-
-    const handleCancelar = (id: string) => {
-        cambiarEstado.mutate({ id, data: { estado: 'CANCELADO' } });
-    };
+    const handleIniciar = (id: string) =>
+        cambiarEstado.mutate(
+            { id, data: { estado: 'EN_EJECUCION' } },
+            { onSuccess: () => toast.success('Mantenimiento iniciado') }
+        );
+    const handleCancelar = (id: string) =>
+        cambiarEstado.mutate(
+            { id, data: { estado: 'CANCELADO' } },
+            { onSuccess: () => toast.success('Mantenimiento cancelado') }
+        );
 
     const puedeCrear = user?.rol === 'ADMINISTRADOR';
     const hayFiltrosActivos = !!(filtros.busqueda || filtros.estado || filtros.tipo);
 
-    // ── Render ────────────────────────────────────────────────────────────────
     return (
         <div className="space-y-6">
-
-            {/* Encabezado */}
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-white shadow-sm">
                         <Wrench className="h-5 w-5" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                            Mantenimientos
-                        </h1>
-                        <p className="text-sm text-slate-500">
-                            Gestión de mantenimientos preventivos y correctivos
-                        </p>
+                        <h1 className="text-2xl font-bold tracking-tight text-text-main">Mantenimientos</h1>
+                        <p className="text-sm text-text-muted">Gestión de mantenimientos preventivos y correctivos</p>
                     </div>
                 </div>
 
                 {puedeCrear && (
                     <button
                         onClick={() => setIsFormOpen(true)}
-                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
                         <Plus className="h-4 w-4" aria-hidden />
                         Programar mantenimiento
@@ -149,43 +103,23 @@ export const MantenimientosPage = () => {
                 )}
             </header>
 
-            {/* Barra de búsqueda y filtros */}
-            <section
-                aria-label="Filtros de búsqueda"
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-            >
-                {/* Búsqueda por texto */}
-                {/* <label className="flex flex-1 min-w-56 items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 transition-colors focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-100">
-                    <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                    <input
-                        type="search"
-                        value={busquedaInput}
-                        onChange={(e) => setBusquedaInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleBuscar()}
-                        placeholder="Equipo, código patrimonial, técnico..."
-                        className="flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-                        aria-label="Buscar mantenimientos"
-                    />
-                </label> */}
+            <section aria-label="Filtros de búsqueda" className="flex flex-wrap items-center gap-3 rounded-2xl border border-ui-border bg-surface-main p-4 shadow-sm">
                 <InputBusqueda
                     value={busquedaInput}
                     onChange={setBusquedaInput}
                     onBuscar={handleBuscar}
-                    onClear={handleClearBusqueda} // 👈 Pasamos el nuevo handler aquí
+                    onClear={handleClearBusqueda}
                     placeholder="Equipo, código patrimonial, técnico..."
                     ariaLabel="Buscar mantenimientos"
                     className="w-full sm:w-64"
                 />
 
-                {/* Filtro de estado */}
                 <div className="flex items-center gap-2">
-                    <Filter className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                    <Filter className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                     <select
                         value={filtros.estado ?? ''}
-                        onChange={(e) =>
-                            handleFiltroEstado(e.target.value as EstadoMantenimiento | '')
-                        }
-                        className="rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-8 text-sm text-slate-700 outline-none transition-colors focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                        onChange={(e) => handleFiltroEstado(e.target.value as EstadoMantenimiento | '')}
+                        className="rounded-xl border border-ui-border bg-surface-main py-2.5 pl-3.5 pr-8 text-sm text-text-main outline-none transition-colors focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/20"
                         aria-label="Filtrar por estado"
                     >
                         <option value="">Todos los estados</option>
@@ -196,13 +130,10 @@ export const MantenimientosPage = () => {
                     </select>
                 </div>
 
-                {/* Filtro de tipo */}
                 <select
                     value={filtros.tipo ?? ''}
-                    onChange={(e) =>
-                        handleFiltroTipo(e.target.value as TipoMantenimiento | '')
-                    }
-                    className="rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-8 text-sm text-slate-700 outline-none transition-colors focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    onChange={(e) => handleFiltroTipo(e.target.value as TipoMantenimiento | '')}
+                    className="rounded-xl border border-ui-border bg-surface-main py-2.5 pl-3.5 pr-8 text-sm text-text-main outline-none transition-colors focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/20"
                     aria-label="Filtrar por tipo"
                 >
                     <option value="">Todos los tipos</option>
@@ -210,19 +141,17 @@ export const MantenimientosPage = () => {
                     <option value="CORRECTIVO">Correctivo</option>
                 </select>
 
-                {/* Botón buscar */}
                 <button
                     onClick={handleBuscar}
-                    className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    className="rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                     Buscar
                 </button>
 
-                {/* Limpiar filtros */}
                 {hayFiltrosActivos && (
                     <button
                         onClick={handleLimpiarFiltros}
-                        className="flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:text-rose-800 transition-colors"
+                        className="flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:text-rose-700 transition-colors"
                         title="Limpiar filtros"
                     >
                         <FilterX className="h-4 w-4" />
@@ -230,73 +159,51 @@ export const MantenimientosPage = () => {
                     </button>
                 )}
 
-                {/* Indicador de sincronización */}
                 {isFetching && !isLoading && (
-                    <span className="ml-auto text-xs text-blue-500 flex items-center gap-1.5">
+                    <span className="ml-auto text-xs text-brand-primary flex items-center gap-1.5">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         Actualizando...
                     </span>
                 )}
             </section>
 
-            {/* Estado: cargando */}
             {isLoading && (
-                <div
-                    role="status"
-                    aria-label="Cargando mantenimientos"
-                    className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm"
-                >
-                    <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+                <div role="status" aria-label="Cargando mantenimientos" className="flex h-64 items-center justify-center rounded-2xl border border-ui-border bg-surface-main shadow-sm">
+                    <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
                 </div>
             )}
 
-            {/* Estado: error */}
             {isError && (
-                <div
-                    role="alert"
-                    className="flex h-48 items-center justify-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 text-red-700"
-                >
+                <div role="alert" className="flex h-48 items-center justify-center gap-2.5 rounded-2xl border border-rose-500/20 bg-rose-500/5 text-rose-700 dark:text-rose-400">
                     <AlertCircle className="h-5 w-5 shrink-0" />
-                    <p className="text-sm font-medium">
-                        Error al cargar los mantenimientos. Verifica tu conexión.
-                    </p>
+                    <p className="text-sm font-medium">Error al cargar los mantenimientos. Verifica tu conexión.</p>
                 </div>
             )}
 
-            {/* Tabla */}
             {!isLoading && !isError && (
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="overflow-hidden rounded-2xl border border-ui-border bg-surface-main shadow-sm">
                     <div className="overflow-x-auto">
                         <table className="min-w-full">
                             <thead>
-                                <tr className="border-b border-slate-200 bg-slate-50">
+                                <tr className="border-b border-ui-border">
                                     {COLUMNAS.map((col) => (
-                                        <th
-                                            key={col.label}
-                                            scope="col"
-                                            className={`${col.minWidth} px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500`}
-                                        >
+                                        <th key={col.label} scope="col" className={`${col.minWidth} px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-muted`}>
                                             {col.label}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-ui-divider">
                                 {mantenimientos.length === 0 ? (
                                     <tr>
                                         <td colSpan={COLUMNAS.length} className="px-5 py-16">
                                             <div className="flex flex-col items-center justify-center gap-3 text-center">
-                                                <div className="h-12 w-12 rounded-full bg-gray-50 flex items-center justify-center">
-                                                    <Inbox className="h-6 w-6 text-gray-400" />
+                                                <div className="h-12 w-12 rounded-full bg-surface-muted flex items-center justify-center">
+                                                    <Inbox className="h-6 w-6 text-text-placeholder" />
                                                 </div>
-                                                <p className="text-sm font-medium text-gray-900">
-                                                    No se encontraron mantenimientos
-                                                </p>
-                                                <p className="text-xs text-gray-500">
-                                                    {hayFiltrosActivos
-                                                        ? 'Intenta con otros filtros o limpia la búsqueda.'
-                                                        : 'No hay mantenimientos registrados aún.'
-                                                    }
+                                                <p className="text-sm font-medium text-text-main">No se encontraron mantenimientos</p>
+                                                <p className="text-xs text-text-muted">
+                                                    {hayFiltrosActivos ? 'Intenta con otros filtros o limpia la búsqueda.' : 'No hay mantenimientos registrados aún.'}
                                                 </p>
                                             </div>
                                         </td>
@@ -319,17 +226,11 @@ export const MantenimientosPage = () => {
                         </table>
                     </div>
 
-                    {/* Paginador reutilizable */}
-                    {pagination && (
-                        <div className="border-t border-slate-200 bg-slate-50 px-5">
+                    {paginationMeta && mantenimientos.length > 0 && (
+                        <div className="border-t border-ui-border bg-surface-muted px-5 py-3">
                             <Paginador
-                                paginaActual={pagination.page}
-                                totalPaginas={pagination.totalPages}
-                                totalRegistros={pagination.total}
-                                limite={pagination.limit}
-                                onCambiarPagina={(p) =>
-                                    setFiltros((prev) => ({ ...prev, page: p }))
-                                }
+                                meta={paginationMeta}
+                                onCambiarPagina={(p) => pagination.goToPage(p, paginationMeta?.totalPages)}
                                 isLoading={isLoading || isFetching}
                             />
                         </div>
@@ -337,11 +238,7 @@ export const MantenimientosPage = () => {
                 </section>
             )}
 
-            {/* Modales */}
-            <MantenimientoFormModal
-                isOpen={isFormOpen}
-                onClose={() => setIsFormOpen(false)}
-            />
+            <MantenimientoFormModal isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} />
             <FinalizarMantenimientoModal
                 isOpen={!!mantenimientoAFinalizar}
                 onClose={() => setMantenimientoAFinalizar(null)}
@@ -351,10 +248,8 @@ export const MantenimientosPage = () => {
     );
 };
 
-// ── Subcomponente: fila de la tabla ───────────────────────────────────────────
-
 interface FilaMantenimientoProps {
-    mantenimiento: MantenimientoConAccion;
+    mantenimiento: Mantenimiento;
     usuarioId: string;
     usuarioRol: string;
     onIniciar: () => void;
@@ -363,82 +258,56 @@ interface FilaMantenimientoProps {
     isMutating: boolean;
 }
 
-const FilaMantenimiento = ({
-    mantenimiento: m,
-    usuarioId,
-    usuarioRol,
-    onIniciar,
-    onFinalizar,
-    onCancelar,
-    isMutating,
-}: FilaMantenimientoProps) => {
+const FilaMantenimiento = ({ mantenimiento: m, usuarioId, usuarioRol, onIniciar, onFinalizar, onCancelar, isMutating }: FilaMantenimientoProps) => {
     const estadoConf = ESTADO_CONFIG[m.estado];
     const tipoConf = TIPO_CONFIG[m.tipo];
-
     const esTecnicoAsignado = m.tecnico.id === usuarioId;
     const esAdmin = usuarioRol === 'ADMINISTRADOR';
 
     return (
-        <tr className="group transition-colors hover:bg-slate-50">
-
-            {/* Equipo */}
+        <tr className="group transition-colors hover:bg-surface-rowHover">
             <td className="px-5 py-4 align-middle">
-                <p className="text-sm font-semibold text-slate-900 leading-snug">
-                    {m.activo.marca} {m.activo.modelo}
-                </p>
-                <p className="mt-0.5 text-xs font-mono text-slate-400">
-                    {m.activo.codigo_patrimonial}
-                </p>
+                <p className="text-sm font-semibold text-text-main leading-snug">{m.activo.marca} {m.activo.modelo}</p>
+                <p className="mt-0.5 text-xs font-mono text-text-muted">{m.activo.codigo_patrimonial}</p>
             </td>
 
-            {/* Tipo */}
             <td className="px-5 py-4 align-middle whitespace-nowrap">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${tipoConf.className}`}>
-                    {tipoConf.label}
-                </span>
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${tipoConf.className}`}>{tipoConf.label}</span>
             </td>
 
-            {/* Técnico */}
             <td className="px-5 py-4 align-middle whitespace-nowrap">
                 <div className="flex items-center gap-2">
-                    <div className="h-7 w-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                        <User className="h-3.5 w-3.5 text-slate-500" />
+                    <div className="h-7 w-7 rounded-full bg-surface-muted border border-ui-border flex items-center justify-center flex-shrink-0">
+                        <User className="h-3.5 w-3.5 text-text-muted" />
                     </div>
-                    <span className="text-sm text-slate-700">{m.tecnico.nombre}</span>
+                    <span className="text-sm text-text-main">{m.tecnico.nombre}</span>
                 </div>
             </td>
 
-            {/* Fechas */}
             <td className="px-5 py-4 align-middle whitespace-nowrap">
-                <div className="flex items-center gap-1.5 text-sm text-slate-700">
-                    <Calendar className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
-                    {new Date(m.fecha_programada).toLocaleDateString('es-PE', {
-                        day: '2-digit', month: 'short', year: 'numeric',
-                    })}
+                <div className="flex items-center gap-1.5 text-sm text-text-main">
+                    <Calendar className="h-3.5 w-3.5 text-text-placeholder flex-shrink-0" />
+                    {formatearFechaHora(m.fecha_programada)}
                 </div>
                 {m.fecha_realizada && (
-                    <p className="mt-0.5 text-xs text-green-600 flex items-center gap-1">
-                        <CheckCircle2 className="h-3 w-3" />
-                        {new Date(m.fecha_realizada).toLocaleDateString('es-PE')}
+                    <p className="mt-0.5 text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <FolderCheck className="h-3.5 w-3.5" />
+                        {formatearFechaHora(m.fecha_realizada)}
                     </p>
                 )}
             </td>
 
-            {/* Estado */}
             <td className="px-5 py-4 align-middle whitespace-nowrap">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${estadoConf.className}`}>
-                    {estadoConf.label}
-                </span>
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${estadoConf.className}`}>{estadoConf.label}</span>
             </td>
 
-            {/* Acciones */}
             <td className="px-5 py-4 align-middle whitespace-nowrap">
                 <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
                     {m.estado === 'PROGRAMADO' && esTecnicoAsignado && (
                         <button
                             onClick={onIniciar}
                             disabled={isMutating}
-                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-lg hover:bg-blue-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                             <PlayCircle className="h-3.5 w-3.5" />
                             Iniciar
@@ -449,7 +318,7 @@ const FilaMantenimiento = ({
                         <button
                             onClick={onFinalizar}
                             disabled={isMutating}
-                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-green-600 border border-green-200 rounded-lg hover:bg-green-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 rounded-lg hover:bg-emerald-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Finalizar
@@ -460,17 +329,16 @@ const FilaMantenimiento = ({
                         <button
                             onClick={onCancelar}
                             disabled={isMutating}
-                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 border border-rose-500/30 rounded-lg hover:bg-rose-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                             <XCircle className="h-3.5 w-3.5" />
                             Cancelar
                         </button>
                     )}
 
-                    {m.estado !== 'PROGRAMADO' &&
-                        m.estado !== 'EN_EJECUCION' && (
-                            <span className="text-sm text-slate-300 italic">—</span>
-                        )}
+                    {m.estado !== 'PROGRAMADO' && m.estado !== 'EN_EJECUCION' && (
+                        <CircleCheckBig className="h-5 w-5 text-emerald-500" />
+                    )}
                 </div>
             </td>
         </tr>

@@ -1,290 +1,208 @@
-// web/src/features/usuarios/UsuarioPage.tsx
+// web/src/features/usuarios/UsuariosPage.tsx
 import { useState } from 'react';
 import {
-    Users, Plus, Filter, Loader2, AlertCircle,
-    CheckCircle2, XCircle, Shield, Wrench, User,
-    Inbox, FilterX,
+    Users, Plus, Loader2, AlertCircle, UserRoundCog,
+    Inbox, FilterX, ShieldUser, Building2, Pencil,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useUsuarios, useCambiarEstadoUsuario } from './hooks/useUsuarios';
 import { UsuarioFormModal } from './components/UsuarioFormModal';
 import { Paginador } from '../../components/ui/Paginador';
+import { ContextDropdown, type DropdownItem } from '../../components/ui/ContextDropdown';
+import { ConfirmActionModal } from '../../components/ui/ConfirmActionModal';
+import { useAuth } from '../../hooks/useAuth';
+import { useFiltrosPaginados } from '../../hooks/useFiltrosPaginados';
 import type { RolUsuario } from '../../types';
 import type { FiltrosUsuario, UsuarioAdmin } from './api/usuarios.api';
-
 import { InputBusqueda } from '../../components/ui/InputBusqueda';
 
-// ── Constantes de presentación ────────────────────────────────────────────────
-const ROL_CONFIG: Record<RolUsuario, {
-    label: string;
-    icon: typeof Shield;
-    className: string;
-}> = {
-    ADMINISTRADOR: {
-        label: 'Administrador',
-        icon: Shield,
-        className: 'bg-purple-50 text-purple-700 border-purple-200',
-    },
-    TECNICO: {
-        label: 'Técnico TIC',
-        icon: Wrench,
-        className: 'bg-blue-50 text-blue-700 border-blue-200',
-    },
-    SOLICITANTE: {
-        label: 'Solicitante',
-        icon: User,
-        className: 'bg-gray-50 text-gray-700 border-gray-200',
-    },
+const ROL_CONFIG: Record<RolUsuario, { label: string; icon: typeof ShieldUser; className: string }> = {
+    ADMINISTRADOR: { label: 'Administrador', icon: ShieldUser, className: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20' },
+    TECNICO: { label: 'Técnico TIC', icon: UserRoundCog, className: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20' },
+    SOLICITANTE: { label: 'Solicitante', icon: Building2, className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
 };
 
 const COLUMNAS = [
-    { label: 'Usuario', minWidth: 'min-w-[220px]' },
-    { label: 'Rol', minWidth: 'min-w-[140px]' },
-    { label: 'Área', minWidth: 'min-w-[160px]' },
-    { label: 'Estado', minWidth: 'min-w-[100px]' },
-    { label: 'Acciones', minWidth: 'min-w-[100px]' },
+    { label: 'Usuario', minWidth: 'min-w-[240px]' },
+    { label: 'Rol', minWidth: 'min-w-[150px]' },
+    { label: 'Área', minWidth: 'min-w-[180px]' },
+    { label: 'Estado', minWidth: 'min-w-[120px]' },
+    { label: 'Acciones', minWidth: 'min-w-[140px]' },
 ] as const;
 
-// ── Componente principal ──────────────────────────────────────────────────────
+const inputStyles = "block w-full rounded-xl border border-ui-border bg-surface-muted/50 px-3.5 py-2.5 text-sm text-text-main transition-all focus:border-brand-primary focus:bg-surface-main focus:ring-4 focus:ring-brand-primary/10 hover:border-ui-border hover:bg-surface-muted outline-none cursor-pointer";
+
+type FiltrosPropiosUsuario = Omit<FiltrosUsuario, 'page' | 'limit'>;
+
 export const UsuariosPage = () => {
-    const [filtros, setFiltros] = useState<FiltrosUsuario>({
-        page: 1, limit: 20,
-    });
+    const { user } = useAuth();
+    const { filtros, actualizarFiltros, limpiarFiltros, pagination } =
+        useFiltrosPaginados<FiltrosPropiosUsuario>({}, { initialLimit: 20 });
+
     const [busquedaInput, setBusquedaInput] = useState('');
     const [isFormOpen, setFormOpen] = useState(false);
+    const [usuarioEditar, setUsuarioEditar] = useState<UsuarioAdmin | null>(null);
 
-    const {
-        data: resultado,
-        isLoading,
-        isFetching,
-        isError,
-    } = useUsuarios(filtros);
+    const [usuarioConfirmar, setUsuarioConfirmar] = useState<UsuarioAdmin | null>(null);
 
+    const { data: resultado, isLoading, isFetching, isError } = useUsuarios(filtros);
     const cambiarEstado = useCambiarEstadoUsuario();
 
     const usuarios = resultado?.data ?? [];
-    const pagination = resultado?.pagination;
+    const paginationMeta = resultado?.pagination ?? null;
 
-    // ── Handlers ──────────────────────────────────────────────────────────────
-
-    const handleBuscar = () => {
-        setFiltros((prev) => ({
-            ...prev,
-            busqueda: busquedaInput.trim() || undefined,
-            page: 1,
-        }));
-    };
-
+    const handleBuscar = () => actualizarFiltros({ busqueda: busquedaInput.trim() || undefined });
     const handleClearBusqueda = () => {
-        // Caso A: Si el backend ya tenía un filtro de búsqueda activo, lo removemos y refrescamos
-        if (filtros.busqueda) {
-            setFiltros((prev) => ({
-                ...prev,
-                busqueda: undefined, // Elimina el parámetro de los filtros
-                page: 1,            // Reinicia siempre a la primera página
-            }));
-        }
-        // Caso B: Si filtros.busqueda era undefined, no hace nada (evita llamadas innecesarias)
-    };
-
-    const handleFiltroRol = (rol: RolUsuario | '') => {
-        setFiltros((prev) => ({ ...prev, rol: rol || undefined, page: 1 }));
-    };
-
-    const handleFiltroActivo = (valor: string) => {
-        setFiltros((prev) => ({
-            ...prev,
-            // Conversión explícita — el select devuelve strings
-            activo: valor === '' ? undefined : valor === 'true',
-            page: 1,
-        }));
-    };
-
-    const handleLimpiarFiltros = () => {
+        if (filtros.busqueda) actualizarFiltros({ busqueda: undefined });
         setBusquedaInput('');
-        setFiltros({ page: 1, limit: 20 });
     };
+    const handleFiltroRol = (rol: RolUsuario | '') => actualizarFiltros({ rol: rol || undefined });
+    const handleFiltroActivo = (valor: string) => actualizarFiltros({ activo: valor === '' ? undefined : valor === 'true' });
+    const handleLimpiarFiltros = () => { setBusquedaInput(''); limpiarFiltros(); };
 
-    const handleToggleEstado = (usuario: UsuarioAdmin) => {
-        cambiarEstado.mutate({ id: usuario.id, activo: !usuario.activo });
-    };
+    // const handleToggleEstado = (usuario: UsuarioAdmin) =>
+    //     cambiarEstado.mutate(
+    //         { id: usuario.id, activo: !usuario.activo },
+    //         { onSuccess: () => toast.success(`Usuario ${!usuario.activo ? 'activado' : 'desactivado'}`, { description: usuario.nombre }) }
+    //     );
 
-    // Condición correcta: verificar cada campo individualmente
-    const hayFiltrosActivos =
-        !!filtros.busqueda ||
-        !!filtros.rol ||
-        filtros.activo !== undefined;
+    const abrirCrear = () => { setUsuarioEditar(null); setFormOpen(true); };
+    const abrirEditar = (usuario: UsuarioAdmin) => { setUsuarioEditar(usuario); setFormOpen(true); };
+    const cerrarForm = () => { setFormOpen(false); setUsuarioEditar(null); };
 
-    // ── Render ────────────────────────────────────────────────────────────────
+    const hayFiltrosActivos = !!filtros.busqueda || !!filtros.rol || filtros.activo !== undefined;
+
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-7xl space-y-8 pb-12 animate-fadeIn">
 
-            {/* Encabezado */}
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                        <Users className="h-5 w-5" />
-                    </div>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                            Gestión de Usuarios
-                        </h1>
-                        <p className="text-sm text-slate-500">
-                            Administra las cuentas del personal de la municipalidad
-                        </p>
-                    </div>
+                <div className="flex flex-col gap-1.5">
+                    <h1 className="text-3xl font-extrabold text-text-main tracking-tight flex items-center gap-3">
+                        <div className="p-2.5 bg-brand-primary/10 rounded-xl">
+                            <Users className="h-7 w-7 text-brand-primary" />
+                        </div>
+                        Gestión de Usuarios
+                    </h1>
+                    <p className="text-base text-text-muted max-w-2xl ml-1">
+                        Administra las cuentas del personal de la municipalidad y sus niveles de acceso.
+                    </p>
                 </div>
                 <button
-                    onClick={() => setFormOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    onClick={abrirCrear}
+                    className="group relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary w-full sm:w-auto justify-center"
                 >
-                    <Plus className="h-4 w-4" aria-hidden />
+                    <Plus className="h-5 w-5 group-hover:scale-110 transition-transform" aria-hidden />
                     Nuevo usuario
                 </button>
             </header>
 
-            {/* Barra de filtros */}
-            <section
-                aria-label="Filtros de búsqueda"
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-            >
-                {/* Búsqueda por texto */}
-                {/* <label className="flex flex-1 min-w-56 items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 transition-colors focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-100">
-                    <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                    <input
-                        type="search"
+            <section aria-label="Filtros de búsqueda" className="flex flex-col xl:flex-row items-center gap-4 rounded-2xl border border-ui-border bg-surface-main p-5 shadow-sm">
+                <div className="flex-1 w-full min-w-0">
+                    <InputBusqueda
                         value={busquedaInput}
-                        onChange={(e) => setBusquedaInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleBuscar()}
-                        placeholder="Buscar por nombre o correo..."
-                        className="flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-                        aria-label="Buscar usuarios"
+                        onChange={setBusquedaInput}
+                        onBuscar={handleBuscar}
+                        onClear={handleClearBusqueda}
+                        placeholder="Buscar por nombre o correo electrónico..."
+                        ariaLabel="Buscar usuarios"
+                        className="w-full"
                     />
-                </label> */}
-                <InputBusqueda
-                    value={busquedaInput}
-                    onChange={setBusquedaInput}
-                    onBuscar={handleBuscar}
-                    onClear={handleClearBusqueda} // 👈 Pasamos el nuevo handler aquí
-                    placeholder="Buscar por nombre o correo..."
-                    ariaLabel="Buscar usuarios"
-                    className="w-full sm:w-64"
-                />
-
-                {/* Filtro de rol */}
-                <div className="flex items-center gap-2">
-                    <Filter className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                    <select
-                        value={filtros.rol ?? ''}
-                        onChange={(e) => handleFiltroRol(e.target.value as RolUsuario | '')}
-                        className="rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-8 text-sm text-slate-700 outline-none transition-colors focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                        aria-label="Filtrar por rol"
-                    >
-                        <option value="">Todos los roles</option>
-                        <option value="SOLICITANTE">Solicitante</option>
-                        <option value="TECNICO">Técnico TIC</option>
-                        <option value="ADMINISTRADOR">Administrador</option>
-                    </select>
                 </div>
 
-                {/* Filtro de estado */}
-                <select
-                    value={filtros.activo === undefined ? '' : String(filtros.activo)}
-                    onChange={(e) => handleFiltroActivo(e.target.value)}
-                    className="rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-8 text-sm text-slate-700 outline-none transition-colors focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                    aria-label="Filtrar por estado"
-                >
-                    <option value="">Todos los estados</option>
-                    <option value="true">Activos</option>
-                    <option value="false">Inactivos</option>
-                </select>
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full xl:w-auto">
+                    <div className="flex-1 sm:flex-none relative min-w-[160px]">
+                        <select value={filtros.rol ?? ''} onChange={(e) => handleFiltroRol(e.target.value as RolUsuario | '')} className={inputStyles} aria-label="Filtrar por rol">
+                            <option value="">Todos los roles</option>
+                            <option value="SOLICITANTE">Solicitante</option>
+                            <option value="TECNICO">Técnico TIC</option>
+                            <option value="ADMINISTRADOR">Administrador</option>
+                        </select>
+                    </div>
 
-                {/* Buscar */}
-                <button
-                    onClick={handleBuscar}
-                    className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                >
-                    Buscar
-                </button>
+                    <div className="flex-1 sm:flex-none relative min-w-[160px]">
+                        <select value={filtros.activo === undefined ? '' : String(filtros.activo)} onChange={(e) => handleFiltroActivo(e.target.value)} className={inputStyles} aria-label="Filtrar por estado">
+                            <option value="">Todos los estados</option>
+                            <option value="true">Activos</option>
+                            <option value="false">Inactivos</option>
+                        </select>
+                    </div>
 
-                {/* Limpiar filtros */}
-                {hayFiltrosActivos && (
                     <button
-                        onClick={handleLimpiarFiltros}
-                        className="flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:text-rose-800 transition-colors"
-                        title="Limpiar filtros"
+                        onClick={handleBuscar}
+                        className="flex-1 sm:flex-none rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 active:scale-[0.98]"
                     >
-                        <FilterX className="h-4 w-4" />
-                        Limpiar
+                        Filtrar
                     </button>
-                )}
+                </div>
 
-                {/* Indicador de sincronización */}
-                {isFetching && !isLoading && (
-                    <span className="ml-auto text-xs text-blue-500 flex items-center gap-1.5">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Actualizando...
-                    </span>
-                )}
+                <div className="flex items-center gap-4 w-full xl:w-auto xl:ml-2 justify-between xl:justify-start">
+                    {hayFiltrosActivos ? (
+                        <button
+                            onClick={handleLimpiarFiltros}
+                            className="inline-flex items-center gap-1.5 text-sm font-bold text-rose-600 hover:text-rose-700 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 rounded-lg transition-colors"
+                            title="Limpiar filtros"
+                        >
+                            <FilterX className="h-4 w-4" />
+                            <span className="hidden sm:inline">Limpiar</span>
+                        </button>
+                    ) : (
+                        <div className="hidden xl:block w-[88px]" />
+                    )}
+
+                    {isFetching && !isLoading && (
+                        <div className="flex items-center gap-2 text-xs font-semibold text-brand-primary bg-brand-primary/10 px-3 py-2 rounded-lg">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Sincronizando...</span>
+                        </div>
+                    )}
+                </div>
             </section>
 
-            {/* Estado: cargando */}
             {isLoading && (
-                <div
-                    role="status"
-                    aria-label="Cargando usuarios"
-                    className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm"
-                >
-                    <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+                <div role="status" aria-label="Cargando usuarios" className="flex flex-col h-64 items-center justify-center gap-4 rounded-2xl border border-ui-border bg-surface-main shadow-sm animate-fadeIn">
+                    <Loader2 className="h-8 w-8 animate-spin text-brand-primary" />
+                    <p className="text-sm font-medium text-text-muted">Cargando base de usuarios...</p>
                 </div>
             )}
 
-            {/* Estado: error */}
             {isError && (
-                <div
-                    role="alert"
-                    className="flex h-48 items-center justify-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 text-red-700"
-                >
-                    <AlertCircle className="h-5 w-5 shrink-0" />
-                    <p className="text-sm font-medium">
-                        Error al cargar los usuarios. Verifica tu conexión.
-                    </p>
+                <div role="alert" className="flex items-start gap-4 p-5 bg-rose-500/5 rounded-2xl border border-rose-500/20 text-rose-800 dark:text-rose-400 shadow-sm animate-fadeInScale">
+                    <AlertCircle className="h-6 w-6 flex-shrink-0 text-rose-600 dark:text-rose-400" />
+                    <div>
+                        <p className="text-sm font-bold">Error de conexión</p>
+                        <p className="text-sm mt-1 text-rose-700/90 dark:text-rose-400/90">
+                            No se pudieron cargar los usuarios. Verifica tu conexión a internet o intenta refrescar la página.
+                        </p>
+                    </div>
                 </div>
             )}
 
-            {/* Tabla */}
             {!isLoading && !isError && (
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="bg-surface-main rounded-2xl border border-ui-border shadow-sm overflow-hidden animate-fadeIn">
                     <div className="overflow-x-auto">
-                        <table className="min-w-full">
-                            <thead>
-                                <tr className="border-b border-slate-200 bg-slate-50">
+                        <table className="min-w-full text-sm divide-y divide-ui-divider">
+                            <thead className="sticky top-0 z-10">
+                                <tr>
                                     {COLUMNAS.map((col) => (
-                                        <th
-                                            key={col.label}
-                                            scope="col"
-                                            className={`${col.minWidth} px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500`}
-                                        >
+                                        <th key={col.label} scope="col" className={`${col.minWidth} px-6 py-4 text-left text-xs font-bold text-text-muted uppercase tracking-wider bg-surface-main/95 backdrop-blur-sm border-b border-ui-border`}>
                                             {col.label}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-ui-divider">
                                 {usuarios.length === 0 ? (
                                     <tr>
-                                        <td colSpan={COLUMNAS.length} className="px-5 py-16">
-                                            <div className="flex flex-col items-center justify-center gap-3 text-center">
-                                                <div className="h-12 w-12 rounded-full bg-gray-50 flex items-center justify-center">
-                                                    <Inbox className="h-6 w-6 text-gray-400" />
+                                        <td colSpan={COLUMNAS.length} className="px-6 py-20">
+                                            <div className="flex flex-col items-center justify-center text-center">
+                                                <div className="h-16 w-16 rounded-full bg-surface-muted border-2 border-dashed border-ui-border flex items-center justify-center mb-4">
+                                                    <Inbox className="h-8 w-8 text-text-placeholder" />
                                                 </div>
-                                                <p className="text-sm font-medium text-gray-900">
-                                                    No se encontraron usuarios
-                                                </p>
-                                                <p className="text-xs text-gray-500">
+                                                <h3 className="text-lg font-bold text-text-main mb-1">No se encontraron usuarios</h3>
+                                                <p className="text-sm text-text-muted max-w-sm">
                                                     {hayFiltrosActivos
-                                                        ? 'Intenta con otros filtros o limpia la búsqueda.'
-                                                        : 'No hay usuarios registrados aún.'
-                                                    }
+                                                        ? 'No hay registros que coincidan con los filtros de búsqueda actuales. Intenta modificar tus criterios.'
+                                                        : 'Aún no hay usuarios registrados en el sistema.'}
                                                 </p>
                                             </div>
                                         </td>
@@ -294,7 +212,10 @@ export const UsuariosPage = () => {
                                         <FilaUsuario
                                             key={usuario.id}
                                             usuario={usuario}
-                                            onToggleEstado={() => handleToggleEstado(usuario)}
+                                            esUnoMismo={usuario.id === user?.id}
+                                            // onToggleEstado={() => handleToggleEstado(usuario)}
+                                            onToggleEstado={() => setUsuarioConfirmar(usuario)}
+                                            onEditar={() => abrirEditar(usuario)}
                                             isMutating={cambiarEstado.isPending}
                                         />
                                     ))
@@ -303,17 +224,11 @@ export const UsuariosPage = () => {
                         </table>
                     </div>
 
-                    {/* Paginador reutilizable */}
-                    {pagination && (
-                        <div className="border-t border-slate-200 bg-slate-50 px-5">
+                    {paginationMeta && usuarios.length > 0 && (
+                        <div className="border-t border-ui-border bg-surface-muted px-6 py-4">
                             <Paginador
-                                paginaActual={pagination.page}
-                                totalPaginas={pagination.totalPages}
-                                totalRegistros={pagination.total}
-                                limite={pagination.limit}
-                                onCambiarPagina={(p) =>
-                                    setFiltros((prev) => ({ ...prev, page: p }))
-                                }
+                                meta={paginationMeta}
+                                onCambiarPagina={(p) => pagination.goToPage(p, paginationMeta?.totalPages)}
                                 isLoading={isFetching}
                             />
                         </div>
@@ -321,88 +236,131 @@ export const UsuariosPage = () => {
                 </section>
             )}
 
-            {/* Modal */}
             <UsuarioFormModal
+                key={isFormOpen ? (usuarioEditar?.id ?? 'nuevo') : 'cerrado'}
                 isOpen={isFormOpen}
-                onClose={() => setFormOpen(false)}
+                onClose={cerrarForm}
+                usuarioEditar={usuarioEditar}
+            />
+            <ConfirmActionModal
+                isOpen={!!usuarioConfirmar}
+                onClose={() => setUsuarioConfirmar(null)}
+                onConfirm={() => {
+                    if (!usuarioConfirmar) return;
+                    cambiarEstado.mutate(
+                        { id: usuarioConfirmar.id, activo: !usuarioConfirmar.activo },
+                        {
+                            onSuccess: () => {
+                                toast.success(`Usuario ${!usuarioConfirmar.activo ? 'activado' : 'desactivado'}`, { description: usuarioConfirmar.nombre });
+                                setUsuarioConfirmar(null);
+                            },
+                        }
+                    );
+                }}
+                titulo={usuarioConfirmar?.activo ? 'Desactivar usuario' : 'Activar usuario'}
+                mensaje={
+                    usuarioConfirmar?.activo
+                        ? `¿Desactivar a "${usuarioConfirmar?.nombre}"? No podrá iniciar sesión hasta que lo reactives.`
+                        : `¿Activar a "${usuarioConfirmar?.nombre}" nuevamente?`
+                }
+                isPending={cambiarEstado.isPending}
+                variante={usuarioConfirmar?.activo ? 'danger' : 'default'}
+                labelConfirmar={usuarioConfirmar?.activo ? 'Desactivar' : 'Activar'}
             />
         </div>
     );
 };
 
-// ── Subcomponente: fila de la tabla ───────────────────────────────────────────
-
 interface FilaUsuarioProps {
     usuario: UsuarioAdmin;
+    esUnoMismo: boolean;
     onToggleEstado: () => void;
+    onEditar: () => void;
     isMutating: boolean;
 }
 
-const FilaUsuario = ({
-    usuario, onToggleEstado, isMutating,
-}: FilaUsuarioProps) => {
+const FilaUsuario = ({ usuario, esUnoMismo, onToggleEstado, onEditar, isMutating }: FilaUsuarioProps) => {
     const rolConf = ROL_CONFIG[usuario.rol];
     const RolIcon = rolConf.icon;
 
-    return (
-        <tr className="group transition-colors hover:bg-slate-50">
+    const accionesUsuario: DropdownItem[] = [
+        { label: 'Editar información', icon: Pencil, onClick: onEditar },
+        // "Restablecer contraseña" y "Eliminar usuario" se agregan cuando
+        // esas acciones estén implementadas en el backend.
+    ];
 
-            {/* Usuario: nombre + email */}
-            <td className="px-5 py-4 align-middle">
-                <p className="text-sm font-semibold text-slate-900 leading-snug">
-                    {usuario.nombre}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-400">{usuario.email}</p>
+    return (
+        <tr className="group transition-colors duration-150 hover:bg-surface-rowHover">
+            <td className="px-6 py-4 align-middle">
+                <div className="flex flex-col">
+                    <span className="text-sm font-bold text-text-main group-hover:text-brand-primary transition-colors">
+                        {usuario.nombre}
+                    </span>
+                    <span className="mt-0.5 text-xs text-text-muted">{usuario.email}</span>
+                </div>
             </td>
 
-            {/* Rol */}
-            <td className="px-5 py-4 align-middle whitespace-nowrap">
-                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${rolConf.className}`}>
-                    <RolIcon className="h-3 w-3" aria-hidden />
+            <td className="px-6 py-4 align-middle whitespace-nowrap">
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${rolConf.className}`}>
+                    <RolIcon className="h-3.5 w-3.5" aria-hidden />
                     {rolConf.label}
                 </span>
             </td>
 
-            {/* Área */}
-            <td className="px-5 py-4 align-middle whitespace-nowrap">
-                <span className="text-sm text-slate-600">
-                    {usuario.area?.nombre ?? (
-                        <span className="text-slate-300">—</span>
-                    )}
-                </span>
-            </td>
-
-            {/* Estado */}
-            <td className="px-5 py-4 align-middle whitespace-nowrap">
-                {usuario.activo ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-green-700">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden />
-                        Activo
-                    </span>
+            <td className="px-6 py-4 align-middle whitespace-nowrap">
+                {usuario.area?.nombre ? (
+                    <span className="text-sm font-medium text-text-main">{usuario.area.nombre}</span>
                 ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600">
-                        <XCircle className="h-4 w-4" aria-hidden />
-                        Inactivo
-                    </span>
+                    <span className="text-text-placeholder font-bold">—</span>
                 )}
             </td>
 
-            {/* Acciones */}
-            <td className="px-5 py-4 align-middle whitespace-nowrap">
-                <button
-                    onClick={onToggleEstado}
-                    disabled={isMutating}
-                    className={`
-                        text-xs font-semibold transition-colors
-                        disabled:opacity-50 disabled:cursor-not-allowed
-                        ${usuario.activo
-                            ? 'text-red-500 hover:text-red-700'
-                            : 'text-green-600 hover:text-green-800'
-                        }
-                    `}
-                >
-                    {usuario.activo ? 'Desactivar' : 'Activar'}
-                </button>
+            <td className="px-6 py-4 align-middle whitespace-nowrap">
+                <div className="flex items-center gap-2.5">
+                    <span className="relative flex h-2.5 w-2.5">
+                        {usuario.activo && (
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-40" />
+                        )}
+                        <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${usuario.activo ? 'bg-emerald-500' : 'bg-surface-hover'}`} />
+                    </span>
+                    <span className={`text-sm font-semibold ${usuario.activo ? 'text-text-main' : 'text-text-muted'}`}>
+                        {usuario.activo ? 'Activo' : 'Inactivo'}
+                    </span>
+                </div>
+            </td>
+
+            {/* Acciones: para uno mismo, ni el switch ni el dropdown de gestión tienen
+                sentido (no podés autodesactivarte ni autoeditarte el rol desde acá) —
+                mostrar una insignia en vez de controles que "no responden" visualmente. */}
+            <td className="px-6 py-4 align-middle whitespace-nowrap">
+                {esUnoMismo ? (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-surface-muted text-text-muted border border-ui-border">
+                        Tú
+                    </span>
+                ) : (
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={onToggleEstado}
+                            disabled={isMutating}
+                            role="switch"
+                            aria-checked={usuario.activo}
+                            title={usuario.activo ? 'Desactivar usuario' : 'Activar usuario'}
+                            className={`
+                                relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent
+                                transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-main
+                                disabled:opacity-50 disabled:cursor-not-allowed
+                                ${usuario.activo ? 'bg-emerald-500 hover:brightness-110' : 'bg-surface-hover hover:bg-ui-border'}
+                            `}
+                        >
+                            <span className="sr-only">{usuario.activo ? 'Desactivar usuario' : 'Activar usuario'}</span>
+                            <span
+                                aria-hidden="true"
+                                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${usuario.activo ? 'translate-x-5' : 'translate-x-0'}`}
+                            />
+                        </button>
+                        <ContextDropdown items={accionesUsuario} ariaLabel={`Más acciones para ${usuario.nombre}`} />
+                    </div>
+                )}
             </td>
         </tr>
     );

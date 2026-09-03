@@ -1,6 +1,8 @@
 // web/src/features/usuarios/api/usuarios.api.ts
 import { api } from '../../../config/axios';
-import type { ApiResponse, PaginatedResponse, RolUsuario } from '../../../types';
+import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
+import type { PaginatedResult } from '../../../utils/api-pagination.util';
+import type { ApiResponse, RolUsuario } from '../../../types';
 
 export interface UsuarioAdmin {
     id: string;
@@ -27,7 +29,8 @@ export interface CrearUsuarioDTO {
     area_id?: string;
 }
 
-export type ActualizarUsuarioDTO = Partial<CrearUsuarioDTO>; //Agregado xq faltaba definir ActualizarUsuarioDTO
+export type ActualizarUsuarioDTO = Partial<CrearUsuarioDTO>;
+
 export interface ActualizarUsuarioResponse {
     usuario: UsuarioAdmin;
     advertencia: string | null;
@@ -39,18 +42,12 @@ export interface ActualizarUsuarioResponse {
 }
 
 export const UsuariosAPI = {
-    getAll: async (filtros: FiltrosUsuario = {}): Promise<PaginatedResponse<UsuarioAdmin>> => {
-        const params = new URLSearchParams();
-        Object.entries(filtros).forEach(([k, v]) => {
-            if (v !== undefined && v !== '') params.append(k, String(v));
-        });
-        const response = await api.get<PaginatedResponse<UsuarioAdmin>>(
-            `/usuarios?${params.toString()}`
-        );
-        return response.data;
+    obtenerTodos: async (filtros: FiltrosUsuario = {}): Promise<PaginatedResult<UsuarioAdmin>> => {
+        const query = buildQueryParams(filtros);
+        return fetchPaginated<UsuarioAdmin>(api, `/usuarios?${query}`, 'usuarios');
     },
 
-    create: async (data: CrearUsuarioDTO): Promise<UsuarioAdmin> => {
+    crear: async (data: CrearUsuarioDTO): Promise<UsuarioAdmin> => {
         const response = await api.post<ApiResponse<UsuarioAdmin>>('/usuarios', data);
         if (!response.data.data) throw new Error('Error al crear el usuario');
         return response.data.data;

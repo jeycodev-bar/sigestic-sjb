@@ -1,13 +1,41 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sistema de Gestión Service Desk - TIC</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestión Service Desk - TIC</title>
+
+  <!--
+      Script bloqueante: se ejecuta ANTES de que React monte y ANTES del primer
+      paint. Evita el flash de tema incorrecto (FOUC). Debe ir inline en el
+      <head>, nunca como archivo externo (agregaría una request extra y
+      rompería el propósito de bloquear el render).
+    -->
+  <script>
+    (function () {
+      try {
+        var STORAGE_KEY = 'sigetic-tema';
+        var guardado = localStorage.getItem(STORAGE_KEY);
+        var esDark =
+          guardado === 'dark' ||
+          (guardado !== 'light' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+        document.documentElement.classList.toggle('dark', esDark);
+      } catch (e) {
+        // localStorage puede fallar en modo incógnito estricto o SSR-like envs.
+        // Fallback silencioso a light — no rompe el render.
+      }
+    })();
+  </script>
+
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>

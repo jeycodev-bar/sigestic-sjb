@@ -1,11 +1,11 @@
-@tailwind base;
+/* @tailwind base;
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities; */
 
 /* ==========================================================================
     Variables CSS globales para Dark Mode
    ========================================================================== */
-:root {
+/* :root {
     --bg-primary: #ffffff;
     --bg-secondary: #f8fafc;
     --text-primary: #0f172a;
@@ -19,14 +19,16 @@
     --text-primary: #f1f5f9;
     --text-muted: #94a3b8;
     --border: #334155;
-}
+} */
 
 /* Aplicar colores base al body usando la capa base de Tailwind */
-@layer base {
+/* @layer base {
     body {
         background-color: var(--bg-secondary);
         color: var(--text-primary);
-        /* Transición suave al cambiar entre modo claro y oscuro */
         transition: background-color 0.3s ease, color 0.3s ease;
     }
-}
+} */
+
+/* web/src/index.css */
+/* @import "./styles/globals.css"; */

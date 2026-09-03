@@ -1,5 +1,7 @@
 // api/src/services/activo.service.ts
+import { Prisma } from '../generated/prisma/index.js';
 import prisma from '../config/prisma.js';
+import { getPaginationParams, buildPaginatedResponse } from '../utils/pagination.util.js';
 import { AppError } from '../errors/AppError.js';
 import type {
     CrearActivoDTO,
@@ -8,7 +10,7 @@ import type {
     FiltrosActivoDTO,
 } from '../schemas/activo.schema.js';
 
-import fs   from 'fs';
+import fs from 'fs';
 import path from 'path';
 
 import { EstadoActivo, RolUsuario, EstadoTicket } from '../generated/prisma/index.js';
@@ -18,31 +20,83 @@ import type { CambiarEstadoActivoDTO } from '../schemas/activo.schema.js';
 export class ActivoService {
 
     // ── LISTADO CON FILTROS Y PAGINACIÓN ─────────────────────────────────────
+    // static async obtenerTodos(filtros: FiltrosActivoDTO) {
+    //     const { categoria_id, area_id, estado, busqueda, page, limit } = filtros;
+
+    //     const where: Record<string, unknown> = {};
+
+    //     if (categoria_id) where.categoria_id = categoria_id;
+    //     if (area_id) where.area_id = area_id;
+    //     if (estado) where.estado = estado;
+    //     if (busqueda) {
+    //         where.OR = [
+    //             { codigo_patrimonial: { contains: busqueda, mode: 'insensitive' } },
+    //             { marca: { contains: busqueda, mode: 'insensitive' } },
+    //             { modelo: { contains: busqueda, mode: 'insensitive' } },
+    //             { numero_serie: { contains: busqueda, mode: 'insensitive' } },
+    //             { nombre: { contains: busqueda, mode: 'insensitive' } },
+    //         ];
+    //     }
+
+    //     const skip = (page - 1) * limit;
+
+    //     const [activos, total] = await prisma.$transaction([
+    //         prisma.activo.findMany({
+    //             where,
+    //             skip,
+    //             take: limit,
+    //             include: {
+    //                 categoria: { select: { id: true, nombre: true } },
+    //                 area: { select: { id: true, nombre: true } },
+    //                 usuario_asignado: { select: { id: true, nombre: true, email: true } },
+    //                 _count: { select: { tickets: true, mantenimientos: true } },
+    //             },
+    //             orderBy: { codigo_patrimonial: 'asc' },
+    //         }),
+    //         prisma.activo.count({ where }),
+    //     ]);
+
+    //     return {
+    //         data: activos,
+    //         pagination: {
+    //             total,
+    //             page,
+    //             limit,
+    //             totalPages: Math.ceil(total / limit),
+    //         },
+    //     };
+    // }
     static async obtenerTodos(filtros: FiltrosActivoDTO) {
-        const { categoria_id, area_id, estado, busqueda, page, limit } = filtros;
+        // 1. Uso de la utilidad universal para sanitizar inputs
+        const { skip, take, page, limit } = getPaginationParams(filtros.page, filtros.limit);
 
-        const where: Record<string, unknown> = {};
+        // 2. Tipado estricto: Adiós a Record<string, unknown>
+        const where: Prisma.ActivoWhereInput = {};
 
-        if (categoria_id) where.categoria_id = categoria_id;
-        if (area_id) where.area_id = area_id;
-        if (estado) where.estado = estado;
-        if (busqueda) {
+        if (filtros.categoria_id) where.categoria_id = filtros.categoria_id;
+        if (filtros.area_id) where.area_id = filtros.area_id;
+
+        // Si tienes un enum para el estado de los activos, asegúrate de castearlo
+        if (filtros.estado) where.estado = filtros.estado;
+
+        // Búsqueda full-text optimizada
+        if (filtros.busqueda?.trim()) {
+            const termino = filtros.busqueda.trim();
             where.OR = [
-                { codigo_patrimonial: { contains: busqueda, mode: 'insensitive' } },
-                { marca: { contains: busqueda, mode: 'insensitive' } },
-                { modelo: { contains: busqueda, mode: 'insensitive' } },
-                { numero_serie: { contains: busqueda, mode: 'insensitive' } },
-                { nombre: { contains: busqueda, mode: 'insensitive' } },
+                { codigo_patrimonial: { contains: termino, mode: 'insensitive' } },
+                { marca: { contains: termino, mode: 'insensitive' } },
+                { modelo: { contains: termino, mode: 'insensitive' } },
+                { numero_serie: { contains: termino, mode: 'insensitive' } },
+                { nombre: { contains: termino, mode: 'insensitive' } },
             ];
         }
 
-        const skip = (page - 1) * limit;
-
-        const [activos, total] = await prisma.$transaction([
+        // 3. Promise.all para lecturas concurrentes de alto rendimiento
+        const [activos, total] = await Promise.all([
             prisma.activo.findMany({
                 where,
                 skip,
-                take: limit,
+                take, // Usamos el take ya procesado
                 include: {
                     categoria: { select: { id: true, nombre: true } },
                     area: { select: { id: true, nombre: true } },
@@ -54,15 +108,8 @@ export class ActivoService {
             prisma.activo.count({ where }),
         ]);
 
-        return {
-            data: activos,
-            pagination: {
-                total,
-                page,
-                limit,
-                totalPages: Math.ceil(total / limit),
-            },
-        };
+        // 4. Retornamos con la utilidad universal
+        return buildPaginatedResponse(activos, total, page, limit);
     }
 
     // ── DETALLE DE UN ACTIVO ──────────────────────────────────────────────────
@@ -111,6 +158,13 @@ export class ActivoService {
                     orderBy: { fecha_traslado: 'desc' },
                     take: 10,
                 },
+
+                //CUENTA CUANTOS REGISTROS TOTALES DE TICKET Y MANTENIMIENTOS HAY
+                // ── Fix: sin esto, activo._count llega undefined y el frontend cae siempre al fallback `?? 0` en la matriz de atributos.
+                _count: {
+                    select: { tickets: true, mantenimientos: true },
+                },
+
             },
         });
 
@@ -317,7 +371,7 @@ export class ActivoService {
 
 
     // Agrega al ActivoService existente:
-    
+
     // api/src/services/activo.service.ts — reemplaza el método asignarUsuario
     static async asignarUsuario(activoId: string, usuarioId: string | null) {
         const activo = await prisma.activo.findUnique({
@@ -476,8 +530,8 @@ export class ActivoService {
             },
         });
     }
-    
-    
+
+
     //Métodos para subir imágenes
     static async subirImagen(
         activoId: string,

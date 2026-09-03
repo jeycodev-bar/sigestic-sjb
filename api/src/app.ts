@@ -14,6 +14,7 @@ import mantenimientoRoutes from './routes/mantenimiento.routes.js';
 import usuarioRoutes from './routes/usuario.routes.js';
 import configuracionRoutes from './routes/configuracion.routes.js';
 import reporteRoutes from './routes/reporte.routes.js';
+import notificacionRoutes from './routes/notificacion.routes.js';
 
 const app: Application = express();
 
@@ -40,6 +41,8 @@ app.use('/api/v1/catalogos', catalogoRoutes); // <-- NUEVA LÍNEA
 app.use('/api/v1/mantenimientos', mantenimientoRoutes);
 app.use('/api/v1/configuracion', configuracionRoutes);
 app.use('/api/v1/reportes', reporteRoutes);
+
+app.use('/api/v1/notificaciones', notificacionRoutes);
 
 // El errorHandler SIEMPRE va al final, después de todas las rutas
 app.use(errorHandler);

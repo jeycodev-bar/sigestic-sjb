@@ -11,68 +11,31 @@ import { Prioridad } from '../generated/prisma/index.js';
 
 export class TicketController {
 
-    // static async obtenerTodosLosTickets(
-    //     req: Request,
-    //     res: Response,
-    //     next: NextFunction
-    // ): Promise<void> {
-    //     try {
-    //         const filtros = req.validated?.['query'] as FiltrosTicket;
-    //         const resultado = await TicketService.obtenerTodos(
-    //             filtros,
-    //             req.usuario!.id,
-    //             req.usuario!.rol
-    //         );
-    //         res.json({ success: true, ...resultado });
-    //     } catch (error) { next(error); }
-    // }
-    // Reemplaza el método getAll:
     static async obtenerTodosLosTickets(
         req: Request,
         res: Response,
         next: NextFunction
     ): Promise<void> {
         try {
-            // Los filtros ya fueron validados por el middleware validate()
-            // y guardados en req.validated.query con los defaults de Zod aplicados
             const filtros = req.validated?.['query'] as FiltrosTicket;
-
-            const resultado = await TicketService.obtenerTodos(
+            const resultado = await TicketService.obtenerTodosLosTickets(
                 filtros,
                 req.usuario!.id,
                 req.usuario!.rol
             );
 
-            // Devuelve { success, data, pagination } — estructura paginada estándar
-            res.json({
+            // Retornamos directamente los datos nativos de Prisma sin modificar nombres de propiedades
+            res.status(200).json({
                 success: true,
                 data: resultado.data,
-                pagination: resultado.pagination,
+                meta: {
+                    pagination: resultado.pagination,
+                },
             });
         } catch (error) {
             next(error);
         }
     }
-
-    // static async obtenerTickets(
-    //     req: Request,
-    //     res: Response,
-    //     next: NextFunction
-    // ): Promise<void> {
-    //     try {
-    //         if (!req.usuario) {
-    //             next(new AppError('Sesión no válida', 401));
-    //             return;
-    //         }
-    //         const tickets = await TicketService.obtenerTicketsPorRol({
-    //             id: req.usuario.id,
-    //             rol: req.usuario.rol,
-    //         });
-    //         res.json({ success: true, data: tickets });
-    //     } catch (error) {
-    //         next(error);
-    //     }
-    // }
 
     static async obtenerTicketPorId(
         req: Request,
@@ -83,7 +46,7 @@ export class TicketController {
             const id = extraerParamId(req.params, 'id', next);
             if (id === null) return;
 
-            const ticket = await TicketService.obtenerPorId(
+            const ticket = await TicketService.obtenerTicketPorId(
                 id,
                 req.usuario!.id,
                 req.usuario!.rol
@@ -157,7 +120,7 @@ export class TicketController {
             if (id === null) return;
 
             const tecnico_id = req.usuario!.id;
-            const ticket = await TicketService.asignarTecnico(id, tecnico_id);
+            const ticket = await TicketService.tomarTicket(id, tecnico_id);
             res.json({
                 success: true,
                 data: ticket,
@@ -259,11 +222,7 @@ export class TicketController {
         }
     }
 
-
-
-    // Agrega estos métodos al TicketController existente
-
-    static async asignarTecnico(
+    static async asignarTecnicoPorAdmin(
         req: Request,
         res: Response,
         next: NextFunction
@@ -279,7 +238,7 @@ export class TicketController {
                 return;
             }
 
-            const ticket = await TicketService.asignarPorAdmin(
+            const ticket = await TicketService.asignarTecnicoPorAdmin(
                 id,
                 tecnico_id,
                 req.usuario!.id
@@ -352,11 +311,32 @@ export class TicketController {
         }
     }
 
-    static async cancelarTicket(
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ): Promise<void> {
+    // static async cancelarTicket(
+    //     req: Request,
+    //     res: Response,
+    //     next: NextFunction
+    // ): Promise<void> {
+    //     try {
+    //         const id = extraerParamId(req.params, 'id', next);
+    //         if (id === null) return;
+
+    //         const { motivo } = req.body as { motivo: string };
+    //         if (!motivo?.trim()) {
+    //             next(new AppError('El motivo de cancelación es obligatorio', 400));
+    //             return;
+    //         }
+
+    //         const ticket = await TicketService.cancelarTicket(
+    //             id,
+    //             req.usuario!.id,
+    //             motivo.trim()
+    //         );
+    //         res.json({ success: true, data: ticket, message: 'Ticket cancelado' });
+    //     } catch (error) {
+    //         next(error);
+    //     }
+    // }
+    static async cancelarTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const id = extraerParamId(req.params, 'id', next);
             if (id === null) return;
@@ -367,9 +347,10 @@ export class TicketController {
                 return;
             }
 
-            const ticket = await TicketService.cancelar(
+            const ticket = await TicketService.cancelarTicket(
                 id,
                 req.usuario!.id,
+                req.usuario!.rol,   // ← el dato que faltaba pasar
                 motivo.trim()
             );
             res.json({ success: true, data: ticket, message: 'Ticket cancelado' });

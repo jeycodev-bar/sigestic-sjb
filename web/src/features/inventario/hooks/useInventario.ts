@@ -11,7 +11,7 @@ export const useActivos = (filtros: FiltrosActivo = {}) => {
         // 'lista' separa el caché de la lista del caché de detalle ('detalle', id)
         // Evita que invalidateQueries([INVENTARIO_KEY]) afecte los detalles abiertos
         queryKey: [INVENTARIO_KEY, 'lista', filtros],
-        queryFn: () => InventarioAPI.getAll(filtros),
+        queryFn: () => InventarioAPI.obtenerTodos(filtros),
         placeholderData: (prev) => prev,
         staleTime: 1000 * 30,
     });
@@ -20,7 +20,7 @@ export const useActivos = (filtros: FiltrosActivo = {}) => {
 export const useActivoDetalle = (id: string) => {
     return useQuery({
         queryKey: [INVENTARIO_KEY, 'detalle', id],
-        queryFn: () => InventarioAPI.getById(id),
+        queryFn: () => InventarioAPI.obtenerPorId(id),
         enabled: !!id,
     });
 };

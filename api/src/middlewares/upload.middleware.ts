@@ -1,47 +1,4 @@
 // api/src/middlewares/upload.middleware.ts
-// import multer from 'multer';
-// import path from 'path';
-// import crypto from 'crypto';
-// import fs from 'fs';
-// import type { Request } from 'express';
-
-// // Validamos y creamos el directorio de subidas si no existe al arrancar
-// const uploadDir = 'uploads/';
-// if (!fs.existsSync(uploadDir)) {
-//     fs.mkdirSync(uploadDir, { recursive: true });
-// }
-
-// const storage = multer.diskStorage({
-//     destination: (req: Request, file: Express.Multer.File, cb) => {
-//         cb(null, uploadDir);
-//     },
-//     filename: (req: Request, file: Express.Multer.File, cb) => {
-//         const sufijoUnico = crypto.randomBytes(8).toString('hex');
-//         const extension = path.extname(file.originalname).toLowerCase();
-//         cb(null, `${Date.now()}-${sufijoUnico}${extension}`);
-//     }
-// });
-
-// const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-//     const mimetypesPermitidos = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-
-//     if (mimetypesPermitidos.includes(file.mimetype)) {
-//         cb(null, true);
-//     } else {
-//         cb(new Error('Formato no soportado. Solo JPG, PNG, WEBP y PDF.'));
-//     }
-// };
-
-// export const uploadMiddleware = multer({
-//     storage,
-//     fileFilter,
-//     limits: {
-//         fileSize: 5 * 1024 * 1024, // 5 MB
-//     }
-// });
-
-
-// api/src/middlewares/upload.middleware.ts
 import multer from 'multer';
 import fs from 'fs';
 import path from 'path';

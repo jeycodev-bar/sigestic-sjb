@@ -1,8 +1,10 @@
 // web/src/features/tickets/components/EvaluarTicketModal.tsx
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Loader2, X, Star } from 'lucide-react';
+import { Loader2, Star } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCerrarTicket } from '../hooks/useTickets';
+import { ModalShell } from '../../../components/ui/ModalShell';
 
 interface Props {
     isOpen: boolean;
@@ -17,44 +19,36 @@ export const EvaluarTicketModal = ({ isOpen, onClose, ticketId }: Props) => {
 
     const { register, handleSubmit, reset } = useForm<{ comentario: string }>();
 
-    if (!isOpen) return null;
+    const handleClose = () => {
+        reset();
+        setCalificacion(0);
+        setHover(0);
+        onClose();
+    };
 
     const onSubmit = (data: { comentario: string }) => {
-        if (calificacion === 0) return; // Validación simple
-
-        cerrarTicket.mutate({
-            id: ticketId,
-            calificacion,
-            comentario: data.comentario
-        }, {
-            onSuccess: () => {
-                reset();
-                setCalificacion(0);
-                onClose();
+        if (calificacion === 0) return;
+        cerrarTicket.mutate(
+            { id: ticketId, calificacion, comentario: data.comentario },
+            {
+                onSuccess: () => { toast.success('¡Gracias por tu evaluación!'); handleClose(); }
             }
-        });
+        );
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden p-6 text-center">
-                <div className="flex justify-end mb-2">
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-                        <X className="h-5 w-5" />
-                    </button>
-                </div>
-
-                <h3 className="text-xl font-bold text-gray-900 mb-2">¡Ticket Resuelto!</h3>
-                <p className="text-sm text-gray-500 mb-6">Por favor, califica el servicio brindado por nuestro equipo de soporte.</p>
+        <ModalShell isOpen={isOpen} onClose={handleClose} titulo="" maxWidth="max-w-md">
+            <div className="p-6 text-center">
+                <h3 className="text-xl font-bold text-text-main mb-2">¡Ticket Resuelto!</h3>
+                <p className="text-sm text-text-muted mb-6">Por favor, califica el servicio brindado por nuestro equipo de soporte.</p>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                    {/* Sistema de Estrellas */}
                     <div className="flex justify-center gap-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                             <button
                                 type="button"
                                 key={star}
-                                className={`${star <= (hover || calificacion) ? 'text-yellow-400' : 'text-gray-300'} hover:scale-110 transition-transform`}
+                                className={`${star <= (hover || calificacion) ? 'text-yellow-400' : 'text-text-placeholder'} hover:scale-110 transition-transform`}
                                 onClick={() => setCalificacion(star)}
                                 onMouseEnter={() => setHover(star)}
                                 onMouseLeave={() => setHover(0)}
@@ -65,25 +59,23 @@ export const EvaluarTicketModal = ({ isOpen, onClose, ticketId }: Props) => {
                     </div>
                     {calificacion === 0 && <p className="text-xs text-red-500">Selecciona una calificación</p>}
 
-                    <div>
-                        <textarea
-                            {...register('comentario')}
-                            rows={3}
-                            placeholder="Comentarios adicionales (Opcional)..."
-                            className="w-full rounded-md border border-gray-300 py-2 px-3 text-sm focus:ring-blue-500 focus:border-blue-500"
-                        />
-                    </div>
+                    <textarea
+                        {...register('comentario')}
+                        rows={3}
+                        placeholder="Comentarios adicionales (Opcional)..."
+                        className="w-full rounded-md border border-ui-border bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary focus:border-brand-primary"
+                    />
 
                     <button
                         type="submit"
                         disabled={cerrarTicket.isPending || calificacion === 0}
-                        className="w-full flex justify-center items-center px-4 py-2 font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        className="w-full flex justify-center items-center px-4 py-2 font-medium text-white bg-brand-primary rounded-md shadow-sm hover:shadow-glow hover:brightness-105 transition-all duration-300 disabled:opacity-50"
                     >
-                        {cerrarTicket.isPending ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
+                        {cerrarTicket.isPending && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
                         Enviar Evaluación y Cerrar
                     </button>
                 </form>
             </div>
-        </div>
+        </ModalShell>
     );
 };

@@ -1,11 +1,12 @@
 // web/src/features/inventario/api/inventario.api.ts
 import { api } from '../../../config/axios';
+import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
+import type { PaginatedResult } from '../../../utils/api-pagination.util';
 import type {
     Activo,
     ActivoDetalle,
     CategoriaActivo,
     EstadisticasInventario,
-    PaginatedResponse,
     EstadoActivo,
     ApiResponse,
 } from '../../../types';
@@ -46,17 +47,19 @@ export interface UsuarioDelArea {
     rol: string;
 }
 
+//NUEVO
+export interface RespuestaAsignacion {
+    activo: Activo;
+    advertencia: string | null;
+}
+
 export const InventarioAPI = {
-    getAll: async (filtros: FiltrosActivo = {}): Promise<PaginatedResponse<Activo>> => {
-        const params = new URLSearchParams();
-        Object.entries(filtros).forEach(([key, value]) => {
-            if (value !== undefined && value !== '') params.append(key, String(value));
-        });
-        const response = await api.get<PaginatedResponse<Activo>>(`/activos?${params.toString()}`);
-        return response.data;
+    obtenerTodos: async (filtros: FiltrosActivo = {}): Promise<PaginatedResult<Activo>> => {
+        const query = buildQueryParams(filtros);
+        return fetchPaginated<Activo>(api, `/activos?${query}`, 'activos');
     },
 
-    getById: async (id: string): Promise<ActivoDetalle> => {
+    obtenerPorId: async (id: string): Promise<ActivoDetalle> => {
         const response = await api.get<{ success: boolean; data: ActivoDetalle }>(`/activos/${id}`);
         return response.data.data;
     },
@@ -90,9 +93,6 @@ export const InventarioAPI = {
         return response.data.data;
     },
 
-
-    // Dentro del objeto InventarioAPI:
-
     getUsuariosPorArea: async (activoId: string): Promise<UsuarioDelArea[]> => {
         const response = await api.get<ApiResponse<UsuarioDelArea[]>>(
             `/activos/${activoId}/usuarios-area`
@@ -103,8 +103,10 @@ export const InventarioAPI = {
     asignarUsuario: async (
         activoId: string,
         usuarioId: string | null
-    ): Promise<Activo> => {
-        const response = await api.patch<ApiResponse<Activo>>(
+        // ): Promise<Activo> => {
+        //     const response = await api.patch<ApiResponse<Activo>>(
+    ): Promise<RespuestaAsignacion> => {
+        const response = await api.patch<ApiResponse<RespuestaAsignacion>>(
             `/activos/${activoId}/asignar`,
             { usuario_id: usuarioId }
         );

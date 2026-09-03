@@ -1,5 +1,28 @@
 // api/src/schemas/ticket.schema.ts
 import { z } from 'zod';
+
+
+export const crearTicketSchema = z.object({
+    titulo: z.string().min(5, 'El título debe tener al menos 5 caracteres').max(100, 'Máximo 100 caracteres'),
+    descripcion: z.string().min(10, 'Detalla más el problema (mínimo 10 caracteres)').max(2000, 'Máximo 2000 caracteres'),
+    prioridad: z.enum(['BAJA', 'MEDIA', 'ALTA', 'CRITICA']),
+    categoria_id: z.string().uuid('ID de categoría inválido'),
+    area_id: z.string().uuid('ID de área inválido'),
+    activo_id: z.string().uuid('ID de activo inválido').optional(),
+});
+
+export type CrearTicketInput = z.infer<typeof crearTicketSchema>;
+
+// Compartido por /espera y /cancelar — ambos endpoints reciben la misma
+// forma de payload ({ motivo }) con la misma regla de longitud.
+export const motivoTicketSchema = z.object({
+    motivo: z.string().max(500, 'Máximo 500 caracteres'),
+});
+
+export type MotivoTicketInput = z.infer<typeof motivoTicketSchema>;
+
+
+
 // El tiempo_atencion_min ya no viene del frontend — se elimina del schema
 export const resolverTicketSchema = z.object({
     solucion_aplicada: z

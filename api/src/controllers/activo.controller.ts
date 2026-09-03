@@ -9,40 +9,47 @@ import type {
     RegistrarTrasladoDTO,
 } from '../schemas/activo.schema.js';
 import prisma from '../config/prisma.js';
+import { extraerParamId } from '../utils/request.utils.js';
 
 import type { CambiarEstadoActivoDTO } from '../schemas/activo.schema.js';
-
-// ── Helper de extracción de parámetros de ruta ────────────────────────────────
-// Con noUncheckedIndexedAccess, req.params.id es string | undefined.
-// Este helper centraliza la validación en un solo lugar — ningún controlador
-// repite la misma guarda inline.
-function extraerParamId(
-    params: Request['params'],
-    nombre: string,
-    next: NextFunction
-): string | null {
-    const valor = params[nombre];
-    if (typeof valor !== 'string' || valor.trim() === '') {
-        next(new AppError(`Parámetro de ruta '${nombre}' inválido o ausente`, 400));
-        return null;
-    }
-    return valor;
-}
 
 // ── Controlador ───────────────────────────────────────────────────────────────
 export class ActivoController {
 
+    // static async obtenerActivos(
+    //     req: Request,
+    //     res: Response,
+    //     next: NextFunction
+    // ): Promise<void> {
+    //     try {
+    //         // Los filtros vienen de req.validated.query — validados por Zod
+    //         // req.query es readonly en Express 5 y no se puede sobreescribir
+    //         const filtros = (req.validated?.['query'] ?? {}) as FiltrosActivoDTO;
+    //         const resultado = await ActivoService.obtenerTodos(filtros);
+    //         res.json({ success: true, ...resultado });
+    //     } catch (error) {
+    //         next(error);
+    //     }
+    // }
     static async obtenerActivos(
         req: Request,
         res: Response,
         next: NextFunction
     ): Promise<void> {
         try {
-            // Los filtros vienen de req.validated.query — validados por Zod
-            // req.query es readonly en Express 5 y no se puede sobreescribir
+            // Los filtros vienen de req.validated.query (Validados por Zod)
             const filtros = (req.validated?.['query'] ?? {}) as FiltrosActivoDTO;
+
             const resultado = await ActivoService.obtenerTodos(filtros);
-            res.json({ success: true, ...resultado });
+
+            // Estructura Envelope (Sobre) estandarizada: { success, data, meta }
+            res.status(200).json({
+                success: true,
+                data: resultado.data, // Datos crudos en snake_case para el frontend
+                meta: {
+                    pagination: resultado.pagination,
+                }
+            });
         } catch (error) {
             next(error);
         }
