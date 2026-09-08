@@ -228,7 +228,7 @@ export const Sidebar: React.FC = () => {
                         )}
 
                         {/* Footer / Versión */}
-                        <div className={`flex items-center text-[11px] font-medium text-text-placeholder w-full transition-all duration-300 ease-in-out ${isCollapsed ? 'justify-center' : 'justify-between px-1'}`}>
+                        <div className={`flex items-center text-[11px] font-medium text-text-on-brand w-full transition-all duration-300 ease-in-out ${isCollapsed ? 'justify-center' : 'justify-between px-1'}`}>
                             <span className="flex items-center" title="v1.0.0">
                                 <Zap className="h-3 w-3 text-brand-primary shrink-0" aria-hidden="true" />
                                 <span className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${isCollapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[50px] opacity-100 ml-1.5'}`}>

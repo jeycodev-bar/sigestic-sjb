@@ -138,7 +138,9 @@ export const TipoNotificacion: {
   COMENTARIO_PUBLICO: 'COMENTARIO_PUBLICO',
   RESOLUCION_TICKET: 'RESOLUCION_TICKET',
   CIERRE_TICKET: 'CIERRE_TICKET',
-  MANTENIMIENTO_PROXIMO: 'MANTENIMIENTO_PROXIMO'
+  MANTENIMIENTO_PROXIMO: 'MANTENIMIENTO_PROXIMO',
+  MANTENIMIENTO_ASIGNADO: 'MANTENIMIENTO_ASIGNADO',
+  MANTENIMIENTO_COMPLETADO: 'MANTENIMIENTO_COMPLETADO'
 };
 
 export type TipoNotificacion = (typeof TipoNotificacion)[keyof typeof TipoNotificacion]
@@ -249,7 +251,7 @@ export class PrismaClient<
    * Read more in our [docs](https://pris.ly/d/client).
    */
 
-  constructor(optionsArg ?: Prisma.PrismaClientConstructorArgs<ClientOptions>);
+  constructor(optionsArg ?: Prisma.Subset<ClientOptions, Prisma.PrismaClientOptions>);
   $on<V extends U>(eventType: V, callback: (event: V extends 'query' ? Prisma.QueryEvent : Prisma.LogEvent) => void): PrismaClient;
 
   /**
@@ -499,8 +501,8 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 7.9.1
-   * Query Engine version: e922089b7d7502aff4249d5da3420f6fa55fc6ad
+   * Prisma Client JS version: 7.8.0
+   * Query Engine version: 3c6e192761c0362d496ed980de936e2f3cebcd3a
    */
   export type PrismaVersion = {
     client: string
@@ -635,19 +637,6 @@ export namespace Prisma {
   };
 
   /**
-   * Resolved type of the argument passed to the `PrismaClient` constructor.
-   *
-   * When called without a narrower options type (the common case), this resolves
-   * to `PrismaClientOptions` directly, which produces a clear TypeScript error
-   * message (`not assignable to parameter of type 'PrismaClientOptions'`) when
-   * the argument is missing or incomplete. When the user supplies a narrower
-   * options type (e.g. via a literal), it falls back to `Subset` to keep
-   * filtering out unknown properties.
-   */
-  export type PrismaClientConstructorArgs<Options extends PrismaClientOptions> =
-    [PrismaClientOptions] extends [Options] ? PrismaClientOptions : Subset<Options, PrismaClientOptions>;
-
-  /**
    * SelectSubset
    * @desc From `T` pick properties that exist in `U`. Simple version of Intersection.
    * Additionally, it validates, if both select and include are present. If the case, it errors.
@@ -679,7 +668,7 @@ export namespace Prisma {
   type XOR<T, U> =
     T extends object ?
     U extends object ?
-      ((Without<T, U> & U) | (Without<U, T> & T)) & object
+      (Without<T, U> & U) | (Without<U, T> & T)
     : U : T
 
 
@@ -1883,26 +1872,11 @@ export namespace Prisma {
       isolationLevel?: Prisma.TransactionIsolationLevel
     }
     /**
-     * A driver adapter that PrismaClient uses to connect to your database, such as the ones provided by `@prisma/adapter-pg`, `@prisma/adapter-libsql`, `@prisma/adapter-planetscale`, etc.
-     * 
-     * A driver adapter is **required** unless you connect to your database through Prisma Accelerate (in which case use `accelerateUrl` instead).
-     * 
-     * Learn more: https://pris.ly/d/driver-adapters
-     * 
-     * @example
-     * ```ts
-     * import { PrismaPg } from '@prisma/adapter-pg'
-     * import { PrismaClient } from './generated/prisma/client'
-     * 
-     * const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
-     * const prisma = new PrismaClient({ adapter })
-     * ```
+     * Instance of a Driver Adapter, e.g., like one provided by `@prisma/adapter-planetscale`
      */
     adapter?: runtime.SqlDriverAdapterFactory
     /**
-     * The Prisma Accelerate connection URL. Use this option to connect to your database through Prisma Accelerate instead of using a driver adapter to connect directly.
-     * 
-     * Learn more: https://pris.ly/d/accelerate
+     * Prisma Accelerate URL allowing the client to connect through Accelerate instead of a direct database.
      */
     accelerateUrl?: string
     /**
@@ -2113,6 +2087,7 @@ export namespace Prisma {
     notificaciones: number
     activos_asignados: number
     mantenimientos: number
+    mantenimientos_programados: number
     traslados_autorizados: number
   }
 
@@ -2124,6 +2099,7 @@ export namespace Prisma {
     notificaciones?: boolean | UsuarioCountOutputTypeCountNotificacionesArgs
     activos_asignados?: boolean | UsuarioCountOutputTypeCountActivos_asignadosArgs
     mantenimientos?: boolean | UsuarioCountOutputTypeCountMantenimientosArgs
+    mantenimientos_programados?: boolean | UsuarioCountOutputTypeCountMantenimientos_programadosArgs
     traslados_autorizados?: boolean | UsuarioCountOutputTypeCountTraslados_autorizadosArgs
   }
 
@@ -2184,6 +2160,13 @@ export namespace Prisma {
    * UsuarioCountOutputType without action
    */
   export type UsuarioCountOutputTypeCountMantenimientosArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MantenimientoWhereInput
+  }
+
+  /**
+   * UsuarioCountOutputType without action
+   */
+  export type UsuarioCountOutputTypeCountMantenimientos_programadosArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: MantenimientoWhereInput
   }
 
@@ -2303,6 +2286,37 @@ export namespace Prisma {
    */
   export type ActivoCountOutputTypeCountTrasladosArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: TrasladoWhereInput
+  }
+
+
+  /**
+   * Count Type MantenimientoCountOutputType
+   */
+
+  export type MantenimientoCountOutputType = {
+    notificaciones: number
+  }
+
+  export type MantenimientoCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    notificaciones?: boolean | MantenimientoCountOutputTypeCountNotificacionesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * MantenimientoCountOutputType without action
+   */
+  export type MantenimientoCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MantenimientoCountOutputType
+     */
+    select?: MantenimientoCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * MantenimientoCountOutputType without action
+   */
+  export type MantenimientoCountOutputTypeCountNotificacionesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: NotificacionWhereInput
   }
 
 
@@ -3908,6 +3922,7 @@ export namespace Prisma {
     notificaciones?: boolean | Usuario$notificacionesArgs<ExtArgs>
     activos_asignados?: boolean | Usuario$activos_asignadosArgs<ExtArgs>
     mantenimientos?: boolean | Usuario$mantenimientosArgs<ExtArgs>
+    mantenimientos_programados?: boolean | Usuario$mantenimientos_programadosArgs<ExtArgs>
     traslados_autorizados?: boolean | Usuario$traslados_autorizadosArgs<ExtArgs>
     _count?: boolean | UsuarioCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["usuario"]>
@@ -3961,6 +3976,7 @@ export namespace Prisma {
     notificaciones?: boolean | Usuario$notificacionesArgs<ExtArgs>
     activos_asignados?: boolean | Usuario$activos_asignadosArgs<ExtArgs>
     mantenimientos?: boolean | Usuario$mantenimientosArgs<ExtArgs>
+    mantenimientos_programados?: boolean | Usuario$mantenimientos_programadosArgs<ExtArgs>
     traslados_autorizados?: boolean | Usuario$traslados_autorizadosArgs<ExtArgs>
     _count?: boolean | UsuarioCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -3983,6 +3999,7 @@ export namespace Prisma {
       notificaciones: Prisma.$NotificacionPayload<ExtArgs>[]
       activos_asignados: Prisma.$ActivoPayload<ExtArgs>[]
       mantenimientos: Prisma.$MantenimientoPayload<ExtArgs>[]
+      mantenimientos_programados: Prisma.$MantenimientoPayload<ExtArgs>[]
       traslados_autorizados: Prisma.$TrasladoPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -4398,6 +4415,7 @@ export namespace Prisma {
     notificaciones<T extends Usuario$notificacionesArgs<ExtArgs> = {}>(args?: Subset<T, Usuario$notificacionesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$NotificacionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     activos_asignados<T extends Usuario$activos_asignadosArgs<ExtArgs> = {}>(args?: Subset<T, Usuario$activos_asignadosArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ActivoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mantenimientos<T extends Usuario$mantenimientosArgs<ExtArgs> = {}>(args?: Subset<T, Usuario$mantenimientosArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MantenimientoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    mantenimientos_programados<T extends Usuario$mantenimientos_programadosArgs<ExtArgs> = {}>(args?: Subset<T, Usuario$mantenimientos_programadosArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MantenimientoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     traslados_autorizados<T extends Usuario$traslados_autorizadosArgs<ExtArgs> = {}>(args?: Subset<T, Usuario$traslados_autorizadosArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TrasladoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -5023,6 +5041,30 @@ export namespace Prisma {
    * Usuario.mantenimientos
    */
   export type Usuario$mantenimientosArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Mantenimiento
+     */
+    select?: MantenimientoSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Mantenimiento
+     */
+    omit?: MantenimientoOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MantenimientoInclude<ExtArgs> | null
+    where?: MantenimientoWhereInput
+    orderBy?: MantenimientoOrderByWithRelationInput | MantenimientoOrderByWithRelationInput[]
+    cursor?: MantenimientoWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MantenimientoScalarFieldEnum | MantenimientoScalarFieldEnum[]
+  }
+
+  /**
+   * Usuario.mantenimientos_programados
+   */
+  export type Usuario$mantenimientos_programadosArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     /**
      * Select specific fields to fetch from the Mantenimiento
      */
@@ -8656,6 +8698,7 @@ export namespace Prisma {
     observaciones: string | null
     activo_id: string | null
     tecnico_id: string | null
+    programado_por_id: string | null
     fecha_creacion: Date | null
     fecha_actualizacion: Date | null
   }
@@ -8670,6 +8713,7 @@ export namespace Prisma {
     observaciones: string | null
     activo_id: string | null
     tecnico_id: string | null
+    programado_por_id: string | null
     fecha_creacion: Date | null
     fecha_actualizacion: Date | null
   }
@@ -8684,6 +8728,7 @@ export namespace Prisma {
     observaciones: number
     activo_id: number
     tecnico_id: number
+    programado_por_id: number
     fecha_creacion: number
     fecha_actualizacion: number
     _all: number
@@ -8700,6 +8745,7 @@ export namespace Prisma {
     observaciones?: true
     activo_id?: true
     tecnico_id?: true
+    programado_por_id?: true
     fecha_creacion?: true
     fecha_actualizacion?: true
   }
@@ -8714,6 +8760,7 @@ export namespace Prisma {
     observaciones?: true
     activo_id?: true
     tecnico_id?: true
+    programado_por_id?: true
     fecha_creacion?: true
     fecha_actualizacion?: true
   }
@@ -8728,6 +8775,7 @@ export namespace Prisma {
     observaciones?: true
     activo_id?: true
     tecnico_id?: true
+    programado_por_id?: true
     fecha_creacion?: true
     fecha_actualizacion?: true
     _all?: true
@@ -8815,6 +8863,7 @@ export namespace Prisma {
     observaciones: string | null
     activo_id: string
     tecnico_id: string
+    programado_por_id: string
     fecha_creacion: Date
     fecha_actualizacion: Date
     _count: MantenimientoCountAggregateOutputType | null
@@ -8846,10 +8895,14 @@ export namespace Prisma {
     observaciones?: boolean
     activo_id?: boolean
     tecnico_id?: boolean
+    programado_por_id?: boolean
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     activo?: boolean | ActivoDefaultArgs<ExtArgs>
     tecnico?: boolean | UsuarioDefaultArgs<ExtArgs>
+    programado_por?: boolean | UsuarioDefaultArgs<ExtArgs>
+    notificaciones?: boolean | Mantenimiento$notificacionesArgs<ExtArgs>
+    _count?: boolean | MantenimientoCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["mantenimiento"]>
 
   export type MantenimientoSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -8862,10 +8915,12 @@ export namespace Prisma {
     observaciones?: boolean
     activo_id?: boolean
     tecnico_id?: boolean
+    programado_por_id?: boolean
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     activo?: boolean | ActivoDefaultArgs<ExtArgs>
     tecnico?: boolean | UsuarioDefaultArgs<ExtArgs>
+    programado_por?: boolean | UsuarioDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["mantenimiento"]>
 
   export type MantenimientoSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -8878,10 +8933,12 @@ export namespace Prisma {
     observaciones?: boolean
     activo_id?: boolean
     tecnico_id?: boolean
+    programado_por_id?: boolean
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     activo?: boolean | ActivoDefaultArgs<ExtArgs>
     tecnico?: boolean | UsuarioDefaultArgs<ExtArgs>
+    programado_por?: boolean | UsuarioDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["mantenimiento"]>
 
   export type MantenimientoSelectScalar = {
@@ -8894,22 +8951,28 @@ export namespace Prisma {
     observaciones?: boolean
     activo_id?: boolean
     tecnico_id?: boolean
+    programado_por_id?: boolean
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
   }
 
-  export type MantenimientoOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tipo" | "descripcion" | "fecha_programada" | "fecha_realizada" | "estado" | "observaciones" | "activo_id" | "tecnico_id" | "fecha_creacion" | "fecha_actualizacion", ExtArgs["result"]["mantenimiento"]>
+  export type MantenimientoOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tipo" | "descripcion" | "fecha_programada" | "fecha_realizada" | "estado" | "observaciones" | "activo_id" | "tecnico_id" | "programado_por_id" | "fecha_creacion" | "fecha_actualizacion", ExtArgs["result"]["mantenimiento"]>
   export type MantenimientoInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     activo?: boolean | ActivoDefaultArgs<ExtArgs>
     tecnico?: boolean | UsuarioDefaultArgs<ExtArgs>
+    programado_por?: boolean | UsuarioDefaultArgs<ExtArgs>
+    notificaciones?: boolean | Mantenimiento$notificacionesArgs<ExtArgs>
+    _count?: boolean | MantenimientoCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type MantenimientoIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     activo?: boolean | ActivoDefaultArgs<ExtArgs>
     tecnico?: boolean | UsuarioDefaultArgs<ExtArgs>
+    programado_por?: boolean | UsuarioDefaultArgs<ExtArgs>
   }
   export type MantenimientoIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     activo?: boolean | ActivoDefaultArgs<ExtArgs>
     tecnico?: boolean | UsuarioDefaultArgs<ExtArgs>
+    programado_por?: boolean | UsuarioDefaultArgs<ExtArgs>
   }
 
   export type $MantenimientoPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -8917,6 +8980,8 @@ export namespace Prisma {
     objects: {
       activo: Prisma.$ActivoPayload<ExtArgs>
       tecnico: Prisma.$UsuarioPayload<ExtArgs>
+      programado_por: Prisma.$UsuarioPayload<ExtArgs>
+      notificaciones: Prisma.$NotificacionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -8928,6 +8993,7 @@ export namespace Prisma {
       observaciones: string | null
       activo_id: string
       tecnico_id: string
+      programado_por_id: string
       fecha_creacion: Date
       fecha_actualizacion: Date
     }, ExtArgs["result"]["mantenimiento"]>
@@ -9326,6 +9392,8 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     activo<T extends ActivoDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ActivoDefaultArgs<ExtArgs>>): Prisma__ActivoClient<$Result.GetResult<Prisma.$ActivoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     tecnico<T extends UsuarioDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UsuarioDefaultArgs<ExtArgs>>): Prisma__UsuarioClient<$Result.GetResult<Prisma.$UsuarioPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    programado_por<T extends UsuarioDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UsuarioDefaultArgs<ExtArgs>>): Prisma__UsuarioClient<$Result.GetResult<Prisma.$UsuarioPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    notificaciones<T extends Mantenimiento$notificacionesArgs<ExtArgs> = {}>(args?: Subset<T, Mantenimiento$notificacionesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$NotificacionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -9364,6 +9432,7 @@ export namespace Prisma {
     readonly observaciones: FieldRef<"Mantenimiento", 'String'>
     readonly activo_id: FieldRef<"Mantenimiento", 'String'>
     readonly tecnico_id: FieldRef<"Mantenimiento", 'String'>
+    readonly programado_por_id: FieldRef<"Mantenimiento", 'String'>
     readonly fecha_creacion: FieldRef<"Mantenimiento", 'DateTime'>
     readonly fecha_actualizacion: FieldRef<"Mantenimiento", 'DateTime'>
   }
@@ -9764,6 +9833,30 @@ export namespace Prisma {
      * Limit how many Mantenimientos to delete.
      */
     limit?: number
+  }
+
+  /**
+   * Mantenimiento.notificaciones
+   */
+  export type Mantenimiento$notificacionesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Notificacion
+     */
+    select?: NotificacionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Notificacion
+     */
+    omit?: NotificacionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: NotificacionInclude<ExtArgs> | null
+    where?: NotificacionWhereInput
+    orderBy?: NotificacionOrderByWithRelationInput | NotificacionOrderByWithRelationInput[]
+    cursor?: NotificacionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: NotificacionScalarFieldEnum | NotificacionScalarFieldEnum[]
   }
 
   /**
@@ -14612,6 +14705,7 @@ export namespace Prisma {
     fecha_envio: Date | null
     fecha_creacion: Date | null
     ticket_id: string | null
+    mantenimiento_id: string | null
     destinatario_id: string | null
   }
 
@@ -14628,6 +14722,7 @@ export namespace Prisma {
     fecha_envio: Date | null
     fecha_creacion: Date | null
     ticket_id: string | null
+    mantenimiento_id: string | null
     destinatario_id: string | null
   }
 
@@ -14644,6 +14739,7 @@ export namespace Prisma {
     fecha_envio: number
     fecha_creacion: number
     ticket_id: number
+    mantenimiento_id: number
     destinatario_id: number
     _all: number
   }
@@ -14662,6 +14758,7 @@ export namespace Prisma {
     fecha_envio?: true
     fecha_creacion?: true
     ticket_id?: true
+    mantenimiento_id?: true
     destinatario_id?: true
   }
 
@@ -14678,6 +14775,7 @@ export namespace Prisma {
     fecha_envio?: true
     fecha_creacion?: true
     ticket_id?: true
+    mantenimiento_id?: true
     destinatario_id?: true
   }
 
@@ -14694,6 +14792,7 @@ export namespace Prisma {
     fecha_envio?: true
     fecha_creacion?: true
     ticket_id?: true
+    mantenimiento_id?: true
     destinatario_id?: true
     _all?: true
   }
@@ -14782,7 +14881,8 @@ export namespace Prisma {
     error_mensaje: string | null
     fecha_envio: Date | null
     fecha_creacion: Date
-    ticket_id: string
+    ticket_id: string | null
+    mantenimiento_id: string | null
     destinatario_id: string
     _count: NotificacionCountAggregateOutputType | null
     _min: NotificacionMinAggregateOutputType | null
@@ -14816,8 +14916,10 @@ export namespace Prisma {
     fecha_envio?: boolean
     fecha_creacion?: boolean
     ticket_id?: boolean
+    mantenimiento_id?: boolean
     destinatario_id?: boolean
-    ticket?: boolean | TicketDefaultArgs<ExtArgs>
+    ticket?: boolean | Notificacion$ticketArgs<ExtArgs>
+    mantenimiento?: boolean | Notificacion$mantenimientoArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["notificacion"]>
 
@@ -14834,8 +14936,10 @@ export namespace Prisma {
     fecha_envio?: boolean
     fecha_creacion?: boolean
     ticket_id?: boolean
+    mantenimiento_id?: boolean
     destinatario_id?: boolean
-    ticket?: boolean | TicketDefaultArgs<ExtArgs>
+    ticket?: boolean | Notificacion$ticketArgs<ExtArgs>
+    mantenimiento?: boolean | Notificacion$mantenimientoArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["notificacion"]>
 
@@ -14852,8 +14956,10 @@ export namespace Prisma {
     fecha_envio?: boolean
     fecha_creacion?: boolean
     ticket_id?: boolean
+    mantenimiento_id?: boolean
     destinatario_id?: boolean
-    ticket?: boolean | TicketDefaultArgs<ExtArgs>
+    ticket?: boolean | Notificacion$ticketArgs<ExtArgs>
+    mantenimiento?: boolean | Notificacion$mantenimientoArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["notificacion"]>
 
@@ -14870,27 +14976,32 @@ export namespace Prisma {
     fecha_envio?: boolean
     fecha_creacion?: boolean
     ticket_id?: boolean
+    mantenimiento_id?: boolean
     destinatario_id?: boolean
   }
 
-  export type NotificacionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tipo" | "titulo" | "mensaje" | "leida" | "fecha_lectura" | "enviar_email" | "estado_email" | "error_mensaje" | "fecha_envio" | "fecha_creacion" | "ticket_id" | "destinatario_id", ExtArgs["result"]["notificacion"]>
+  export type NotificacionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tipo" | "titulo" | "mensaje" | "leida" | "fecha_lectura" | "enviar_email" | "estado_email" | "error_mensaje" | "fecha_envio" | "fecha_creacion" | "ticket_id" | "mantenimiento_id" | "destinatario_id", ExtArgs["result"]["notificacion"]>
   export type NotificacionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    ticket?: boolean | TicketDefaultArgs<ExtArgs>
+    ticket?: boolean | Notificacion$ticketArgs<ExtArgs>
+    mantenimiento?: boolean | Notificacion$mantenimientoArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
   }
   export type NotificacionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    ticket?: boolean | TicketDefaultArgs<ExtArgs>
+    ticket?: boolean | Notificacion$ticketArgs<ExtArgs>
+    mantenimiento?: boolean | Notificacion$mantenimientoArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
   }
   export type NotificacionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    ticket?: boolean | TicketDefaultArgs<ExtArgs>
+    ticket?: boolean | Notificacion$ticketArgs<ExtArgs>
+    mantenimiento?: boolean | Notificacion$mantenimientoArgs<ExtArgs>
     destinatario?: boolean | UsuarioDefaultArgs<ExtArgs>
   }
 
   export type $NotificacionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Notificacion"
     objects: {
-      ticket: Prisma.$TicketPayload<ExtArgs>
+      ticket: Prisma.$TicketPayload<ExtArgs> | null
+      mantenimiento: Prisma.$MantenimientoPayload<ExtArgs> | null
       destinatario: Prisma.$UsuarioPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -14905,7 +15016,8 @@ export namespace Prisma {
       error_mensaje: string | null
       fecha_envio: Date | null
       fecha_creacion: Date
-      ticket_id: string
+      ticket_id: string | null
+      mantenimiento_id: string | null
       destinatario_id: string
     }, ExtArgs["result"]["notificacion"]>
     composites: {}
@@ -15301,7 +15413,8 @@ export namespace Prisma {
    */
   export interface Prisma__NotificacionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    ticket<T extends TicketDefaultArgs<ExtArgs> = {}>(args?: Subset<T, TicketDefaultArgs<ExtArgs>>): Prisma__TicketClient<$Result.GetResult<Prisma.$TicketPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    ticket<T extends Notificacion$ticketArgs<ExtArgs> = {}>(args?: Subset<T, Notificacion$ticketArgs<ExtArgs>>): Prisma__TicketClient<$Result.GetResult<Prisma.$TicketPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    mantenimiento<T extends Notificacion$mantenimientoArgs<ExtArgs> = {}>(args?: Subset<T, Notificacion$mantenimientoArgs<ExtArgs>>): Prisma__MantenimientoClient<$Result.GetResult<Prisma.$MantenimientoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     destinatario<T extends UsuarioDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UsuarioDefaultArgs<ExtArgs>>): Prisma__UsuarioClient<$Result.GetResult<Prisma.$UsuarioPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -15344,6 +15457,7 @@ export namespace Prisma {
     readonly fecha_envio: FieldRef<"Notificacion", 'DateTime'>
     readonly fecha_creacion: FieldRef<"Notificacion", 'DateTime'>
     readonly ticket_id: FieldRef<"Notificacion", 'String'>
+    readonly mantenimiento_id: FieldRef<"Notificacion", 'String'>
     readonly destinatario_id: FieldRef<"Notificacion", 'String'>
   }
     
@@ -15743,6 +15857,44 @@ export namespace Prisma {
      * Limit how many Notificacions to delete.
      */
     limit?: number
+  }
+
+  /**
+   * Notificacion.ticket
+   */
+  export type Notificacion$ticketArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Ticket
+     */
+    select?: TicketSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Ticket
+     */
+    omit?: TicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TicketInclude<ExtArgs> | null
+    where?: TicketWhereInput
+  }
+
+  /**
+   * Notificacion.mantenimiento
+   */
+  export type Notificacion$mantenimientoArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Mantenimiento
+     */
+    select?: MantenimientoSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Mantenimiento
+     */
+    omit?: MantenimientoOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MantenimientoInclude<ExtArgs> | null
+    where?: MantenimientoWhereInput
   }
 
   /**
@@ -16984,6 +17136,7 @@ export namespace Prisma {
     observaciones: 'observaciones',
     activo_id: 'activo_id',
     tecnico_id: 'tecnico_id',
+    programado_por_id: 'programado_por_id',
     fecha_creacion: 'fecha_creacion',
     fecha_actualizacion: 'fecha_actualizacion'
   };
@@ -17069,6 +17222,7 @@ export namespace Prisma {
     fecha_envio: 'fecha_envio',
     fecha_creacion: 'fecha_creacion',
     ticket_id: 'ticket_id',
+    mantenimiento_id: 'mantenimiento_id',
     destinatario_id: 'destinatario_id'
   };
 
@@ -17445,6 +17599,7 @@ export namespace Prisma {
     notificaciones?: NotificacionListRelationFilter
     activos_asignados?: ActivoListRelationFilter
     mantenimientos?: MantenimientoListRelationFilter
+    mantenimientos_programados?: MantenimientoListRelationFilter
     traslados_autorizados?: TrasladoListRelationFilter
   }
 
@@ -17467,6 +17622,7 @@ export namespace Prisma {
     notificaciones?: NotificacionOrderByRelationAggregateInput
     activos_asignados?: ActivoOrderByRelationAggregateInput
     mantenimientos?: MantenimientoOrderByRelationAggregateInput
+    mantenimientos_programados?: MantenimientoOrderByRelationAggregateInput
     traslados_autorizados?: TrasladoOrderByRelationAggregateInput
   }
 
@@ -17492,6 +17648,7 @@ export namespace Prisma {
     notificaciones?: NotificacionListRelationFilter
     activos_asignados?: ActivoListRelationFilter
     mantenimientos?: MantenimientoListRelationFilter
+    mantenimientos_programados?: MantenimientoListRelationFilter
     traslados_autorizados?: TrasladoListRelationFilter
   }, "id" | "email">
 
@@ -17790,10 +17947,13 @@ export namespace Prisma {
     observaciones?: StringNullableFilter<"Mantenimiento"> | string | null
     activo_id?: UuidFilter<"Mantenimiento"> | string
     tecnico_id?: UuidFilter<"Mantenimiento"> | string
+    programado_por_id?: UuidFilter<"Mantenimiento"> | string
     fecha_creacion?: DateTimeFilter<"Mantenimiento"> | Date | string
     fecha_actualizacion?: DateTimeFilter<"Mantenimiento"> | Date | string
     activo?: XOR<ActivoScalarRelationFilter, ActivoWhereInput>
     tecnico?: XOR<UsuarioScalarRelationFilter, UsuarioWhereInput>
+    programado_por?: XOR<UsuarioScalarRelationFilter, UsuarioWhereInput>
+    notificaciones?: NotificacionListRelationFilter
   }
 
   export type MantenimientoOrderByWithRelationInput = {
@@ -17806,10 +17966,13 @@ export namespace Prisma {
     observaciones?: SortOrderInput | SortOrder
     activo_id?: SortOrder
     tecnico_id?: SortOrder
+    programado_por_id?: SortOrder
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     activo?: ActivoOrderByWithRelationInput
     tecnico?: UsuarioOrderByWithRelationInput
+    programado_por?: UsuarioOrderByWithRelationInput
+    notificaciones?: NotificacionOrderByRelationAggregateInput
   }
 
   export type MantenimientoWhereUniqueInput = Prisma.AtLeast<{
@@ -17825,10 +17988,13 @@ export namespace Prisma {
     observaciones?: StringNullableFilter<"Mantenimiento"> | string | null
     activo_id?: UuidFilter<"Mantenimiento"> | string
     tecnico_id?: UuidFilter<"Mantenimiento"> | string
+    programado_por_id?: UuidFilter<"Mantenimiento"> | string
     fecha_creacion?: DateTimeFilter<"Mantenimiento"> | Date | string
     fecha_actualizacion?: DateTimeFilter<"Mantenimiento"> | Date | string
     activo?: XOR<ActivoScalarRelationFilter, ActivoWhereInput>
     tecnico?: XOR<UsuarioScalarRelationFilter, UsuarioWhereInput>
+    programado_por?: XOR<UsuarioScalarRelationFilter, UsuarioWhereInput>
+    notificaciones?: NotificacionListRelationFilter
   }, "id">
 
   export type MantenimientoOrderByWithAggregationInput = {
@@ -17841,6 +18007,7 @@ export namespace Prisma {
     observaciones?: SortOrderInput | SortOrder
     activo_id?: SortOrder
     tecnico_id?: SortOrder
+    programado_por_id?: SortOrder
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     _count?: MantenimientoCountOrderByAggregateInput
@@ -17861,6 +18028,7 @@ export namespace Prisma {
     observaciones?: StringNullableWithAggregatesFilter<"Mantenimiento"> | string | null
     activo_id?: UuidWithAggregatesFilter<"Mantenimiento"> | string
     tecnico_id?: UuidWithAggregatesFilter<"Mantenimiento"> | string
+    programado_por_id?: UuidWithAggregatesFilter<"Mantenimiento"> | string
     fecha_creacion?: DateTimeWithAggregatesFilter<"Mantenimiento"> | Date | string
     fecha_actualizacion?: DateTimeWithAggregatesFilter<"Mantenimiento"> | Date | string
   }
@@ -18245,9 +18413,11 @@ export namespace Prisma {
     error_mensaje?: StringNullableFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeFilter<"Notificacion"> | Date | string
-    ticket_id?: UuidFilter<"Notificacion"> | string
+    ticket_id?: UuidNullableFilter<"Notificacion"> | string | null
+    mantenimiento_id?: UuidNullableFilter<"Notificacion"> | string | null
     destinatario_id?: UuidFilter<"Notificacion"> | string
-    ticket?: XOR<TicketScalarRelationFilter, TicketWhereInput>
+    ticket?: XOR<TicketNullableScalarRelationFilter, TicketWhereInput> | null
+    mantenimiento?: XOR<MantenimientoNullableScalarRelationFilter, MantenimientoWhereInput> | null
     destinatario?: XOR<UsuarioScalarRelationFilter, UsuarioWhereInput>
   }
 
@@ -18263,9 +18433,11 @@ export namespace Prisma {
     error_mensaje?: SortOrderInput | SortOrder
     fecha_envio?: SortOrderInput | SortOrder
     fecha_creacion?: SortOrder
-    ticket_id?: SortOrder
+    ticket_id?: SortOrderInput | SortOrder
+    mantenimiento_id?: SortOrderInput | SortOrder
     destinatario_id?: SortOrder
     ticket?: TicketOrderByWithRelationInput
+    mantenimiento?: MantenimientoOrderByWithRelationInput
     destinatario?: UsuarioOrderByWithRelationInput
   }
 
@@ -18284,9 +18456,11 @@ export namespace Prisma {
     error_mensaje?: StringNullableFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeFilter<"Notificacion"> | Date | string
-    ticket_id?: UuidFilter<"Notificacion"> | string
+    ticket_id?: UuidNullableFilter<"Notificacion"> | string | null
+    mantenimiento_id?: UuidNullableFilter<"Notificacion"> | string | null
     destinatario_id?: UuidFilter<"Notificacion"> | string
-    ticket?: XOR<TicketScalarRelationFilter, TicketWhereInput>
+    ticket?: XOR<TicketNullableScalarRelationFilter, TicketWhereInput> | null
+    mantenimiento?: XOR<MantenimientoNullableScalarRelationFilter, MantenimientoWhereInput> | null
     destinatario?: XOR<UsuarioScalarRelationFilter, UsuarioWhereInput>
   }, "id">
 
@@ -18302,7 +18476,8 @@ export namespace Prisma {
     error_mensaje?: SortOrderInput | SortOrder
     fecha_envio?: SortOrderInput | SortOrder
     fecha_creacion?: SortOrder
-    ticket_id?: SortOrder
+    ticket_id?: SortOrderInput | SortOrder
+    mantenimiento_id?: SortOrderInput | SortOrder
     destinatario_id?: SortOrder
     _count?: NotificacionCountOrderByAggregateInput
     _max?: NotificacionMaxOrderByAggregateInput
@@ -18324,7 +18499,8 @@ export namespace Prisma {
     error_mensaje?: StringNullableWithAggregatesFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableWithAggregatesFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeWithAggregatesFilter<"Notificacion"> | Date | string
-    ticket_id?: UuidWithAggregatesFilter<"Notificacion"> | string
+    ticket_id?: UuidNullableWithAggregatesFilter<"Notificacion"> | string | null
+    mantenimiento_id?: UuidNullableWithAggregatesFilter<"Notificacion"> | string | null
     destinatario_id?: UuidWithAggregatesFilter<"Notificacion"> | string
   }
 
@@ -18524,6 +18700,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -18545,6 +18722,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -18566,6 +18744,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -18587,6 +18766,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -18920,6 +19100,8 @@ export namespace Prisma {
     fecha_actualizacion?: Date | string
     activo: ActivoCreateNestedOneWithoutMantenimientosInput
     tecnico: UsuarioCreateNestedOneWithoutMantenimientosInput
+    programado_por: UsuarioCreateNestedOneWithoutMantenimientos_programadosInput
+    notificaciones?: NotificacionCreateNestedManyWithoutMantenimientoInput
   }
 
   export type MantenimientoUncheckedCreateInput = {
@@ -18932,8 +19114,10 @@ export namespace Prisma {
     observaciones?: string | null
     activo_id: string
     tecnico_id: string
+    programado_por_id: string
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
+    notificaciones?: NotificacionUncheckedCreateNestedManyWithoutMantenimientoInput
   }
 
   export type MantenimientoUpdateInput = {
@@ -18948,6 +19132,8 @@ export namespace Prisma {
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     activo?: ActivoUpdateOneRequiredWithoutMantenimientosNestedInput
     tecnico?: UsuarioUpdateOneRequiredWithoutMantenimientosNestedInput
+    programado_por?: UsuarioUpdateOneRequiredWithoutMantenimientos_programadosNestedInput
+    notificaciones?: NotificacionUpdateManyWithoutMantenimientoNestedInput
   }
 
   export type MantenimientoUncheckedUpdateInput = {
@@ -18960,8 +19146,10 @@ export namespace Prisma {
     observaciones?: NullableStringFieldUpdateOperationsInput | string | null
     activo_id?: StringFieldUpdateOperationsInput | string
     tecnico_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    notificaciones?: NotificacionUncheckedUpdateManyWithoutMantenimientoNestedInput
   }
 
   export type MantenimientoCreateManyInput = {
@@ -18974,6 +19162,7 @@ export namespace Prisma {
     observaciones?: string | null
     activo_id: string
     tecnico_id: string
+    programado_por_id: string
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
   }
@@ -19000,6 +19189,7 @@ export namespace Prisma {
     observaciones?: NullableStringFieldUpdateOperationsInput | string | null
     activo_id?: StringFieldUpdateOperationsInput | string
     tecnico_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -19391,7 +19581,8 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
-    ticket: TicketCreateNestedOneWithoutNotificacionesInput
+    ticket?: TicketCreateNestedOneWithoutNotificacionesInput
+    mantenimiento?: MantenimientoCreateNestedOneWithoutNotificacionesInput
     destinatario: UsuarioCreateNestedOneWithoutNotificacionesInput
   }
 
@@ -19407,7 +19598,8 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
-    ticket_id: string
+    ticket_id?: string | null
+    mantenimiento_id?: string | null
     destinatario_id: string
   }
 
@@ -19423,7 +19615,8 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
-    ticket?: TicketUpdateOneRequiredWithoutNotificacionesNestedInput
+    ticket?: TicketUpdateOneWithoutNotificacionesNestedInput
+    mantenimiento?: MantenimientoUpdateOneWithoutNotificacionesNestedInput
     destinatario?: UsuarioUpdateOneRequiredWithoutNotificacionesNestedInput
   }
 
@@ -19439,7 +19632,8 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
-    ticket_id?: StringFieldUpdateOperationsInput | string
+    ticket_id?: NullableStringFieldUpdateOperationsInput | string | null
+    mantenimiento_id?: NullableStringFieldUpdateOperationsInput | string | null
     destinatario_id?: StringFieldUpdateOperationsInput | string
   }
 
@@ -19455,7 +19649,8 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
-    ticket_id: string
+    ticket_id?: string | null
+    mantenimiento_id?: string | null
     destinatario_id: string
   }
 
@@ -19485,7 +19680,8 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
-    ticket_id?: StringFieldUpdateOperationsInput | string
+    ticket_id?: NullableStringFieldUpdateOperationsInput | string | null
+    mantenimiento_id?: NullableStringFieldUpdateOperationsInput | string | null
     destinatario_id?: StringFieldUpdateOperationsInput | string
   }
 
@@ -20157,6 +20353,7 @@ export namespace Prisma {
     observaciones?: SortOrder
     activo_id?: SortOrder
     tecnico_id?: SortOrder
+    programado_por_id?: SortOrder
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
   }
@@ -20171,6 +20368,7 @@ export namespace Prisma {
     observaciones?: SortOrder
     activo_id?: SortOrder
     tecnico_id?: SortOrder
+    programado_por_id?: SortOrder
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
   }
@@ -20185,6 +20383,7 @@ export namespace Prisma {
     observaciones?: SortOrder
     activo_id?: SortOrder
     tecnico_id?: SortOrder
+    programado_por_id?: SortOrder
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
   }
@@ -20550,6 +20749,16 @@ export namespace Prisma {
     not?: NestedEnumEstadoNotificacionFilter<$PrismaModel> | $Enums.EstadoNotificacion
   }
 
+  export type TicketNullableScalarRelationFilter = {
+    is?: TicketWhereInput | null
+    isNot?: TicketWhereInput | null
+  }
+
+  export type MantenimientoNullableScalarRelationFilter = {
+    is?: MantenimientoWhereInput | null
+    isNot?: MantenimientoWhereInput | null
+  }
+
   export type NotificacionCountOrderByAggregateInput = {
     id?: SortOrder
     tipo?: SortOrder
@@ -20563,6 +20772,7 @@ export namespace Prisma {
     fecha_envio?: SortOrder
     fecha_creacion?: SortOrder
     ticket_id?: SortOrder
+    mantenimiento_id?: SortOrder
     destinatario_id?: SortOrder
   }
 
@@ -20579,6 +20789,7 @@ export namespace Prisma {
     fecha_envio?: SortOrder
     fecha_creacion?: SortOrder
     ticket_id?: SortOrder
+    mantenimiento_id?: SortOrder
     destinatario_id?: SortOrder
   }
 
@@ -20595,6 +20806,7 @@ export namespace Prisma {
     fecha_envio?: SortOrder
     fecha_creacion?: SortOrder
     ticket_id?: SortOrder
+    mantenimiento_id?: SortOrder
     destinatario_id?: SortOrder
   }
 
@@ -21014,6 +21226,13 @@ export namespace Prisma {
     connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
   }
 
+  export type MantenimientoCreateNestedManyWithoutProgramado_porInput = {
+    create?: XOR<MantenimientoCreateWithoutProgramado_porInput, MantenimientoUncheckedCreateWithoutProgramado_porInput> | MantenimientoCreateWithoutProgramado_porInput[] | MantenimientoUncheckedCreateWithoutProgramado_porInput[]
+    connectOrCreate?: MantenimientoCreateOrConnectWithoutProgramado_porInput | MantenimientoCreateOrConnectWithoutProgramado_porInput[]
+    createMany?: MantenimientoCreateManyProgramado_porInputEnvelope
+    connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+  }
+
   export type TrasladoCreateNestedManyWithoutUsuario_autorizaInput = {
     create?: XOR<TrasladoCreateWithoutUsuario_autorizaInput, TrasladoUncheckedCreateWithoutUsuario_autorizaInput> | TrasladoCreateWithoutUsuario_autorizaInput[] | TrasladoUncheckedCreateWithoutUsuario_autorizaInput[]
     connectOrCreate?: TrasladoCreateOrConnectWithoutUsuario_autorizaInput | TrasladoCreateOrConnectWithoutUsuario_autorizaInput[]
@@ -21073,6 +21292,13 @@ export namespace Prisma {
     create?: XOR<MantenimientoCreateWithoutTecnicoInput, MantenimientoUncheckedCreateWithoutTecnicoInput> | MantenimientoCreateWithoutTecnicoInput[] | MantenimientoUncheckedCreateWithoutTecnicoInput[]
     connectOrCreate?: MantenimientoCreateOrConnectWithoutTecnicoInput | MantenimientoCreateOrConnectWithoutTecnicoInput[]
     createMany?: MantenimientoCreateManyTecnicoInputEnvelope
+    connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+  }
+
+  export type MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput = {
+    create?: XOR<MantenimientoCreateWithoutProgramado_porInput, MantenimientoUncheckedCreateWithoutProgramado_porInput> | MantenimientoCreateWithoutProgramado_porInput[] | MantenimientoUncheckedCreateWithoutProgramado_porInput[]
+    connectOrCreate?: MantenimientoCreateOrConnectWithoutProgramado_porInput | MantenimientoCreateOrConnectWithoutProgramado_porInput[]
+    createMany?: MantenimientoCreateManyProgramado_porInputEnvelope
     connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
   }
 
@@ -21205,6 +21431,20 @@ export namespace Prisma {
     deleteMany?: MantenimientoScalarWhereInput | MantenimientoScalarWhereInput[]
   }
 
+  export type MantenimientoUpdateManyWithoutProgramado_porNestedInput = {
+    create?: XOR<MantenimientoCreateWithoutProgramado_porInput, MantenimientoUncheckedCreateWithoutProgramado_porInput> | MantenimientoCreateWithoutProgramado_porInput[] | MantenimientoUncheckedCreateWithoutProgramado_porInput[]
+    connectOrCreate?: MantenimientoCreateOrConnectWithoutProgramado_porInput | MantenimientoCreateOrConnectWithoutProgramado_porInput[]
+    upsert?: MantenimientoUpsertWithWhereUniqueWithoutProgramado_porInput | MantenimientoUpsertWithWhereUniqueWithoutProgramado_porInput[]
+    createMany?: MantenimientoCreateManyProgramado_porInputEnvelope
+    set?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    disconnect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    delete?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    update?: MantenimientoUpdateWithWhereUniqueWithoutProgramado_porInput | MantenimientoUpdateWithWhereUniqueWithoutProgramado_porInput[]
+    updateMany?: MantenimientoUpdateManyWithWhereWithoutProgramado_porInput | MantenimientoUpdateManyWithWhereWithoutProgramado_porInput[]
+    deleteMany?: MantenimientoScalarWhereInput | MantenimientoScalarWhereInput[]
+  }
+
   export type TrasladoUpdateManyWithoutUsuario_autorizaNestedInput = {
     create?: XOR<TrasladoCreateWithoutUsuario_autorizaInput, TrasladoUncheckedCreateWithoutUsuario_autorizaInput> | TrasladoCreateWithoutUsuario_autorizaInput[] | TrasladoUncheckedCreateWithoutUsuario_autorizaInput[]
     connectOrCreate?: TrasladoCreateOrConnectWithoutUsuario_autorizaInput | TrasladoCreateOrConnectWithoutUsuario_autorizaInput[]
@@ -21324,6 +21564,20 @@ export namespace Prisma {
     connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
     update?: MantenimientoUpdateWithWhereUniqueWithoutTecnicoInput | MantenimientoUpdateWithWhereUniqueWithoutTecnicoInput[]
     updateMany?: MantenimientoUpdateManyWithWhereWithoutTecnicoInput | MantenimientoUpdateManyWithWhereWithoutTecnicoInput[]
+    deleteMany?: MantenimientoScalarWhereInput | MantenimientoScalarWhereInput[]
+  }
+
+  export type MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput = {
+    create?: XOR<MantenimientoCreateWithoutProgramado_porInput, MantenimientoUncheckedCreateWithoutProgramado_porInput> | MantenimientoCreateWithoutProgramado_porInput[] | MantenimientoUncheckedCreateWithoutProgramado_porInput[]
+    connectOrCreate?: MantenimientoCreateOrConnectWithoutProgramado_porInput | MantenimientoCreateOrConnectWithoutProgramado_porInput[]
+    upsert?: MantenimientoUpsertWithWhereUniqueWithoutProgramado_porInput | MantenimientoUpsertWithWhereUniqueWithoutProgramado_porInput[]
+    createMany?: MantenimientoCreateManyProgramado_porInputEnvelope
+    set?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    disconnect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    delete?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    connect?: MantenimientoWhereUniqueInput | MantenimientoWhereUniqueInput[]
+    update?: MantenimientoUpdateWithWhereUniqueWithoutProgramado_porInput | MantenimientoUpdateWithWhereUniqueWithoutProgramado_porInput[]
+    updateMany?: MantenimientoUpdateManyWithWhereWithoutProgramado_porInput | MantenimientoUpdateManyWithWhereWithoutProgramado_porInput[]
     deleteMany?: MantenimientoScalarWhereInput | MantenimientoScalarWhereInput[]
   }
 
@@ -21627,6 +21881,26 @@ export namespace Prisma {
     connect?: UsuarioWhereUniqueInput
   }
 
+  export type UsuarioCreateNestedOneWithoutMantenimientos_programadosInput = {
+    create?: XOR<UsuarioCreateWithoutMantenimientos_programadosInput, UsuarioUncheckedCreateWithoutMantenimientos_programadosInput>
+    connectOrCreate?: UsuarioCreateOrConnectWithoutMantenimientos_programadosInput
+    connect?: UsuarioWhereUniqueInput
+  }
+
+  export type NotificacionCreateNestedManyWithoutMantenimientoInput = {
+    create?: XOR<NotificacionCreateWithoutMantenimientoInput, NotificacionUncheckedCreateWithoutMantenimientoInput> | NotificacionCreateWithoutMantenimientoInput[] | NotificacionUncheckedCreateWithoutMantenimientoInput[]
+    connectOrCreate?: NotificacionCreateOrConnectWithoutMantenimientoInput | NotificacionCreateOrConnectWithoutMantenimientoInput[]
+    createMany?: NotificacionCreateManyMantenimientoInputEnvelope
+    connect?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+  }
+
+  export type NotificacionUncheckedCreateNestedManyWithoutMantenimientoInput = {
+    create?: XOR<NotificacionCreateWithoutMantenimientoInput, NotificacionUncheckedCreateWithoutMantenimientoInput> | NotificacionCreateWithoutMantenimientoInput[] | NotificacionUncheckedCreateWithoutMantenimientoInput[]
+    connectOrCreate?: NotificacionCreateOrConnectWithoutMantenimientoInput | NotificacionCreateOrConnectWithoutMantenimientoInput[]
+    createMany?: NotificacionCreateManyMantenimientoInputEnvelope
+    connect?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+  }
+
   export type EnumTipoMantenimientoFieldUpdateOperationsInput = {
     set?: $Enums.TipoMantenimiento
   }
@@ -21649,6 +21923,42 @@ export namespace Prisma {
     upsert?: UsuarioUpsertWithoutMantenimientosInput
     connect?: UsuarioWhereUniqueInput
     update?: XOR<XOR<UsuarioUpdateToOneWithWhereWithoutMantenimientosInput, UsuarioUpdateWithoutMantenimientosInput>, UsuarioUncheckedUpdateWithoutMantenimientosInput>
+  }
+
+  export type UsuarioUpdateOneRequiredWithoutMantenimientos_programadosNestedInput = {
+    create?: XOR<UsuarioCreateWithoutMantenimientos_programadosInput, UsuarioUncheckedCreateWithoutMantenimientos_programadosInput>
+    connectOrCreate?: UsuarioCreateOrConnectWithoutMantenimientos_programadosInput
+    upsert?: UsuarioUpsertWithoutMantenimientos_programadosInput
+    connect?: UsuarioWhereUniqueInput
+    update?: XOR<XOR<UsuarioUpdateToOneWithWhereWithoutMantenimientos_programadosInput, UsuarioUpdateWithoutMantenimientos_programadosInput>, UsuarioUncheckedUpdateWithoutMantenimientos_programadosInput>
+  }
+
+  export type NotificacionUpdateManyWithoutMantenimientoNestedInput = {
+    create?: XOR<NotificacionCreateWithoutMantenimientoInput, NotificacionUncheckedCreateWithoutMantenimientoInput> | NotificacionCreateWithoutMantenimientoInput[] | NotificacionUncheckedCreateWithoutMantenimientoInput[]
+    connectOrCreate?: NotificacionCreateOrConnectWithoutMantenimientoInput | NotificacionCreateOrConnectWithoutMantenimientoInput[]
+    upsert?: NotificacionUpsertWithWhereUniqueWithoutMantenimientoInput | NotificacionUpsertWithWhereUniqueWithoutMantenimientoInput[]
+    createMany?: NotificacionCreateManyMantenimientoInputEnvelope
+    set?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    disconnect?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    delete?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    connect?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    update?: NotificacionUpdateWithWhereUniqueWithoutMantenimientoInput | NotificacionUpdateWithWhereUniqueWithoutMantenimientoInput[]
+    updateMany?: NotificacionUpdateManyWithWhereWithoutMantenimientoInput | NotificacionUpdateManyWithWhereWithoutMantenimientoInput[]
+    deleteMany?: NotificacionScalarWhereInput | NotificacionScalarWhereInput[]
+  }
+
+  export type NotificacionUncheckedUpdateManyWithoutMantenimientoNestedInput = {
+    create?: XOR<NotificacionCreateWithoutMantenimientoInput, NotificacionUncheckedCreateWithoutMantenimientoInput> | NotificacionCreateWithoutMantenimientoInput[] | NotificacionUncheckedCreateWithoutMantenimientoInput[]
+    connectOrCreate?: NotificacionCreateOrConnectWithoutMantenimientoInput | NotificacionCreateOrConnectWithoutMantenimientoInput[]
+    upsert?: NotificacionUpsertWithWhereUniqueWithoutMantenimientoInput | NotificacionUpsertWithWhereUniqueWithoutMantenimientoInput[]
+    createMany?: NotificacionCreateManyMantenimientoInputEnvelope
+    set?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    disconnect?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    delete?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    connect?: NotificacionWhereUniqueInput | NotificacionWhereUniqueInput[]
+    update?: NotificacionUpdateWithWhereUniqueWithoutMantenimientoInput | NotificacionUpdateWithWhereUniqueWithoutMantenimientoInput[]
+    updateMany?: NotificacionUpdateManyWithWhereWithoutMantenimientoInput | NotificacionUpdateManyWithWhereWithoutMantenimientoInput[]
+    deleteMany?: NotificacionScalarWhereInput | NotificacionScalarWhereInput[]
   }
 
   export type ActivoCreateNestedOneWithoutTrasladosInput = {
@@ -22019,6 +22329,12 @@ export namespace Prisma {
     connect?: TicketWhereUniqueInput
   }
 
+  export type MantenimientoCreateNestedOneWithoutNotificacionesInput = {
+    create?: XOR<MantenimientoCreateWithoutNotificacionesInput, MantenimientoUncheckedCreateWithoutNotificacionesInput>
+    connectOrCreate?: MantenimientoCreateOrConnectWithoutNotificacionesInput
+    connect?: MantenimientoWhereUniqueInput
+  }
+
   export type UsuarioCreateNestedOneWithoutNotificacionesInput = {
     create?: XOR<UsuarioCreateWithoutNotificacionesInput, UsuarioUncheckedCreateWithoutNotificacionesInput>
     connectOrCreate?: UsuarioCreateOrConnectWithoutNotificacionesInput
@@ -22033,12 +22349,24 @@ export namespace Prisma {
     set?: $Enums.EstadoNotificacion
   }
 
-  export type TicketUpdateOneRequiredWithoutNotificacionesNestedInput = {
+  export type TicketUpdateOneWithoutNotificacionesNestedInput = {
     create?: XOR<TicketCreateWithoutNotificacionesInput, TicketUncheckedCreateWithoutNotificacionesInput>
     connectOrCreate?: TicketCreateOrConnectWithoutNotificacionesInput
     upsert?: TicketUpsertWithoutNotificacionesInput
+    disconnect?: TicketWhereInput | boolean
+    delete?: TicketWhereInput | boolean
     connect?: TicketWhereUniqueInput
     update?: XOR<XOR<TicketUpdateToOneWithWhereWithoutNotificacionesInput, TicketUpdateWithoutNotificacionesInput>, TicketUncheckedUpdateWithoutNotificacionesInput>
+  }
+
+  export type MantenimientoUpdateOneWithoutNotificacionesNestedInput = {
+    create?: XOR<MantenimientoCreateWithoutNotificacionesInput, MantenimientoUncheckedCreateWithoutNotificacionesInput>
+    connectOrCreate?: MantenimientoCreateOrConnectWithoutNotificacionesInput
+    upsert?: MantenimientoUpsertWithoutNotificacionesInput
+    disconnect?: MantenimientoWhereInput | boolean
+    delete?: MantenimientoWhereInput | boolean
+    connect?: MantenimientoWhereUniqueInput
+    update?: XOR<XOR<MantenimientoUpdateToOneWithWhereWithoutNotificacionesInput, MantenimientoUpdateWithoutNotificacionesInput>, MantenimientoUncheckedUpdateWithoutNotificacionesInput>
   }
 
   export type UsuarioUpdateOneRequiredWithoutNotificacionesNestedInput = {
@@ -22646,6 +22974,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -22666,6 +22995,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -22691,6 +23021,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -22711,6 +23042,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -22999,6 +23331,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -23019,6 +23352,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -23440,7 +23774,8 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
-    ticket: TicketCreateNestedOneWithoutNotificacionesInput
+    ticket?: TicketCreateNestedOneWithoutNotificacionesInput
+    mantenimiento?: MantenimientoCreateNestedOneWithoutNotificacionesInput
   }
 
   export type NotificacionUncheckedCreateWithoutDestinatarioInput = {
@@ -23455,7 +23790,8 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
-    ticket_id: string
+    ticket_id?: string | null
+    mantenimiento_id?: string | null
   }
 
   export type NotificacionCreateOrConnectWithoutDestinatarioInput = {
@@ -23531,6 +23867,8 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     activo: ActivoCreateNestedOneWithoutMantenimientosInput
+    programado_por: UsuarioCreateNestedOneWithoutMantenimientos_programadosInput
+    notificaciones?: NotificacionCreateNestedManyWithoutMantenimientoInput
   }
 
   export type MantenimientoUncheckedCreateWithoutTecnicoInput = {
@@ -23542,8 +23880,10 @@ export namespace Prisma {
     estado?: $Enums.EstadoMantenimiento
     observaciones?: string | null
     activo_id: string
+    programado_por_id: string
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
+    notificaciones?: NotificacionUncheckedCreateNestedManyWithoutMantenimientoInput
   }
 
   export type MantenimientoCreateOrConnectWithoutTecnicoInput = {
@@ -23553,6 +23893,46 @@ export namespace Prisma {
 
   export type MantenimientoCreateManyTecnicoInputEnvelope = {
     data: MantenimientoCreateManyTecnicoInput | MantenimientoCreateManyTecnicoInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MantenimientoCreateWithoutProgramado_porInput = {
+    id?: string
+    tipo: $Enums.TipoMantenimiento
+    descripcion: string
+    fecha_programada: Date | string
+    fecha_realizada?: Date | string | null
+    estado?: $Enums.EstadoMantenimiento
+    observaciones?: string | null
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+    activo: ActivoCreateNestedOneWithoutMantenimientosInput
+    tecnico: UsuarioCreateNestedOneWithoutMantenimientosInput
+    notificaciones?: NotificacionCreateNestedManyWithoutMantenimientoInput
+  }
+
+  export type MantenimientoUncheckedCreateWithoutProgramado_porInput = {
+    id?: string
+    tipo: $Enums.TipoMantenimiento
+    descripcion: string
+    fecha_programada: Date | string
+    fecha_realizada?: Date | string | null
+    estado?: $Enums.EstadoMantenimiento
+    observaciones?: string | null
+    activo_id: string
+    tecnico_id: string
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+    notificaciones?: NotificacionUncheckedCreateNestedManyWithoutMantenimientoInput
+  }
+
+  export type MantenimientoCreateOrConnectWithoutProgramado_porInput = {
+    where: MantenimientoWhereUniqueInput
+    create: XOR<MantenimientoCreateWithoutProgramado_porInput, MantenimientoUncheckedCreateWithoutProgramado_porInput>
+  }
+
+  export type MantenimientoCreateManyProgramado_porInputEnvelope = {
+    data: MantenimientoCreateManyProgramado_porInput | MantenimientoCreateManyProgramado_porInput[]
     skipDuplicates?: boolean
   }
 
@@ -23802,7 +24182,8 @@ export namespace Prisma {
     error_mensaje?: StringNullableFilter<"Notificacion"> | string | null
     fecha_envio?: DateTimeNullableFilter<"Notificacion"> | Date | string | null
     fecha_creacion?: DateTimeFilter<"Notificacion"> | Date | string
-    ticket_id?: UuidFilter<"Notificacion"> | string
+    ticket_id?: UuidNullableFilter<"Notificacion"> | string | null
+    mantenimiento_id?: UuidNullableFilter<"Notificacion"> | string | null
     destinatario_id?: UuidFilter<"Notificacion"> | string
   }
 
@@ -23851,8 +24232,25 @@ export namespace Prisma {
     observaciones?: StringNullableFilter<"Mantenimiento"> | string | null
     activo_id?: UuidFilter<"Mantenimiento"> | string
     tecnico_id?: UuidFilter<"Mantenimiento"> | string
+    programado_por_id?: UuidFilter<"Mantenimiento"> | string
     fecha_creacion?: DateTimeFilter<"Mantenimiento"> | Date | string
     fecha_actualizacion?: DateTimeFilter<"Mantenimiento"> | Date | string
+  }
+
+  export type MantenimientoUpsertWithWhereUniqueWithoutProgramado_porInput = {
+    where: MantenimientoWhereUniqueInput
+    update: XOR<MantenimientoUpdateWithoutProgramado_porInput, MantenimientoUncheckedUpdateWithoutProgramado_porInput>
+    create: XOR<MantenimientoCreateWithoutProgramado_porInput, MantenimientoUncheckedCreateWithoutProgramado_porInput>
+  }
+
+  export type MantenimientoUpdateWithWhereUniqueWithoutProgramado_porInput = {
+    where: MantenimientoWhereUniqueInput
+    data: XOR<MantenimientoUpdateWithoutProgramado_porInput, MantenimientoUncheckedUpdateWithoutProgramado_porInput>
+  }
+
+  export type MantenimientoUpdateManyWithWhereWithoutProgramado_porInput = {
+    where: MantenimientoScalarWhereInput
+    data: XOR<MantenimientoUpdateManyMutationInput, MantenimientoUncheckedUpdateManyWithoutProgramado_porInput>
   }
 
   export type TrasladoUpsertWithWhereUniqueWithoutUsuario_autorizaInput = {
@@ -24092,6 +24490,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionCreateNestedManyWithoutSolicitanteInput
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -24112,6 +24511,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUncheckedCreateNestedManyWithoutSolicitanteInput
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -24187,6 +24587,8 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     tecnico: UsuarioCreateNestedOneWithoutMantenimientosInput
+    programado_por: UsuarioCreateNestedOneWithoutMantenimientos_programadosInput
+    notificaciones?: NotificacionCreateNestedManyWithoutMantenimientoInput
   }
 
   export type MantenimientoUncheckedCreateWithoutActivoInput = {
@@ -24198,8 +24600,10 @@ export namespace Prisma {
     estado?: $Enums.EstadoMantenimiento
     observaciones?: string | null
     tecnico_id: string
+    programado_por_id: string
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
+    notificaciones?: NotificacionUncheckedCreateNestedManyWithoutMantenimientoInput
   }
 
   export type MantenimientoCreateOrConnectWithoutActivoInput = {
@@ -24346,6 +24750,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUpdateManyWithoutSolicitanteNestedInput
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -24366,6 +24771,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUncheckedUpdateManyWithoutSolicitanteNestedInput
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -24481,6 +24887,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionCreateNestedManyWithoutSolicitanteInput
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -24501,12 +24908,102 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUncheckedCreateNestedManyWithoutSolicitanteInput
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
   export type UsuarioCreateOrConnectWithoutMantenimientosInput = {
     where: UsuarioWhereUniqueInput
     create: XOR<UsuarioCreateWithoutMantenimientosInput, UsuarioUncheckedCreateWithoutMantenimientosInput>
+  }
+
+  export type UsuarioCreateWithoutMantenimientos_programadosInput = {
+    id?: string
+    nombre: string
+    email: string
+    password: string
+    rol: $Enums.RolUsuario
+    activo?: boolean
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+    area?: AreaCreateNestedOneWithoutUsuariosInput
+    area_dirigida?: AreaCreateNestedOneWithoutResponsableInput
+    tickets_solicitados?: TicketCreateNestedManyWithoutSolicitanteInput
+    tickets_atendidos?: TicketCreateNestedManyWithoutTecnicoInput
+    seguimientos?: SeguimientoTicketCreateNestedManyWithoutUsuarioInput
+    evaluaciones_dadas?: EvaluacionCreateNestedManyWithoutSolicitanteInput
+    notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
+    activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
+    mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
+  }
+
+  export type UsuarioUncheckedCreateWithoutMantenimientos_programadosInput = {
+    id?: string
+    nombre: string
+    email: string
+    password: string
+    rol: $Enums.RolUsuario
+    activo?: boolean
+    area_id?: string | null
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+    area_dirigida?: AreaUncheckedCreateNestedOneWithoutResponsableInput
+    tickets_solicitados?: TicketUncheckedCreateNestedManyWithoutSolicitanteInput
+    tickets_atendidos?: TicketUncheckedCreateNestedManyWithoutTecnicoInput
+    seguimientos?: SeguimientoTicketUncheckedCreateNestedManyWithoutUsuarioInput
+    evaluaciones_dadas?: EvaluacionUncheckedCreateNestedManyWithoutSolicitanteInput
+    notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
+    activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
+    mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
+  }
+
+  export type UsuarioCreateOrConnectWithoutMantenimientos_programadosInput = {
+    where: UsuarioWhereUniqueInput
+    create: XOR<UsuarioCreateWithoutMantenimientos_programadosInput, UsuarioUncheckedCreateWithoutMantenimientos_programadosInput>
+  }
+
+  export type NotificacionCreateWithoutMantenimientoInput = {
+    id?: string
+    tipo: $Enums.TipoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
+    error_mensaje?: string | null
+    fecha_envio?: Date | string | null
+    fecha_creacion?: Date | string
+    ticket?: TicketCreateNestedOneWithoutNotificacionesInput
+    destinatario: UsuarioCreateNestedOneWithoutNotificacionesInput
+  }
+
+  export type NotificacionUncheckedCreateWithoutMantenimientoInput = {
+    id?: string
+    tipo: $Enums.TipoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
+    error_mensaje?: string | null
+    fecha_envio?: Date | string | null
+    fecha_creacion?: Date | string
+    ticket_id?: string | null
+    destinatario_id: string
+  }
+
+  export type NotificacionCreateOrConnectWithoutMantenimientoInput = {
+    where: NotificacionWhereUniqueInput
+    create: XOR<NotificacionCreateWithoutMantenimientoInput, NotificacionUncheckedCreateWithoutMantenimientoInput>
+  }
+
+  export type NotificacionCreateManyMantenimientoInputEnvelope = {
+    data: NotificacionCreateManyMantenimientoInput | NotificacionCreateManyMantenimientoInput[]
+    skipDuplicates?: boolean
   }
 
   export type ActivoUpsertWithoutMantenimientosInput = {
@@ -24590,6 +25087,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUpdateManyWithoutSolicitanteNestedInput
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -24610,7 +25108,77 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUncheckedUpdateManyWithoutSolicitanteNestedInput
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
+  }
+
+  export type UsuarioUpsertWithoutMantenimientos_programadosInput = {
+    update: XOR<UsuarioUpdateWithoutMantenimientos_programadosInput, UsuarioUncheckedUpdateWithoutMantenimientos_programadosInput>
+    create: XOR<UsuarioCreateWithoutMantenimientos_programadosInput, UsuarioUncheckedCreateWithoutMantenimientos_programadosInput>
+    where?: UsuarioWhereInput
+  }
+
+  export type UsuarioUpdateToOneWithWhereWithoutMantenimientos_programadosInput = {
+    where?: UsuarioWhereInput
+    data: XOR<UsuarioUpdateWithoutMantenimientos_programadosInput, UsuarioUncheckedUpdateWithoutMantenimientos_programadosInput>
+  }
+
+  export type UsuarioUpdateWithoutMantenimientos_programadosInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    nombre?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    password?: StringFieldUpdateOperationsInput | string
+    rol?: EnumRolUsuarioFieldUpdateOperationsInput | $Enums.RolUsuario
+    activo?: BoolFieldUpdateOperationsInput | boolean
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    area?: AreaUpdateOneWithoutUsuariosNestedInput
+    area_dirigida?: AreaUpdateOneWithoutResponsableNestedInput
+    tickets_solicitados?: TicketUpdateManyWithoutSolicitanteNestedInput
+    tickets_atendidos?: TicketUpdateManyWithoutTecnicoNestedInput
+    seguimientos?: SeguimientoTicketUpdateManyWithoutUsuarioNestedInput
+    evaluaciones_dadas?: EvaluacionUpdateManyWithoutSolicitanteNestedInput
+    notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
+    activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
+    mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
+  }
+
+  export type UsuarioUncheckedUpdateWithoutMantenimientos_programadosInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    nombre?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    password?: StringFieldUpdateOperationsInput | string
+    rol?: EnumRolUsuarioFieldUpdateOperationsInput | $Enums.RolUsuario
+    activo?: BoolFieldUpdateOperationsInput | boolean
+    area_id?: NullableStringFieldUpdateOperationsInput | string | null
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    area_dirigida?: AreaUncheckedUpdateOneWithoutResponsableNestedInput
+    tickets_solicitados?: TicketUncheckedUpdateManyWithoutSolicitanteNestedInput
+    tickets_atendidos?: TicketUncheckedUpdateManyWithoutTecnicoNestedInput
+    seguimientos?: SeguimientoTicketUncheckedUpdateManyWithoutUsuarioNestedInput
+    evaluaciones_dadas?: EvaluacionUncheckedUpdateManyWithoutSolicitanteNestedInput
+    notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
+    activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
+    mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
+  }
+
+  export type NotificacionUpsertWithWhereUniqueWithoutMantenimientoInput = {
+    where: NotificacionWhereUniqueInput
+    update: XOR<NotificacionUpdateWithoutMantenimientoInput, NotificacionUncheckedUpdateWithoutMantenimientoInput>
+    create: XOR<NotificacionCreateWithoutMantenimientoInput, NotificacionUncheckedCreateWithoutMantenimientoInput>
+  }
+
+  export type NotificacionUpdateWithWhereUniqueWithoutMantenimientoInput = {
+    where: NotificacionWhereUniqueInput
+    data: XOR<NotificacionUpdateWithoutMantenimientoInput, NotificacionUncheckedUpdateWithoutMantenimientoInput>
+  }
+
+  export type NotificacionUpdateManyWithWhereWithoutMantenimientoInput = {
+    where: NotificacionScalarWhereInput
+    data: XOR<NotificacionUpdateManyMutationInput, NotificacionUncheckedUpdateManyWithoutMantenimientoInput>
   }
 
   export type ActivoCreateWithoutTrasladosInput = {
@@ -24760,6 +25328,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
   }
 
   export type UsuarioUncheckedCreateWithoutTraslados_autorizadosInput = {
@@ -24780,6 +25349,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
   }
 
   export type UsuarioCreateOrConnectWithoutTraslados_autorizadosInput = {
@@ -24963,6 +25533,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
   }
 
   export type UsuarioUncheckedUpdateWithoutTraslados_autorizadosInput = {
@@ -24983,6 +25554,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
   }
 
   export type UsuarioCreateWithoutTickets_solicitadosInput = {
@@ -25002,6 +25574,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -25022,6 +25595,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -25047,6 +25621,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -25067,6 +25642,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -25260,6 +25836,7 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
+    mantenimiento?: MantenimientoCreateNestedOneWithoutNotificacionesInput
     destinatario: UsuarioCreateNestedOneWithoutNotificacionesInput
   }
 
@@ -25275,6 +25852,7 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
+    mantenimiento_id?: string | null
     destinatario_id: string
   }
 
@@ -25337,6 +25915,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -25357,6 +25936,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -25388,6 +25968,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -25408,6 +25989,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -25698,6 +26280,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -25718,6 +26301,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -25811,6 +26395,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -25831,6 +26416,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -25993,6 +26579,41 @@ export namespace Prisma {
     create: XOR<TicketCreateWithoutNotificacionesInput, TicketUncheckedCreateWithoutNotificacionesInput>
   }
 
+  export type MantenimientoCreateWithoutNotificacionesInput = {
+    id?: string
+    tipo: $Enums.TipoMantenimiento
+    descripcion: string
+    fecha_programada: Date | string
+    fecha_realizada?: Date | string | null
+    estado?: $Enums.EstadoMantenimiento
+    observaciones?: string | null
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+    activo: ActivoCreateNestedOneWithoutMantenimientosInput
+    tecnico: UsuarioCreateNestedOneWithoutMantenimientosInput
+    programado_por: UsuarioCreateNestedOneWithoutMantenimientos_programadosInput
+  }
+
+  export type MantenimientoUncheckedCreateWithoutNotificacionesInput = {
+    id?: string
+    tipo: $Enums.TipoMantenimiento
+    descripcion: string
+    fecha_programada: Date | string
+    fecha_realizada?: Date | string | null
+    estado?: $Enums.EstadoMantenimiento
+    observaciones?: string | null
+    activo_id: string
+    tecnico_id: string
+    programado_por_id: string
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+  }
+
+  export type MantenimientoCreateOrConnectWithoutNotificacionesInput = {
+    where: MantenimientoWhereUniqueInput
+    create: XOR<MantenimientoCreateWithoutNotificacionesInput, MantenimientoUncheckedCreateWithoutNotificacionesInput>
+  }
+
   export type UsuarioCreateWithoutNotificacionesInput = {
     id?: string
     nombre: string
@@ -26010,6 +26631,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionCreateNestedManyWithoutSolicitanteInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -26030,6 +26652,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUncheckedCreateNestedManyWithoutSolicitanteInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -26095,6 +26718,47 @@ export namespace Prisma {
     evaluacion?: EvaluacionUncheckedUpdateOneWithoutTicketNestedInput
   }
 
+  export type MantenimientoUpsertWithoutNotificacionesInput = {
+    update: XOR<MantenimientoUpdateWithoutNotificacionesInput, MantenimientoUncheckedUpdateWithoutNotificacionesInput>
+    create: XOR<MantenimientoCreateWithoutNotificacionesInput, MantenimientoUncheckedCreateWithoutNotificacionesInput>
+    where?: MantenimientoWhereInput
+  }
+
+  export type MantenimientoUpdateToOneWithWhereWithoutNotificacionesInput = {
+    where?: MantenimientoWhereInput
+    data: XOR<MantenimientoUpdateWithoutNotificacionesInput, MantenimientoUncheckedUpdateWithoutNotificacionesInput>
+  }
+
+  export type MantenimientoUpdateWithoutNotificacionesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoMantenimientoFieldUpdateOperationsInput | $Enums.TipoMantenimiento
+    descripcion?: StringFieldUpdateOperationsInput | string
+    fecha_programada?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_realizada?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
+    observaciones?: NullableStringFieldUpdateOperationsInput | string | null
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    activo?: ActivoUpdateOneRequiredWithoutMantenimientosNestedInput
+    tecnico?: UsuarioUpdateOneRequiredWithoutMantenimientosNestedInput
+    programado_por?: UsuarioUpdateOneRequiredWithoutMantenimientos_programadosNestedInput
+  }
+
+  export type MantenimientoUncheckedUpdateWithoutNotificacionesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoMantenimientoFieldUpdateOperationsInput | $Enums.TipoMantenimiento
+    descripcion?: StringFieldUpdateOperationsInput | string
+    fecha_programada?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_realizada?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
+    observaciones?: NullableStringFieldUpdateOperationsInput | string | null
+    activo_id?: StringFieldUpdateOperationsInput | string
+    tecnico_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type UsuarioUpsertWithoutNotificacionesInput = {
     update: XOR<UsuarioUpdateWithoutNotificacionesInput, UsuarioUncheckedUpdateWithoutNotificacionesInput>
     create: XOR<UsuarioCreateWithoutNotificacionesInput, UsuarioUncheckedCreateWithoutNotificacionesInput>
@@ -26123,6 +26787,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUpdateManyWithoutSolicitanteNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -26143,6 +26808,7 @@ export namespace Prisma {
     evaluaciones_dadas?: EvaluacionUncheckedUpdateManyWithoutSolicitanteNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -26214,6 +26880,7 @@ export namespace Prisma {
     notificaciones?: NotificacionCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -26234,6 +26901,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedCreateNestedManyWithoutDestinatarioInput
     activos_asignados?: ActivoUncheckedCreateNestedManyWithoutUsuario_asignadoInput
     mantenimientos?: MantenimientoUncheckedCreateNestedManyWithoutTecnicoInput
+    mantenimientos_programados?: MantenimientoUncheckedCreateNestedManyWithoutProgramado_porInput
     traslados_autorizados?: TrasladoUncheckedCreateNestedManyWithoutUsuario_autorizaInput
   }
 
@@ -26327,6 +26995,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -26347,6 +27016,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -26495,6 +27165,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -26515,6 +27186,7 @@ export namespace Prisma {
     notificaciones?: NotificacionUncheckedUpdateManyWithoutDestinatarioNestedInput
     activos_asignados?: ActivoUncheckedUpdateManyWithoutUsuario_asignadoNestedInput
     mantenimientos?: MantenimientoUncheckedUpdateManyWithoutTecnicoNestedInput
+    mantenimientos_programados?: MantenimientoUncheckedUpdateManyWithoutProgramado_porNestedInput
     traslados_autorizados?: TrasladoUncheckedUpdateManyWithoutUsuario_autorizaNestedInput
   }
 
@@ -26783,7 +27455,8 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
-    ticket_id: string
+    ticket_id?: string | null
+    mantenimiento_id?: string | null
   }
 
   export type ActivoCreateManyUsuario_asignadoInput = {
@@ -26813,6 +27486,21 @@ export namespace Prisma {
     estado?: $Enums.EstadoMantenimiento
     observaciones?: string | null
     activo_id: string
+    programado_por_id: string
+    fecha_creacion?: Date | string
+    fecha_actualizacion?: Date | string
+  }
+
+  export type MantenimientoCreateManyProgramado_porInput = {
+    id?: string
+    tipo: $Enums.TipoMantenimiento
+    descripcion: string
+    fecha_programada: Date | string
+    fecha_realizada?: Date | string | null
+    estado?: $Enums.EstadoMantenimiento
+    observaciones?: string | null
+    activo_id: string
+    tecnico_id: string
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
   }
@@ -27026,7 +27714,8 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
-    ticket?: TicketUpdateOneRequiredWithoutNotificacionesNestedInput
+    ticket?: TicketUpdateOneWithoutNotificacionesNestedInput
+    mantenimiento?: MantenimientoUpdateOneWithoutNotificacionesNestedInput
   }
 
   export type NotificacionUncheckedUpdateWithoutDestinatarioInput = {
@@ -27041,7 +27730,8 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
-    ticket_id?: StringFieldUpdateOperationsInput | string
+    ticket_id?: NullableStringFieldUpdateOperationsInput | string | null
+    mantenimiento_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type NotificacionUncheckedUpdateManyWithoutDestinatarioInput = {
@@ -27056,7 +27746,8 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
-    ticket_id?: StringFieldUpdateOperationsInput | string
+    ticket_id?: NullableStringFieldUpdateOperationsInput | string | null
+    mantenimiento_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ActivoUpdateWithoutUsuario_asignadoInput = {
@@ -27130,6 +27821,8 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     activo?: ActivoUpdateOneRequiredWithoutMantenimientosNestedInput
+    programado_por?: UsuarioUpdateOneRequiredWithoutMantenimientos_programadosNestedInput
+    notificaciones?: NotificacionUpdateManyWithoutMantenimientoNestedInput
   }
 
   export type MantenimientoUncheckedUpdateWithoutTecnicoInput = {
@@ -27141,8 +27834,10 @@ export namespace Prisma {
     estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
     observaciones?: NullableStringFieldUpdateOperationsInput | string | null
     activo_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    notificaciones?: NotificacionUncheckedUpdateManyWithoutMantenimientoNestedInput
   }
 
   export type MantenimientoUncheckedUpdateManyWithoutTecnicoInput = {
@@ -27154,6 +27849,51 @@ export namespace Prisma {
     estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
     observaciones?: NullableStringFieldUpdateOperationsInput | string | null
     activo_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MantenimientoUpdateWithoutProgramado_porInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoMantenimientoFieldUpdateOperationsInput | $Enums.TipoMantenimiento
+    descripcion?: StringFieldUpdateOperationsInput | string
+    fecha_programada?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_realizada?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
+    observaciones?: NullableStringFieldUpdateOperationsInput | string | null
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    activo?: ActivoUpdateOneRequiredWithoutMantenimientosNestedInput
+    tecnico?: UsuarioUpdateOneRequiredWithoutMantenimientosNestedInput
+    notificaciones?: NotificacionUpdateManyWithoutMantenimientoNestedInput
+  }
+
+  export type MantenimientoUncheckedUpdateWithoutProgramado_porInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoMantenimientoFieldUpdateOperationsInput | $Enums.TipoMantenimiento
+    descripcion?: StringFieldUpdateOperationsInput | string
+    fecha_programada?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_realizada?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
+    observaciones?: NullableStringFieldUpdateOperationsInput | string | null
+    activo_id?: StringFieldUpdateOperationsInput | string
+    tecnico_id?: StringFieldUpdateOperationsInput | string
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    notificaciones?: NotificacionUncheckedUpdateManyWithoutMantenimientoNestedInput
+  }
+
+  export type MantenimientoUncheckedUpdateManyWithoutProgramado_porInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoMantenimientoFieldUpdateOperationsInput | $Enums.TipoMantenimiento
+    descripcion?: StringFieldUpdateOperationsInput | string
+    fecha_programada?: DateTimeFieldUpdateOperationsInput | Date | string
+    fecha_realizada?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
+    observaciones?: NullableStringFieldUpdateOperationsInput | string | null
+    activo_id?: StringFieldUpdateOperationsInput | string
+    tecnico_id?: StringFieldUpdateOperationsInput | string
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -27378,6 +28118,7 @@ export namespace Prisma {
     estado?: $Enums.EstadoMantenimiento
     observaciones?: string | null
     tecnico_id: string
+    programado_por_id: string
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
   }
@@ -27468,6 +28209,8 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     tecnico?: UsuarioUpdateOneRequiredWithoutMantenimientosNestedInput
+    programado_por?: UsuarioUpdateOneRequiredWithoutMantenimientos_programadosNestedInput
+    notificaciones?: NotificacionUpdateManyWithoutMantenimientoNestedInput
   }
 
   export type MantenimientoUncheckedUpdateWithoutActivoInput = {
@@ -27479,8 +28222,10 @@ export namespace Prisma {
     estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
     observaciones?: NullableStringFieldUpdateOperationsInput | string | null
     tecnico_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    notificaciones?: NotificacionUncheckedUpdateManyWithoutMantenimientoNestedInput
   }
 
   export type MantenimientoUncheckedUpdateManyWithoutActivoInput = {
@@ -27492,6 +28237,7 @@ export namespace Prisma {
     estado?: EnumEstadoMantenimientoFieldUpdateOperationsInput | $Enums.EstadoMantenimiento
     observaciones?: NullableStringFieldUpdateOperationsInput | string | null
     tecnico_id?: StringFieldUpdateOperationsInput | string
+    programado_por_id?: StringFieldUpdateOperationsInput | string
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -27526,6 +28272,70 @@ export namespace Prisma {
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type NotificacionCreateManyMantenimientoInput = {
+    id?: string
+    tipo: $Enums.TipoNotificacion
+    titulo: string
+    mensaje: string
+    leida?: boolean
+    fecha_lectura?: Date | string | null
+    enviar_email?: boolean
+    estado_email?: $Enums.EstadoNotificacion
+    error_mensaje?: string | null
+    fecha_envio?: Date | string | null
+    fecha_creacion?: Date | string
+    ticket_id?: string | null
+    destinatario_id: string
+  }
+
+  export type NotificacionUpdateWithoutMantenimientoInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
+    fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    ticket?: TicketUpdateOneWithoutNotificacionesNestedInput
+    destinatario?: UsuarioUpdateOneRequiredWithoutNotificacionesNestedInput
+  }
+
+  export type NotificacionUncheckedUpdateWithoutMantenimientoInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
+    fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    ticket_id?: NullableStringFieldUpdateOperationsInput | string | null
+    destinatario_id?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type NotificacionUncheckedUpdateManyWithoutMantenimientoInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tipo?: EnumTipoNotificacionFieldUpdateOperationsInput | $Enums.TipoNotificacion
+    titulo?: StringFieldUpdateOperationsInput | string
+    mensaje?: StringFieldUpdateOperationsInput | string
+    leida?: BoolFieldUpdateOperationsInput | boolean
+    fecha_lectura?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    enviar_email?: BoolFieldUpdateOperationsInput | boolean
+    estado_email?: EnumEstadoNotificacionFieldUpdateOperationsInput | $Enums.EstadoNotificacion
+    error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
+    fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    ticket_id?: NullableStringFieldUpdateOperationsInput | string | null
+    destinatario_id?: StringFieldUpdateOperationsInput | string
+  }
+
   export type SeguimientoTicketCreateManyTicketInput = {
     id?: string
     tipo_accion: $Enums.TipoAccion
@@ -27558,6 +28368,7 @@ export namespace Prisma {
     error_mensaje?: string | null
     fecha_envio?: Date | string | null
     fecha_creacion?: Date | string
+    mantenimiento_id?: string | null
     destinatario_id: string
   }
 
@@ -27633,6 +28444,7 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    mantenimiento?: MantenimientoUpdateOneWithoutNotificacionesNestedInput
     destinatario?: UsuarioUpdateOneRequiredWithoutNotificacionesNestedInput
   }
 
@@ -27648,6 +28460,7 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    mantenimiento_id?: NullableStringFieldUpdateOperationsInput | string | null
     destinatario_id?: StringFieldUpdateOperationsInput | string
   }
 
@@ -27663,6 +28476,7 @@ export namespace Prisma {
     error_mensaje?: NullableStringFieldUpdateOperationsInput | string | null
     fecha_envio?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
+    mantenimiento_id?: NullableStringFieldUpdateOperationsInput | string | null
     destinatario_id?: StringFieldUpdateOperationsInput | string
   }
 

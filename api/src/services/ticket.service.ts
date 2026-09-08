@@ -36,7 +36,7 @@ const INCLUDE_TICKET_LISTA = {
             codigo_patrimonial: true,
             marca: true,
             modelo: true,
-
+            imagen_url: true,   // ← NUEVO
             // ← falta 'estado' y 'area', que el frontend ya espera
             estado: true,
             area: { select: { nombre: true } },

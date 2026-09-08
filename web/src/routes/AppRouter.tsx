@@ -11,6 +11,7 @@ import { InventarioPage } from '../features/inventario/InventarioPage';
 import { ActivoDetallePage } from '../features/inventario/ActivoDetallePage';
 import { RoleGuard } from './RoleGuard';
 import { MantenimientosPage } from '../features/mantenimientos/MantenimientosPage';
+import { MantenimientoDetallePage } from '../features/mantenimientos/MantenimientoDetallePage';
 import { UsuariosPage } from '../features/usuarios/UsuariosPage';
 import { ConfiguracionPage } from '../features/configuracion/ConfiguracionPage';
 import { ReportesPage } from '../features/reportes/ReportesPage';
@@ -58,6 +59,14 @@ export const AppRouter = () => {
                         element={
                             <RoleGuard allowedRoles={['TECNICO', 'ADMINISTRADOR']}>
                                 <MantenimientosPage />
+                            </RoleGuard>
+                        }
+                    />
+                    <Route
+                        path="/mantenimientos/:id"
+                        element={
+                            <RoleGuard allowedRoles={['TECNICO', 'ADMINISTRADOR']}>
+                                <MantenimientoDetallePage />
                             </RoleGuard>
                         }
                     />

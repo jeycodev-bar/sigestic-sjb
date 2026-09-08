@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Monitor, Plus, SlidersHorizontal, Loader2, AlertCircle,
-    ArrowRightLeft, Eye, Package, CheckCircle2,
-    Wrench, Warehouse, XCircle,
+    ArrowRightLeft, Eye, Package, FileBadge,
+    Warehouse, BanknoteX, FolderCog
 } from 'lucide-react';
 
 import { Paginador } from '../../components/ui/Paginador';
@@ -37,13 +37,13 @@ const ESTADO_CONFIG: Record<EstadoActivo, EstadoConf> = {
         label: 'Operativo',
         badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-1 ring-inset ring-emerald-500/20',
         cardClass: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-800 dark:text-emerald-400 hover:bg-emerald-500/10',
-        Icon: CheckCircle2,
+        Icon: FileBadge,
     },
     EN_MANTENIMIENTO: {
         label: 'En mantenimiento',
         badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-1 ring-inset ring-amber-500/20',
         cardClass: 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-400 hover:bg-amber-500/10',
-        Icon: Wrench,
+        Icon: FolderCog,
     },
     EN_ALMACEN: {
         label: 'En almacén',
@@ -55,7 +55,7 @@ const ESTADO_CONFIG: Record<EstadoActivo, EstadoConf> = {
         label: 'De baja',
         badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-1 ring-inset ring-rose-500/20',
         cardClass: 'border-rose-500/30 bg-rose-500/5 text-rose-800 dark:text-rose-400 hover:bg-rose-500/10',
-        Icon: XCircle,
+        Icon: BanknoteX,
     },
 };
 
@@ -120,14 +120,15 @@ export const InventarioPage = () => {
                 {user?.rol === 'ADMINISTRADOR' && (
                     <button
                         onClick={() => setIsFormOpen(true)}
-                        className="
-                            inline-flex shrink-0 items-center gap-2
-                            rounded-xl bg-brand-primary px-4 py-2.5
-                            text-sm font-semibold text-white shadow-sm
-                            transition-all duration-300 hover:shadow-glow hover:brightness-105
-                            focus-visible:outline focus-visible:outline-2
-                            focus-visible:outline-offset-2 focus-visible:outline-brand-primary
-                        "
+                        // className="
+                        //     inline-flex shrink-0 items-center gap-2
+                        //     rounded-xl bg-brand-primary px-5 py-2.5
+                        //     text-sm font-semibold text-white shadow-sm
+                        //     transition-all duration-300 hover:shadow-glow hover:brightness-105
+                        //     focus-visible:outline focus-visible:outline-2
+                        //     focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                        className="btn flex items-center justify-center gap-2 px-5 py-2.5 font-medium 
+                        hover:scale-105 text-sm w-full sm:w-auto"
                     >
                         <Plus className="h-4 w-4" aria-hidden />
                         Registrar activo
@@ -136,10 +137,10 @@ export const InventarioPage = () => {
             </header>
 
             {stats && (
-                <section aria-label="Estadísticas de inventario" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="col-span-2 flex items-center gap-4 rounded-2xl border border-ui-border bg-surface-main p-5 shadow-sm sm:col-span-1 xl:col-span-1">
+                <section aria-label="Estadísticas de inventario" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                    <div className="col-span-2 flex items-center gap-4 rounded-2xl border border-ui-border bg-surface-main p-3 shadow-sm sm:col-span-1 xl:col-span-1">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-text-muted">
-                            <Package className="h-6 w-6" />
+                            <Package className="h-8 w-8" />
                         </div>
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">Total activos</p>
@@ -159,7 +160,7 @@ export const InventarioPage = () => {
                                 aria-pressed={seleccionado}
                                 className={`
                                     flex items-center gap-3
-                                    rounded-2xl border p-5 text-left
+                                    rounded-2xl border p-3 text-left
                                     shadow-sm transition-all ${conf.cardClass}
                                     ${seleccionado
                                         ? 'ring-2 ring-current ring-offset-2 ring-offset-surface-main'
@@ -169,7 +170,7 @@ export const InventarioPage = () => {
                                     focus-visible:outline-offset-2 focus-visible:outline-current
                                 `}
                             >
-                                <conf.Icon className="h-6 w-6 shrink-0 opacity-70" aria-hidden />
+                                <conf.Icon className="h-8 w-8 shrink-0 opacity-70" aria-hidden />
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wider opacity-75">{conf.label}</p>
                                     <p className="text-3xl font-bold tabular-nums">{item.cantidad}</p>
@@ -331,7 +332,10 @@ const FilaActivo = ({ activo, onVerDetalle, onTrasladar }: FilaActivoProps) => {
     return (
         <tr className="group transition-colors hover:bg-surface-rowHover">
             <td className="px-5 py-4 align-middle">
-                <span className="font-mono text-sm font-semibold text-brand-primary">{activo.codigo_patrimonial}</span>
+                <div className='bg-brand-primary/10 rounded-xl p-1.5'>
+                    <span className="font-mono text-sm font-semibold text-brand-primary">{activo.codigo_patrimonial}</span>
+                </div>
+                {/* <span className="font-mono text-sm font-semibold text-brand-primary">{activo.codigo_patrimonial}</span> */}
             </td>
             <td className="px-5 py-4 align-middle">
                 <p className="text-sm font-semibold leading-snug text-text-main">{activo.marca} {activo.modelo}</p>

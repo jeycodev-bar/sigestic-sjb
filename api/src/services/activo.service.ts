@@ -19,53 +19,6 @@ import type { CambiarEstadoActivoDTO } from '../schemas/activo.schema.js';
 
 export class ActivoService {
 
-    // ── LISTADO CON FILTROS Y PAGINACIÓN ─────────────────────────────────────
-    // static async obtenerTodos(filtros: FiltrosActivoDTO) {
-    //     const { categoria_id, area_id, estado, busqueda, page, limit } = filtros;
-
-    //     const where: Record<string, unknown> = {};
-
-    //     if (categoria_id) where.categoria_id = categoria_id;
-    //     if (area_id) where.area_id = area_id;
-    //     if (estado) where.estado = estado;
-    //     if (busqueda) {
-    //         where.OR = [
-    //             { codigo_patrimonial: { contains: busqueda, mode: 'insensitive' } },
-    //             { marca: { contains: busqueda, mode: 'insensitive' } },
-    //             { modelo: { contains: busqueda, mode: 'insensitive' } },
-    //             { numero_serie: { contains: busqueda, mode: 'insensitive' } },
-    //             { nombre: { contains: busqueda, mode: 'insensitive' } },
-    //         ];
-    //     }
-
-    //     const skip = (page - 1) * limit;
-
-    //     const [activos, total] = await prisma.$transaction([
-    //         prisma.activo.findMany({
-    //             where,
-    //             skip,
-    //             take: limit,
-    //             include: {
-    //                 categoria: { select: { id: true, nombre: true } },
-    //                 area: { select: { id: true, nombre: true } },
-    //                 usuario_asignado: { select: { id: true, nombre: true, email: true } },
-    //                 _count: { select: { tickets: true, mantenimientos: true } },
-    //             },
-    //             orderBy: { codigo_patrimonial: 'asc' },
-    //         }),
-    //         prisma.activo.count({ where }),
-    //     ]);
-
-    //     return {
-    //         data: activos,
-    //         pagination: {
-    //             total,
-    //             page,
-    //             limit,
-    //             totalPages: Math.ceil(total / limit),
-    //         },
-    //     };
-    // }
     static async obtenerTodos(filtros: FiltrosActivoDTO) {
         // 1. Uso de la utilidad universal para sanitizar inputs
         const { skip, take, page, limit } = getPaginationParams(filtros.page, filtros.limit);

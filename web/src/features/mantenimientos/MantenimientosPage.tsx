@@ -1,5 +1,6 @@
 // web/src/features/mantenimientos/MantenimientosPage.tsx
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Wrench, Plus, Filter, Loader2,
     AlertCircle, Inbox, PlayCircle, CheckCircle2,
@@ -43,6 +44,7 @@ type FiltrosPropiosMantenimiento = Omit<FiltrosMantenimiento, 'page' | 'limit'>;
 
 export const MantenimientosPage = () => {
     const { user } = useAuth();
+    const navigate = useNavigate();
     const { filtros, actualizarFiltros, limpiarFiltros, pagination } =
         useFiltrosPaginados<FiltrosPropiosMantenimiento>({}, { initialLimit: 20 });
 
@@ -95,7 +97,9 @@ export const MantenimientosPage = () => {
                 {puedeCrear && (
                     <button
                         onClick={() => setIsFormOpen(true)}
-                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                        // className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                        className="btn flex items-center justify-center gap-2 px-5 py-2.5 font-medium 
+                        hover:scale-105 text-sm w-full sm:w-auto"
                     >
                         <Plus className="h-4 w-4" aria-hidden />
                         Programar mantenimiento
@@ -215,6 +219,7 @@ export const MantenimientosPage = () => {
                                             mantenimiento={m}
                                             usuarioId={user?.id ?? ''}
                                             usuarioRol={user?.rol ?? 'SOLICITANTE'}
+                                            onVerDetalle={() => navigate(`/mantenimientos/${m.id}`)}
                                             onIniciar={() => handleIniciar(m.id)}
                                             onFinalizar={() => setMantenimientoAFinalizar(m)}
                                             onCancelar={() => handleCancelar(m.id)}
@@ -252,20 +257,33 @@ interface FilaMantenimientoProps {
     mantenimiento: Mantenimiento;
     usuarioId: string;
     usuarioRol: string;
+    onVerDetalle: () => void;
     onIniciar: () => void;
     onFinalizar: () => void;
     onCancelar: () => void;
     isMutating: boolean;
 }
 
-const FilaMantenimiento = ({ mantenimiento: m, usuarioId, usuarioRol, onIniciar, onFinalizar, onCancelar, isMutating }: FilaMantenimientoProps) => {
+const FilaMantenimiento = ({
+    mantenimiento: m,
+    usuarioId,
+    usuarioRol,
+    onVerDetalle,
+    onIniciar,
+    onFinalizar,
+    onCancelar,
+    isMutating,
+}: FilaMantenimientoProps) => {
     const estadoConf = ESTADO_CONFIG[m.estado];
     const tipoConf = TIPO_CONFIG[m.tipo];
     const esTecnicoAsignado = m.tecnico.id === usuarioId;
     const esAdmin = usuarioRol === 'ADMINISTRADOR';
 
     return (
-        <tr className="group transition-colors hover:bg-surface-rowHover">
+        <tr
+            onClick={onVerDetalle}
+            className="group cursor-pointer transition-colors hover:bg-surface-rowHover"
+        >
             <td className="px-5 py-4 align-middle">
                 <p className="text-sm font-semibold text-text-main leading-snug">{m.activo.marca} {m.activo.modelo}</p>
                 <p className="mt-0.5 text-xs font-mono text-text-muted">{m.activo.codigo_patrimonial}</p>
@@ -305,7 +323,7 @@ const FilaMantenimiento = ({ mantenimiento: m, usuarioId, usuarioRol, onIniciar,
                 <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
                     {m.estado === 'PROGRAMADO' && esTecnicoAsignado && (
                         <button
-                            onClick={onIniciar}
+                            onClick={(e) => { e.stopPropagation(); onIniciar(); }}
                             disabled={isMutating}
                             className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-lg hover:bg-blue-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
@@ -316,7 +334,7 @@ const FilaMantenimiento = ({ mantenimiento: m, usuarioId, usuarioRol, onIniciar,
 
                     {m.estado === 'EN_EJECUCION' && (esTecnicoAsignado || esAdmin) && (
                         <button
-                            onClick={onFinalizar}
+                            onClick={(e) => { e.stopPropagation(); onFinalizar(); }}
                             disabled={isMutating}
                             className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 rounded-lg hover:bg-emerald-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
@@ -327,7 +345,7 @@ const FilaMantenimiento = ({ mantenimiento: m, usuarioId, usuarioRol, onIniciar,
 
                     {(m.estado === 'PROGRAMADO' || m.estado === 'EN_EJECUCION') && esAdmin && (
                         <button
-                            onClick={onCancelar}
+                            onClick={(e) => { e.stopPropagation(); onCancelar(); }}
                             disabled={isMutating}
                             className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 border border-rose-500/30 rounded-lg hover:bg-rose-500/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >

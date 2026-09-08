@@ -40,11 +40,19 @@ export type PaginatedApiResponse<T> = {
  * - Error: success es false, error es un string obligatorio.
  * - Mensaje: opcional en ambos casos.
  */
-export type ApiResponse<T = unknown> = 
-    | { success: true; data?: T; error?: never; mensaje?: string }
-    | { success: false; data?: never; error: string; mensaje?: string };
-
-
+export type ApiResponse<T = unknown> =
+    | {
+        success: true;
+        data?: T;
+        error?: never;
+        mensaje?: string
+    }
+    | {
+        success: false;
+        data?: never;
+        error: string;
+        mensaje?: string
+    };
 
 //|---------------------------------------------------------------------|
 
@@ -54,15 +62,6 @@ export type EstadoActivo = 'OPERATIVO' | 'EN_MANTENIMIENTO' | 'DE_BAJA' | 'EN_AL
 export type EstadoTicket = 'PENDIENTE' | 'ASIGNADO' | 'EN_PROGRESO' | 'EN_ESPERA' | 'RESUELTO' | 'CERRADO' | 'CANCELADO';
 export type Prioridad = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 export type TipoAccion = 'CREACION' | 'ASIGNACION' | 'CAMBIO_ESTADO' | 'COMENTARIO' | 'RESOLUCION' | 'EVALUACION';
-
-// 2. CONTRATO DE RESPUESTA GLOBAL
-// Nuestro backend siempre responde con este formato: { success, data?, error?, mensaje? }
-// export interface ApiResponse<T = unknown> {
-//     success: boolean;
-//     data?: T;
-//     error?: string;
-//     mensaje?: string;
-// }
 
 // 3. CATÁLOGOS (Tablas maestras)
 export interface Area {
@@ -327,8 +326,14 @@ export interface Mantenimiento {
         marca: string;
         modelo: string;
         estado: EstadoActivo;
+        imagen_url: string | null;   // ← NUEVO
     };
     tecnico: {
+        id: string;
+        nombre: string;
+        email: string;
+    };
+    programado_por: {   // ← NUEVO
         id: string;
         nombre: string;
         email: string;

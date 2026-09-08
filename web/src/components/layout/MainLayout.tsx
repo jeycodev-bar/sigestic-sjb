@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useTicketSocket } from '../../hooks/useTicketSocket'; //Para escuchar todos los cambios en tiempo real
+import { useMantenimientoSocket } from '../../hooks/useMantenimientoSocket';
 
 export const MainLayout = () => {
 
@@ -10,6 +11,7 @@ export const MainLayout = () => {
     // cambiar estado) para toda la sesión autenticada, sin importar en qué
     // pantalla esté el usuario — mismo patrón que la campana de notificaciones.
     useTicketSocket();
+    useMantenimientoSocket();
 
     return (
         <div className="flex h-dvh w-full overflow-hidden bg-app font-sans text-text-main">

@@ -1,6 +1,6 @@
 // web/src/utils/notificacionVisual.ts
 import type { ReactNode } from 'react';
-import { Mails, CheckCircle2, AlertTriangle, XCircle, UserCheck, Clock } from 'lucide-react';
+import { Mails, CheckCircle2, AlertTriangle, XCircle, UserCheck, Clock, Wrench } from 'lucide-react';
 import type { TipoNotificacion } from '../config/socketEvents';
 
 export type CategoriaVisual = 'info' | 'success' | 'warning' | 'error';
@@ -43,6 +43,14 @@ const CONFIG_POR_TIPO: Record<TipoNotificacion, ConfigVisual> = {
     MANTENIMIENTO_PROXIMO: {
         categoria: 'warning',
         icono: <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />,
+    },
+    MANTENIMIENTO_ASIGNADO: {
+        categoria: 'info',
+        icono: <Wrench className="h-4 w-4 text-blue-500 shrink-0" />,
+    },
+    MANTENIMIENTO_COMPLETADO: {
+        categoria: 'success',
+        icono: <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />,
     },
 };
 

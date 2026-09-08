@@ -24,12 +24,12 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 7.9.1
- * Query Engine version: e922089b7d7502aff4249d5da3420f6fa55fc6ad
+ * Prisma Client JS version: 7.8.0
+ * Query Engine version: 3c6e192761c0362d496ed980de936e2f3cebcd3a
  */
 Prisma.prismaVersion = {
-  client: "7.9.1",
-  engine: "e922089b7d7502aff4249d5da3420f6fa55fc6ad"
+  client: "7.8.0",
+  engine: "3c6e192761c0362d496ed980de936e2f3cebcd3a"
 }
 
 Prisma.PrismaClientKnownRequestError = () => {
@@ -193,6 +193,7 @@ exports.Prisma.MantenimientoScalarFieldEnum = {
   observaciones: 'observaciones',
   activo_id: 'activo_id',
   tecnico_id: 'tecnico_id',
+  programado_por_id: 'programado_por_id',
   fecha_creacion: 'fecha_creacion',
   fecha_actualizacion: 'fecha_actualizacion'
 };
@@ -263,6 +264,7 @@ exports.Prisma.NotificacionScalarFieldEnum = {
   fecha_envio: 'fecha_envio',
   fecha_creacion: 'fecha_creacion',
   ticket_id: 'ticket_id',
+  mantenimiento_id: 'mantenimiento_id',
   destinatario_id: 'destinatario_id'
 };
 
@@ -347,7 +349,9 @@ exports.TipoNotificacion = exports.$Enums.TipoNotificacion = {
   COMENTARIO_PUBLICO: 'COMENTARIO_PUBLICO',
   RESOLUCION_TICKET: 'RESOLUCION_TICKET',
   CIERRE_TICKET: 'CIERRE_TICKET',
-  MANTENIMIENTO_PROXIMO: 'MANTENIMIENTO_PROXIMO'
+  MANTENIMIENTO_PROXIMO: 'MANTENIMIENTO_PROXIMO',
+  MANTENIMIENTO_ASIGNADO: 'MANTENIMIENTO_ASIGNADO',
+  MANTENIMIENTO_COMPLETADO: 'MANTENIMIENTO_COMPLETADO'
 };
 
 exports.EstadoNotificacion = exports.$Enums.EstadoNotificacion = {

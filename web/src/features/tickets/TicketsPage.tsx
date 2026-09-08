@@ -204,7 +204,8 @@ export const TicketsPage = () => {
                         </button> */}
                         <button
                             onClick={() => setModal({ tipo: 'crear' })}
-                            className="btn flex items-center justify-center gap-2 px-5 py-2 font-medium text-sm w-full sm:w-auto"
+                            className="btn flex items-center justify-center gap-2 px-5 py-2.5 font-medium 
+                            hover:scale-105 text-sm w-full sm:w-auto"
                         >
                             <Plus className="h-4 w-4" />
                             Nuevo Ticket

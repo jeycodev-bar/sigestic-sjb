@@ -28,7 +28,7 @@ export function registrarHandlers(io: Server, socket: Socket): void {
     //     void socket.join(sala.tecnicos());
     // }
     if (rol === 'TECNICO' || rol === 'ADMINISTRADOR') {
-        void socket.join(sala.poolAtencionTickets());
+        void socket.join(sala.poolStaff());
     }
     if (rol === 'ADMINISTRADOR') {
         void socket.join(sala.administradores());

@@ -9,8 +9,17 @@ export const useMantenimientos = (filtros: FiltrosMantenimiento = {}) => {
     return useQuery({
         // 'lista' separa el caché de listado del caché de detalle y de próximos
         queryKey: [MANTENIMIENTO_KEY, 'lista', filtros],
-        queryFn:  () => MantenimientoAPI.getAll(filtros),
+        queryFn: () => MantenimientoAPI.getAll(filtros),
         placeholderData: (prev) => prev,
+        staleTime: 1000 * 30,
+    });
+};
+
+export const useMantenimientoDetalle = (id: string) => {
+    return useQuery({
+        queryKey: [MANTENIMIENTO_KEY, 'detalle', id],
+        queryFn: () => MantenimientoAPI.getById(id),
+        enabled: !!id,
         staleTime: 1000 * 30,
     });
 };

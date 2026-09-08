@@ -40,6 +40,7 @@ export const obtenerMisNotificaciones = async (
             titulo: n.titulo,
             mensaje: n.mensaje,
             ticketId: n.ticket_id, // Unificamos el caso conflictivo
+            mantenimientoId: n.mantenimiento_id,   // ← NUEVO
             timestamp: n.fecha_creacion.toISOString(), // Serializamos la fecha como string ISO
             leida: n.leida,
         }));

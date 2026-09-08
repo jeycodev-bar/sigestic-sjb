@@ -12,19 +12,6 @@ import { extraerParamId } from '../utils/request.utils.js';
 
 export class MantenimientoController {
 
-    // static async obtenerMantenimientos(
-    //     req: Request,
-    //     res: Response,
-    //     next: NextFunction
-    // ): Promise<void> {
-    //     try {
-    //         const filtros = (req.validated?.['query'] ?? {}) as FiltrosMantenimientoDTO;
-    //         const resultado = await MantenimientoService.obtenerTodos(filtros);
-    //         res.json({ success: true, ...resultado });
-    //     } catch (error) {
-    //         next(error);
-    //     }
-    // }
     /**
      * Maneja la petición HTTP para listar mantenimientos.
      */
@@ -99,7 +86,8 @@ export class MantenimientoController {
     ): Promise<void> {
         try {
             const nuevoMantenimiento = await MantenimientoService.crear(
-                req.body as CrearMantenimientoDTO
+                req.body as CrearMantenimientoDTO,
+                req.usuario!.id   // ← el admin autenticado que está programando
             );
             res.status(201).json({
                 success: true,
@@ -130,18 +118,16 @@ export class MantenimientoController {
         }
     }
 
-    static async cambiarEstado(
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ): Promise<void> {
+    static async cambiarEstado(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const id = extraerParamId(req.params, 'id', next);
             if (id === null) return;
 
             const actualizado = await MantenimientoService.cambiarEstado(
                 id,
-                req.body as CambiarEstadoDTO
+                req.body as CambiarEstadoDTO,
+                req.usuario!.id,
+                req.usuario!.rol
             );
             res.json({
                 success: true,

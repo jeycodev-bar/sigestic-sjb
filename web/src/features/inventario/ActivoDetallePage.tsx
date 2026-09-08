@@ -7,6 +7,7 @@ import {
     ArrowRightLeft, Loader2, AlertCircle, CheckCircle2,
     FileEdit, UserPlus, Pencil,
 } from 'lucide-react';
+import type { OrigenNavegacion } from '../../types/navegacion';
 import { useActivoDetalle } from './hooks/useInventario';
 import { useAuth } from '../../hooks/useAuth';
 import { AsignarUsuarioModal } from './components/AsignarUsuarioModal';
@@ -136,6 +137,16 @@ export const ActivoDetallePage = () => {
                 from: `/inventario/${activo.id}`,
                 fromLabel: 'Volver al equipo',
             } satisfies TicketOrigenNavegacion,
+        });
+    };
+
+    // ← NUEVO, mismo patrón exacto
+    const irAlMantenimiento = (mantenimientoId: string) => {
+        navigate(`/mantenimientos/${mantenimientoId}`, {
+            state: {
+                from: `/inventario/${activo.id}`,
+                fromLabel: 'Volver al equipo',
+            } satisfies OrigenNavegacion,
         });
     };
 
@@ -285,7 +296,17 @@ export const ActivoDetallePage = () => {
                     const emConf = ESTADO_MANTENIMIENTO_CONFIG[m.estado];
                     const tipoConf = TIPO_MANTENIMIENTO_CONFIG[m.tipo];
                     return (
-                        <div key={m.id} className="flex items-start gap-4 px-5 py-3.5">
+                        <div
+                            key={m.id}
+                            onClick={() => irAlMantenimiento(m.id)}
+                            className="flex items-start gap-4 px-5 py-3.5 hover:bg-surface-rowHover cursor-pointer transition-colors"
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); irAlMantenimiento(m.id); }
+                            }}
+                            aria-label={`Ver mantenimiento ${tipoConf.label.toLowerCase()} del ${formatearFechaHora(m.fecha_programada)}`}
+                        >
                             <span className={`mt-0.5 flex-shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${tipoConf.className}`}>
                                 {tipoConf.label}
                             </span>

@@ -357,10 +357,12 @@ export const ReportesPage = () => {
                         <button
                             onClick={handleGenerar}
                             disabled={isLoading}
-                            className="group relative flex items-center justify-center gap-2.5 px-7 py-3
-                            text-sm font-bold text-white bg-brand-primary rounded-xl hover:shadow-glow
-                            hover:brightness-105 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100
-                            shadow-sm transition-all duration-300 w-full sm:w-auto"
+                            // className="group relative flex items-center justify-center gap-2.5 px-7 py-3
+                            // text-sm font-bold text-white bg-brand-primary rounded-xl hover:shadow-glow
+                            // hover:brightness-105 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100
+                            // shadow-sm transition-all duration-300 w-full sm:w-auto"
+                            className="btn flex items-center justify-center gap-2 px-5 py-2.5 font-medium 
+                            hover:scale-105 text-sm w-full sm:w-auto"
                         >
                             {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> :
                                 <Eye className="h-5 w-5 group-hover:scale-110 transition-transform" />}

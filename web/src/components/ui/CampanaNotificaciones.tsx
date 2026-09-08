@@ -38,8 +38,13 @@ export const CampanaNotificaciones = () => {
             });
         }
 
+        // Cada notificación pertenece a un solo dominio — navega según cuál
+        // identificador venga poblado. No hay vista de detalle de mantenimiento
+        // individual todavía, así que se navega al listado general.
         if (item.ticketId) {
             navigate(`/tickets/${item.ticketId}`);
+        } else if (item.mantenimientoId) {
+            navigate('/mantenimientos');
         }
     };
 

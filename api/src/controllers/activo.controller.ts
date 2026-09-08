@@ -16,21 +16,6 @@ import type { CambiarEstadoActivoDTO } from '../schemas/activo.schema.js';
 // ── Controlador ───────────────────────────────────────────────────────────────
 export class ActivoController {
 
-    // static async obtenerActivos(
-    //     req: Request,
-    //     res: Response,
-    //     next: NextFunction
-    // ): Promise<void> {
-    //     try {
-    //         // Los filtros vienen de req.validated.query — validados por Zod
-    //         // req.query es readonly en Express 5 y no se puede sobreescribir
-    //         const filtros = (req.validated?.['query'] ?? {}) as FiltrosActivoDTO;
-    //         const resultado = await ActivoService.obtenerTodos(filtros);
-    //         res.json({ success: true, ...resultado });
-    //     } catch (error) {
-    //         next(error);
-    //     }
-    // }
     static async obtenerActivos(
         req: Request,
         res: Response,
@@ -161,38 +146,6 @@ export class ActivoController {
         }
     }
 
-
-
-    // Agrega al ActivoController existente:
-    // static async asignarUsuario(
-    //     req: Request,
-    //     res: Response,
-    //     next: NextFunction
-    // ): Promise<void> {
-    //     try {
-    //         const id = extraerParamId(req.params, 'id', next);
-    //         if (id === null) return;
-
-    //         const { usuario_id } = req.body as { usuario_id: string | null };
-
-    //         // usuario_id puede ser null (desasignar) o un UUID (asignar)
-    //         if (usuario_id !== null && typeof usuario_id !== 'string') {
-    //             next(new AppError('usuario_id debe ser un UUID o null', 400));
-    //             return;
-    //         }
-
-    //         const activo = await ActivoService.asignarUsuario(id, usuario_id);
-    //         res.json({
-    //             success: true,
-    //             data: activo,
-    //             message: usuario_id
-    //                 ? 'Usuario asignado correctamente'
-    //                 : 'Asignación removida correctamente',
-    //         });
-    //     } catch (error) {
-    //         next(error);
-    //     }
-    // }
     static async asignarUsuario(
         req: Request,
         res: Response,

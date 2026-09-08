@@ -55,6 +55,7 @@ export interface ActivoEnTicket {
     marca: string;
     modelo: string;
     estado: string;
+    imagen_url: string | null;   // ← NUEVO
     area: { nombre: string } | null;
 }
 

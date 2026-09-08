@@ -1,20 +1,19 @@
-// api/src/sockets/eventos.ts
 // Contrato de tipos de todos los eventos WebSocket del sistema.
 // Este archivo es la fuente única de verdad — backend y frontend
 // deben usar exactamente los mismos nombres de evento.
 // No se importa socket.io aquí — es solo definición de tipos.
 
 export const EVENTOS_SERVIDOR = {
-    // Servidor → Cliente: eventos que el servidor emite
     TICKET_ACTUALIZADO: 'ticket:actualizado',
     TICKET_NUEVO: 'ticket:nuevo',
+    MANTENIMIENTO_NUEVO: 'mantenimiento:nuevo',
+    MANTENIMIENTO_ACTUALIZADO: 'mantenimiento:actualizado',
     NOTIFICACION: 'notificacion',
     CONECTADO: 'conectado',
     ERROR_AUTH: 'error:auth',
 } as const;
 
 export const EVENTOS_CLIENTE = {
-    // Cliente → Servidor: eventos que el cliente emite
     UNIRSE_SALA: 'sala:unirse',
     SALIR_SALA: 'sala:salir',
     MARCAR_LEIDA: 'notificacion:leida',
@@ -38,33 +37,34 @@ export interface PayloadTicketActualizado {
     tecnicoId: string | null;
     solicitanteId: string;
     areaId: string;
-    // Para que el frontend pueda decidir si actualizar su caché
+    timestamp: string;
+}
+
+// Payload liviano — solo lo necesario para parchear una fila existente en
+// caché sin volver a consultar la BD. NO incluye 'activoId' a propósito:
+// el activo de un mantenimiento no cambia en una transición de estado,
+// así que reenviarlo sería desperdicio de ancho de banda.
+export interface PayloadMantenimientoActualizado {
+    mantenimientoId: string;
+    tecnicoId: string;
+    estado: string;
+    fechaRealizada: string | null;
     timestamp: string;
 }
 
 export interface PayloadNotificacion {
-    id: string; // UUID generado en el servidor para tracking
-    tipo: string; // TipoNotificacion
+    id: string;
+    tipo: string;
     titulo: string;
     mensaje: string;
-    ticketId: string;
+    ticketId: string | null;
+    mantenimientoId: string | null;
     timestamp: string;
     leida: boolean;
 }
 
-// Salas de Socket.io — nomenclatura estricta para evitar colisiones
 export const sala = {
     usuario: (id: string) => `usuario:${id}`,
-
-    // tecnicos: () => 'rol:TECNICO', //NOMBRE MODIFICADO POR poolAtencionTickets PARA MAYOR COHERENCIA LÉCTICA
-    // Antes: tecnicos() — nombre que sugería "solo técnicos", cuando en realidad incluye también a administradores.
-    // Renombrado para describir el PROPÓSITO del broadcast (todo el staff que atiende tickets), no la composición
-    // literal de roles. La composición exacta de quién entra a esta sala vive en socketHandlers.ts, no en el nombre.
-    poolAtencionTickets: () => 'pool:atencion-tickets',
-
+    poolStaff: () => 'pool:staff-operativo',
     administradores: () => 'rol:ADMINISTRADOR',
-
-    // area: (id: string) => `area:${id}`, //POR AHORA NO LAS REQUERIMOS, YA QUE CONSUME RECURSOS INNECESARIOS
-    // global: () => 'global',
-
 } as const;

@@ -22,13 +22,13 @@ import {
 } from '../src/generated/prisma/index.js';
 
 async function main() {
-    console.log('🚀 Iniciando Seeding Enterprise — SiGeTIC v2...\n');
+    console.log('Iniciando Seeding Enterprise — SiGeTIC v2...\n');
 
     // ===========================================================================
     // 1. ÁREAS — Organigrama completo de la Municipalidad Distrital de San Juan
     //    Bautista. Se crean primero las raíces y luego las hijas con area_padre_id.
     // ===========================================================================
-    console.log('📐 Creando estructura organizacional...');
+    console.log('Creando estructura organizacional...');
 
     // ── Raíces ──────────────────────────────────────────────────────────────────
     const concejo = await prisma.area.create({

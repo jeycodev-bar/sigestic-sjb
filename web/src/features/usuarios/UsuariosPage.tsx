@@ -89,7 +89,9 @@ export const UsuariosPage = () => {
                 </div>
                 <button
                     onClick={abrirCrear}
-                    className="group relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary w-full sm:w-auto justify-center"
+                    // className="group relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:shadow-glow hover:brightness-105 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary w-full sm:w-auto justify-center"
+                    className="btn flex items-center justify-center gap-2 px-5 py-2.5 font-medium 
+                    hover:scale-105 text-sm w-full sm:w-auto"
                 >
                     <Plus className="h-5 w-5 group-hover:scale-110 transition-transform" aria-hidden />
                     Nuevo usuario

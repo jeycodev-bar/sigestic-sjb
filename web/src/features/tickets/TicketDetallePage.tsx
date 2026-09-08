@@ -1,11 +1,16 @@
 // web/src/features/tickets/TicketDetallePage.tsx
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+// import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
     ArrowLeft, Ticket as TicketIcon, User, Clock,
     CheckCircle2, MessageSquare, Paperclip, Star,
     Loader2, AlertCircle, Send, Monitor, BadgeAlert,
 } from 'lucide-react';
 import { useState } from 'react';
+import { IconoActivoConLightbox } from '../../components/ui/IconoActivoConLightbox';
+
+import { useOrigenNavegacion } from '../../hooks/useOrigenNavegacion';
+import type { OrigenNavegacion } from '../../types/navegacion';
 
 import { useTicketDetalle, useAgregarComentario } from './hooks/useTickets';
 import { EvaluarTicketModal } from './components/EvaluarTicketModal';
@@ -41,20 +46,14 @@ const TIPO_ACCION_LABEL: Record<string, string> = {
     EVALUACION: 'Evaluación',
 };
 
-export interface TicketOrigenNavegacion {
-    from: string;
-    fromLabel: string;
-}
-
-const ORIGEN_POR_DEFECTO: TicketOrigenNavegacion = {
-    from: '/tickets',
-    fromLabel: 'Volver a tickets',
-};
+// re-exportado por compatibilidad con quienes ya importan este nombre
+// (ActivoDetallePage y cualquier otro consumidor existente)
+export type TicketOrigenNavegacion = OrigenNavegacion;
 
 export const TicketDetallePage = () => {
     const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
-    const location = useLocation();
+    // const navigate = useNavigate();
+    // const location = useLocation();
     const { user } = useAuth();
 
     const { data: ticket, isLoading, isError } = useTicketDetalle(id!);
@@ -65,14 +64,10 @@ export const TicketDetallePage = () => {
     const [isEvaluarOpen, setEvaluarOpen] = useState(false);
     const [vincularActivoOpen, setVincularActivoOpen] = useState(false);
 
-    const origenState = location.state as Partial<TicketOrigenNavegacion> | null;
-    const origenLabel = origenState?.fromLabel ?? ORIGEN_POR_DEFECTO.fromLabel;
-
-    const handleVolver = () => {
-        if (origenState?.from) { navigate(origenState.from); return; }
-        if (location.key !== 'default') { navigate(-1); return; }
-        navigate(ORIGEN_POR_DEFECTO.from);
-    };
+    const { origenLabel, handleVolver } = useOrigenNavegacion({
+        from: '/tickets',
+        fromLabel: 'Volver a tickets',
+    });
 
     if (isLoading) {
         return (
@@ -188,9 +183,15 @@ export const TicketDetallePage = () => {
 
                     {ticket.activo ? (
                         <div className="mt-2 flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-lg bg-surface-hover flex items-center justify-center flex-shrink-0">
+                            {/* <div className="h-9 w-9 rounded-lg bg-surface-hover flex items-center justify-center flex-shrink-0">
                                 <Monitor className="h-4 w-4 text-text-muted" />
-                            </div>
+                            </div> */}
+                            <IconoActivoConLightbox
+                                activo={ticket.activo}
+                                iconoFallback={Monitor}
+                                containerClassName="h-12 w-12 rounded-lg bg-surface-hover"
+                                iconoClassName="h-7 w-7 text-text-muted"
+                            />
                             <div>
                                 <p className="text-sm font-semibold text-text-main">{ticket.activo.marca} {ticket.activo.modelo}</p>
                                 <p className="text-xs font-mono text-text-muted">{ticket.activo.codigo_patrimonial}</p>

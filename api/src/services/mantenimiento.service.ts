@@ -1,13 +1,18 @@
-// api/src/services/mantenimiento.service.ts
 import prisma from '../config/prisma.js';
 import {
     EstadoMantenimiento,
     EstadoActivo,
-    TipoMantenimiento,
+    RolUsuario,
     Prisma
 } from '../generated/prisma/index.js';
 import { getPaginationParams, buildPaginatedResponse } from '../utils/pagination.util.js';
 import { AppError } from '../errors/AppError.js';
+import { NotificacionService } from './notificacion.service.js';
+import { TipoNotificacion } from '../generated/prisma/index.js';
+import {
+    emitirMantenimientoNuevo,
+    emitirMantenimientoActualizado,
+} from '../sockets/socketEmitter.js';
 import type {
     CrearMantenimientoDTO,
     ActualizarMantenimientoDTO,
@@ -16,18 +21,14 @@ import type {
 } from '../schemas/mantenimiento.schema.js';
 
 // ── Transiciones de estado válidas ────────────────────────────────────────────
-// Mapa explícito del ciclo de vida: qué estados puede seguir a cada estado.
-// Centralizado aquí — si el negocio cambia, solo se edita este mapa.
 const TRANSICIONES_VALIDAS: Readonly<Record<EstadoMantenimiento, EstadoMantenimiento[]>> = {
     [EstadoMantenimiento.PROGRAMADO]: [EstadoMantenimiento.EN_EJECUCION, EstadoMantenimiento.CANCELADO],
     [EstadoMantenimiento.EN_EJECUCION]: [EstadoMantenimiento.FINALIZADO, EstadoMantenimiento.CANCELADO],
-    [EstadoMantenimiento.FINALIZADO]: [], // Estado terminal
-    [EstadoMantenimiento.CANCELADO]: [], // Estado terminal
+    [EstadoMantenimiento.FINALIZADO]: [],
+    [EstadoMantenimiento.CANCELADO]: [],
 };
 
 // ── Include reutilizable ──────────────────────────────────────────────────────
-// Definido una vez — si se necesita cambiar qué relaciones se cargan,
-// se cambia aquí y aplica a todas las consultas.
 const INCLUDE_MANTENIMIENTO = {
     activo: {
         select: {
@@ -36,6 +37,7 @@ const INCLUDE_MANTENIMIENTO = {
             marca: true,
             modelo: true,
             estado: true,
+            imagen_url: true,   // ← NUEVO
         },
     },
     tecnico: {
@@ -45,93 +47,23 @@ const INCLUDE_MANTENIMIENTO = {
             email: true,
         },
     },
+    programado_por: {
+        select: { id: true, nombre: true, email: true },
+    },
 } as const;
 
 // ── Servicio ──────────────────────────────────────────────────────────────────
 export class MantenimientoService {
 
-    // ── LISTADO CON FILTROS Y PAGINACIÓN ──────────────────────────────────────
-    // static async obtenerTodos(filtros: FiltrosMantenimientoDTO) {
-    //     const {
-    //         activo_id, tecnico_id, tipo, estado,
-    //         fecha_desde, fecha_hasta, page, limit, busqueda,
-    //     } = filtros;
-
-    //     // const where: Parameters<typeof prisma.mantenimiento.findMany>[0]['where'] = {};
-    //     const where: Prisma.MantenimientoWhereInput = {};
-
-    //     if (activo_id) where.activo_id = activo_id;
-    //     if (tecnico_id) where.tecnico_id = tecnico_id;
-    //     if (tipo) where.tipo = tipo;
-    //     if (estado) where.estado = estado;
-
-    //     if (fecha_desde ?? fecha_hasta) {
-    //         where.fecha_programada = {
-    //             ...(fecha_desde && { gte: new Date(fecha_desde) }),
-    //             ...(fecha_hasta && { lte: new Date(fecha_hasta) }),
-    //         };
-    //     }
-
-    //     //NUEVO: Integración del filtro de búsqueda global
-    //     if (busqueda?.trim()) {
-    //         const termino = busqueda.trim();
-    //         where.OR = [
-    //             {
-    //                 activo: {
-    //                     OR: [
-    //                         { marca: { contains: termino, mode: 'insensitive' } },
-    //                         { modelo: { contains: termino, mode: 'insensitive' } },
-    //                         { codigo_patrimonial: { contains: termino, mode: 'insensitive' } },
-    //                     ],
-    //                 },
-    //             },
-    //             {
-    //                 tecnico: {
-    //                     nombre: { contains: termino, mode: 'insensitive' },
-    //                 },
-    //             },
-    //         ];
-    //     }
-
-    //     const skip = (page - 1) * limit;
-
-    //     const [mantenimientos, total] = await prisma.$transaction([
-    //         prisma.mantenimiento.findMany({
-    //             where,
-    //             skip,
-    //             take: limit,
-    //             include: INCLUDE_MANTENIMIENTO,
-    //             orderBy: { fecha_programada: 'asc' },
-    //         }),
-    //         prisma.mantenimiento.count({ where }),
-    //     ]);
-
-    //     return {
-    //         data: mantenimientos,
-    //         pagination: {
-    //             total,
-    //             page,
-    //             limit,
-    //             totalPages: Math.ceil(total / limit),
-    //         },
-    //     };
-    // }
-    /**
-     * Obtiene una lista paginada de mantenimientos aplicando filtros de negocio.
-     */
     static async obtenerTodos(filtros: FiltrosMantenimientoDTO) {
-        // 1. Sanitización y cálculo de parámetros de paginación
         const { skip, take, page, limit } = getPaginationParams(filtros.page, filtros.limit);
-
         const where: Prisma.MantenimientoWhereInput = {};
 
-        // 2. Aplicación de filtros exactos
         if (filtros.activo_id) where.activo_id = filtros.activo_id;
         if (filtros.tecnico_id) where.tecnico_id = filtros.tecnico_id;
         if (filtros.tipo) where.tipo = filtros.tipo;
         if (filtros.estado) where.estado = filtros.estado;
 
-        // 3. Filtros de rango de fechas
         if (filtros.fecha_desde || filtros.fecha_hasta) {
             where.fecha_programada = {
                 ...(filtros.fecha_desde && { gte: new Date(filtros.fecha_desde) }),
@@ -139,7 +71,6 @@ export class MantenimientoService {
             };
         }
 
-        // 4. Búsqueda global (Relacional y Case-Insensitive)
         if (filtros.busqueda?.trim()) {
             const termino = filtros.busqueda.trim();
             where.OR = [
@@ -160,7 +91,6 @@ export class MantenimientoService {
             ];
         }
 
-        // 5. Ejecución concurrente para máximo rendimiento (Lectura paralela)
         const [mantenimientos, total] = await Promise.all([
             prisma.mantenimiento.findMany({
                 where,
@@ -172,11 +102,9 @@ export class MantenimientoService {
             prisma.mantenimiento.count({ where }),
         ]);
 
-        // 6. Retorno de la estructura de paginación de Dominio
         return buildPaginatedResponse(mantenimientos, total, page, limit);
     }
 
-    // ── DETALLE ───────────────────────────────────────────────────────────────
     static async obtenerPorId(id: string) {
         const mantenimiento = await prisma.mantenimiento.findUnique({
             where: { id },
@@ -186,7 +114,6 @@ export class MantenimientoService {
         return mantenimiento;
     }
 
-    // ── PRÓXIMOS MANTENIMIENTOS (para el dashboard y alertas) ─────────────────
     static async obtenerProximos(diasVista: number = 7) {
         const hoy = new Date();
         const hasta = new Date();
@@ -195,10 +122,7 @@ export class MantenimientoService {
         return await prisma.mantenimiento.findMany({
             where: {
                 estado: EstadoMantenimiento.PROGRAMADO,
-                fecha_programada: {
-                    gte: hoy,
-                    lte: hasta,
-                },
+                fecha_programada: { gte: hoy, lte: hasta },
             },
             include: INCLUDE_MANTENIMIENTO,
             orderBy: { fecha_programada: 'asc' },
@@ -206,8 +130,7 @@ export class MantenimientoService {
     }
 
     // ── CREAR ─────────────────────────────────────────────────────────────────
-    static async crear(data: CrearMantenimientoDTO) {
-        // 1. Verificar que el activo existe y no está de baja
+    static async crear(data: CrearMantenimientoDTO, programadoPorId: string) {
         const activo = await prisma.activo.findUnique({
             where: { id: data.activo_id },
             select: { id: true, estado: true, codigo_patrimonial: true },
@@ -220,7 +143,6 @@ export class MantenimientoService {
             );
         }
 
-        // 2. Verificar que el técnico existe
         const tecnico = await prisma.usuario.findUnique({
             where: { id: data.tecnico_id },
             select: { id: true, activo: true },
@@ -228,8 +150,6 @@ export class MantenimientoService {
         if (!tecnico) throw new AppError('El técnico indicado no existe', 404);
         if (!tecnico.activo) throw new AppError('El técnico indicado está inactivo', 422);
 
-        // 3. Verificar que no hay otro mantenimiento PROGRAMADO o EN_EJECUCION
-        //    para el mismo activo en la misma fecha (evita duplicados)
         const conflicto = await prisma.mantenimiento.findFirst({
             where: {
                 activo_id: data.activo_id,
@@ -244,10 +164,11 @@ export class MantenimientoService {
             );
         }
 
-        return await prisma.mantenimiento.create({
+        const nuevoMantenimiento = await prisma.mantenimiento.create({
             data: {
                 activo_id: data.activo_id,
                 tecnico_id: data.tecnico_id,
+                programado_por_id: programadoPorId,
                 tipo: data.tipo,
                 descripcion: data.descripcion,
                 fecha_programada: new Date(data.fecha_programada),
@@ -256,6 +177,20 @@ export class MantenimientoService {
             },
             include: INCLUDE_MANTENIMIENTO,
         });
+
+        // Acción infrecuente (solo admin) — el cliente hace un refetch simple.
+        void emitirMantenimientoNuevo(nuevoMantenimiento.id);
+
+        void NotificacionService.emitir({
+            mantenimiento_id: nuevoMantenimiento.id,
+            destinatario_id: nuevoMantenimiento.tecnico_id,
+            tipo: TipoNotificacion.MANTENIMIENTO_ASIGNADO,
+            titulo: 'Nuevo mantenimiento asignado',
+            mensaje: `Se te asignó un mantenimiento ${nuevoMantenimiento.tipo.toLowerCase()} para el equipo ${activo.codigo_patrimonial}, programado para ${new Date(data.fecha_programada).toLocaleDateString('es-PE')}.`,
+            enviar_email: true,
+        }).catch(console.error);
+
+        return nuevoMantenimiento;
     }
 
     // ── ACTUALIZAR DATOS (solo si está PROGRAMADO) ────────────────────────────
@@ -288,11 +223,23 @@ export class MantenimientoService {
         });
     }
 
-    // ── CAMBIAR ESTADO (con validación de transiciones) ───────────────────────
-    static async cambiarEstado(id: string, data: CambiarEstadoDTO) {
+    // ── CAMBIAR ESTADO (con validación de transiciones y de propiedad) ────────
+    static async cambiarEstado(
+        id: string,
+        data: CambiarEstadoDTO,
+        usuarioId: string,
+        usuarioRol: RolUsuario
+    ) {
         const mantenimiento = await prisma.mantenimiento.findUnique({
             where: { id },
-            select: { id: true, estado: true, activo_id: true },
+            select: {
+                id: true,
+                estado: true,
+                activo_id: true,
+                tecnico_id: true,
+                programado_por_id: true,
+                tipo: true,
+            },
         });
         if (!mantenimiento) throw new AppError('Mantenimiento no encontrado', 404);
 
@@ -304,10 +251,25 @@ export class MantenimientoService {
             );
         }
 
-        // Cuando el técnico inicia el mantenimiento, el activo pasa a EN_MANTENIMIENTO.
-        // Cuando finaliza o cancela, vuelve a OPERATIVO.
-        // Todo en una sola transacción — consistencia garantizada.
-        return await prisma.$transaction(async (tx) => {
+        // Cancelar es exclusivo de administración — mismo criterio que ya
+        // aplica el frontend (solo el admin ve el botón "Cancelar").
+        if (data.estado === EstadoMantenimiento.CANCELADO && usuarioRol !== RolUsuario.ADMINISTRADOR) {
+            throw new AppError('Solo un administrador puede cancelar un mantenimiento', 403);
+        }
+
+        // Iniciar/Finalizar: el técnico solo puede operar SU PROPIO
+        // mantenimiento asignado. El admin puede operar cualquiera.
+        if (
+            usuarioRol === RolUsuario.TECNICO &&
+            mantenimiento.tecnico_id !== usuarioId
+        ) {
+            throw new AppError(
+                'Solo el técnico asignado puede modificar el estado de este mantenimiento',
+                403
+            );
+        }
+
+        const resultado = await prisma.$transaction(async (tx) => {
             const estadoActivo = (() => {
                 if (data.estado === EstadoMantenimiento.EN_EJECUCION) return EstadoActivo.EN_MANTENIMIENTO;
                 if (
@@ -336,5 +298,26 @@ export class MantenimientoService {
                 include: INCLUDE_MANTENIMIENTO,
             });
         });
+
+        void emitirMantenimientoActualizado({
+            mantenimientoId: resultado.id,
+            tecnicoId: resultado.tecnico.id,
+            estado: resultado.estado,
+            fechaRealizada: resultado.fecha_realizada?.toISOString() ?? null,
+            timestamp: new Date().toISOString(),
+        });
+
+        if (data.estado === EstadoMantenimiento.FINALIZADO) {
+            void NotificacionService.emitir({
+                mantenimiento_id: resultado.id,
+                destinatario_id: mantenimiento.programado_por_id,
+                tipo: TipoNotificacion.MANTENIMIENTO_COMPLETADO,
+                titulo: 'Mantenimiento completado',
+                mensaje: `El mantenimiento ${mantenimiento.tipo.toLowerCase()} del equipo ${resultado.activo.codigo_patrimonial} fue finalizado por ${resultado.tecnico.nombre}.`,
+                enviar_email: false,
+            }).catch(console.error);
+        }
+
+        return resultado;
     }
 }

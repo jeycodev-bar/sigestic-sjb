@@ -10,6 +10,14 @@ const transporter = nodemailer.createTransport({
         user: env.SMTP_USER,
         pass: env.SMTP_PASS,
     },
+
+    // Sin esto, un host inalcanzable puede colgar el worker varios segundos
+    // por intento antes de fallar — con concurrencia 1, eso bloquea toda la
+    // cola detrás de él. Con timeouts cortos, falla rápido y libera el
+    // worker para procesar el siguiente job.
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 5000,
 });
 
 interface OpcionesCorreo {

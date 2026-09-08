@@ -30,6 +30,10 @@ export const emailQueue = new Queue<EmailJobData>('email-notifications', {
         attempts: 3,
         backoff: { type: 'exponential', delay: 60000 },
         removeOnComplete: true,
-        removeOnFail: false,
+        // Conserva como máximo los últimos 200 jobs fallidos — suficiente
+        // para diagnosticar problemas reales de SMTP en producción, sin
+        // dejar que la cola crezca sin límite en un entorno donde el email
+        // puede fallar de forma sostenida (SMTP no configurado, caído, etc.)
+        removeOnFail: { count: 200 },
     },
 });

@@ -88,6 +88,8 @@ enum TipoNotificacion {
   RESOLUCION_TICKET     // Ticket marcado como RESUELTO
   CIERRE_TICKET         // Ticket CERRADO (por evaluación o automático)
   MANTENIMIENTO_PROXIMO // Alerta de mantenimiento en ≤7 días (job diario)
+  MANTENIMIENTO_ASIGNADO     // ← nuevo
+  MANTENIMIENTO_COMPLETADO   // ← nuevo
 
   @@map("tipo_notificacion")
 }
@@ -188,6 +190,9 @@ model Usuario {
   // ── Relaciones Inventario ─────────────────────────────────────────────────
   activos_asignados     Activo[]        @relation("ActivosAsignados")
   mantenimientos        Mantenimiento[] @relation("TecnicoMantenimientos")
+
+  mantenimientos_programados Mantenimiento[] @relation("MantenimientosProgramados")  // ← NUEVO
+
   traslados_autorizados Traslado[]      @relation("AutorizadorTraslados")
 
   fecha_creacion      DateTime @default(now())
@@ -307,12 +312,19 @@ model Mantenimiento {
   tecnico_id String  @db.Uuid
   tecnico    Usuario @relation("TecnicoMantenimientos", fields: [tecnico_id], references: [id], onDelete: Restrict)
 
+  // ← NUEVO: quién programó el mantenimiento — necesario para notificarlo al finalizar
+  programado_por_id String  @db.Uuid
+  programado_por    Usuario @relation("MantenimientosProgramados", fields: [programado_por_id], references: [id], onDelete: Restrict)
+
+  notificaciones Notificacion[]   // ← NUEVO: relación inversa
+
   fecha_creacion      DateTime @default(now())
   fecha_actualizacion DateTime @updatedAt
 
   @@index([activo_id])
   @@index([tecnico_id])
   @@index([estado, fecha_programada]) // Índice compuesto para el job CU-16
+  @@index([programado_por_id])   // ← NUEVO índice, mismo criterio que tus otras FKs
   @@map("mantenimientos")
 }
 
@@ -475,13 +487,17 @@ model Notificacion {
 
   fecha_creacion  DateTime           @default(now())
 
-  ticket_id       String  @db.Uuid
-  destinatario_id String  @db.Uuid
+  // ← CAMBIO: ahora nullable — una notificación pertenece a UN dominio u otro
+  ticket_id         String?  @db.Uuid
+  mantenimiento_id  String? @db.Uuid
+  destinatario_id   String  @db.Uuid
 
-  ticket       Ticket  @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
-  destinatario Usuario @relation(fields: [destinatario_id], references: [id], onDelete: Cascade)
+  ticket        Ticket?        @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  mantenimiento Mantenimiento? @relation(fields: [mantenimiento_id], references: [id], onDelete: Cascade)
+  destinatario  Usuario        @relation(fields: [destinatario_id], references: [id], onDelete: Cascade)
 
   @@index([ticket_id])
+  @@index([mantenimiento_id])   // ← NUEVO
   @@index([destinatario_id, leida]) // Índice ultra rápido para: SELECT COUNT(*) WHERE destinatario_id = X AND leida = false
   @@map("notificaciones")
 }

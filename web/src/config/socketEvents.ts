@@ -6,6 +6,8 @@
 export const EVENTOS_SERVIDOR = {
     TICKET_ACTUALIZADO: 'ticket:actualizado',
     TICKET_NUEVO: 'ticket:nuevo',
+    MANTENIMIENTO_NUEVO: 'mantenimiento:nuevo',
+    MANTENIMIENTO_ACTUALIZADO: 'mantenimiento:actualizado',
     NOTIFICACION: 'notificacion',
     CONECTADO: 'conectado',
     ERROR_AUTH: 'error:auth',
@@ -31,14 +33,17 @@ export type TipoNotificacion =
     | 'COMENTARIO_PUBLICO'
     | 'RESOLUCION_TICKET'
     | 'CIERRE_TICKET'
-    | 'MANTENIMIENTO_PROXIMO';
+    | 'MANTENIMIENTO_PROXIMO'
+    | 'MANTENIMIENTO_ASIGNADO'      // ← NUEVO
+    | 'MANTENIMIENTO_COMPLETADO';   // ← NUEVO
 
 export interface PayloadNotificacion {
     id: string;
     tipo: TipoNotificacion;
     titulo: string;
     mensaje: string;
-    ticketId: string;
+    ticketId: string | null;         // ← ahora nullable
+    mantenimientoId: string | null;  // ← NUEVO
     timestamp: string;
     leida: boolean;
 }
@@ -55,12 +60,23 @@ export interface PayloadTicketActualizado {
     timestamp: string;
 }
 
+export interface PayloadMantenimientoActualizado {
+    mantenimientoId: string;
+    activoId: string;
+    tecnicoId: string;
+    estado: string;
+    fechaRealizada: string | null;
+    timestamp: string;
+}
+
 // ── Contratos de Eventos Socket.IO ────────────────────────────────────────────
 
 export interface ServerToClientEvents {
     [EVENTOS_SERVIDOR.NOTIFICACION]: (payload: PayloadNotificacion) => void;
     [EVENTOS_SERVIDOR.TICKET_ACTUALIZADO]: (payload: PayloadTicketActualizado) => void;
     [EVENTOS_SERVIDOR.TICKET_NUEVO]: (payload: PayloadTicketActualizado) => void;
+    [EVENTOS_SERVIDOR.MANTENIMIENTO_NUEVO]: (payload: { mantenimientoId: string }) => void; // ← NUEVO
+    [EVENTOS_SERVIDOR.MANTENIMIENTO_ACTUALIZADO]: (payload: PayloadMantenimientoActualizado) => void; // ← NUEVO
     [EVENTOS_SERVIDOR.CONECTADO]: (payload: { usuarioId: string; mensaje: string }) => void;
     [EVENTOS_SERVIDOR.ERROR_AUTH]: (payload: { mensaje: string }) => void;
 }
