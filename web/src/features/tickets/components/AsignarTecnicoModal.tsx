@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { useAsignarTecnico } from '../hooks/useTickets';
 import { useTecnicos } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
-import type { Ticket } from '../../../types';
+import type { Ticket } from '../api/tickets.api';
 
 const schema = z.object({ tecnico_id: z.string().min(1, 'Selecciona un técnico') });
 type FormValues = z.infer<typeof schema>;
@@ -50,10 +50,11 @@ export const AsignarTecnicoModal = ({ isOpen, onClose, ticket, modo }: Props) =>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted mb-1">
+                        <label htmlFor="ticket-asignar-tecnico" className="block text-sm font-medium text-text-muted mb-1">
                             Técnico <span className="text-red-500">*</span>
                         </label>
                         <select
+                            id="ticket-asignar-tecnico"
                             {...register('tecnico_id')}
                             className={`block w-full rounded-md border ${errors.tecnico_id ? 'border-red-500' : 'border-ui-border'
                                 } bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary`}

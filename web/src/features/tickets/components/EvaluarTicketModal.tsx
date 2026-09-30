@@ -49,9 +49,9 @@ export const EvaluarTicketModal = ({ isOpen, onClose, ticketId }: Props) => {
                                 type="button"
                                 key={star}
                                 className={`${star <= (hover || calificacion) ? 'text-yellow-400' : 'text-text-placeholder'} hover:scale-110 transition-transform`}
-                                onClick={() => setCalificacion(star)}
-                                onMouseEnter={() => setHover(star)}
-                                onMouseLeave={() => setHover(0)}
+                                onClick={() => { setCalificacion(star); }}
+                                onMouseEnter={() => { setHover(star); }}
+                                onMouseLeave={() => { setHover(0); }}
                             >
                                 <Star className="w-10 h-10 fill-current" />
                             </button>

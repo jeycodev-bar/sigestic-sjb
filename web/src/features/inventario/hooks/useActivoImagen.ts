@@ -8,8 +8,8 @@ export const useActivoImagen = (activoId: string) => {
 
     const invalidarCache = () => {
         // Mantiene la UI sincronizada invalidando tanto el detalle como la lista
-        queryClient.invalidateQueries({ queryKey: [INVENTARIO_KEY, 'detalle', activoId] });
-        queryClient.invalidateQueries({ queryKey: [INVENTARIO_KEY] });
+        void queryClient.invalidateQueries({ queryKey: [INVENTARIO_KEY, 'detalle', activoId] });
+        void queryClient.invalidateQueries({ queryKey: [INVENTARIO_KEY] });
     };
 
     const subir = useMutation({

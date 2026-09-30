@@ -1,14 +1,17 @@
-// api/src/server.ts — versión actualizada completa
+// api/src/server.ts
 import 'dotenv/config';
 import { createServer } from 'http';
 import app from './app.js';
-import prisma from './config/prisma.js';
-import { env } from './config/env.js';
-import { inicializarSocketServer } from './sockets/socketServer.js';
-import { socketAuthMiddleware } from './sockets/socketAuth.middleware.js';
-import { registrarHandlers } from './sockets/socketHandlers.js';
+import prisma from '#shared/config/prisma.js';
+import { env } from '#shared/config/env.js';
+import { inicializarSocketServer } from '#shared/sockets/socketServer.js';
+import { socketAuthMiddleware } from '#shared/sockets/socketAuth.middleware.js';
+import { registrarHandlers } from '#shared/sockets/socketHandlers.js';
+import { crearLogger } from '#shared/utils/logger.util.js';
 
-import './workers/email.worker.js'; // Esto inicializa el consumidor de BullMQ
+import '#shared/workers/email.worker.js'; // Esto inicializa el consumidor de BullMQ
+
+const log = crearLogger('Server');
 
 const startServer = () => {
     try {
@@ -27,20 +30,33 @@ const startServer = () => {
             registrarHandlers(io, socket);
         });
 
-        // Graceful Shutdown — cierra WebSockets antes de terminar
-        const shutdown = async () => {
-            console.log('\nCerrando servidor de forma segura...');
+        const shutdownAsync = async () => {
+            log.info('Cerrando servidor de forma segura...');
 
-            // Cerrar todas las conexiones WebSocket activas
-            io.close(() => {
-                console.log('WebSockets cerrados.');
-            });
+            // Socket.io Server#close() devuelve Promise<void> (con o sin
+            // callback) en esta versión — sin await quedaba como floating
+            // promise: un fallo al cerrar los sockets podía no propagarse
+            // antes de continuar con el resto del apagado.
+            await io.close();
+            log.info('WebSockets cerrados.');
 
             await prisma.$disconnect();
 
             httpServer.close(() => {
-                console.log('Conexiones HTTP cerradas. Adiós.');
+                log.info('Conexiones HTTP cerradas. Adiós.');
                 process.exit(0);
+            });
+        };
+
+        // process.on espera un listener síncrono ((...) => void). Pasarle
+        // shutdownAsync directamente dispara no-misused-promises: si esa
+        // promesa rechaza (ej. prisma.$disconnect() falla), Node nunca se
+        // entera — justo en el camino de apagado, el peor lugar para
+        // perder un error silenciosamente.
+        const shutdown = () => {
+            shutdownAsync().catch((error: unknown) => {
+                log.error('Error durante el apagado del servidor:', error);
+                process.exit(1);
             });
         };
 
@@ -48,13 +64,13 @@ const startServer = () => {
         process.on('SIGTERM', shutdown);
 
         httpServer.listen(env.PORT, () => {
-            console.log(`Servidor SIGETIC corriendo en http://localhost:${env.PORT}`);
-            console.log(`WebSocket disponible en ws://localhost:${env.PORT}`);
-            console.log(`Healthcheck: http://localhost:${env.PORT}/api/v1/health`);
+            log.info(`Servidor SIGETIC corriendo en http://localhost:${env.PORT}`);
+            log.info(`WebSocket disponible en ws://localhost:${env.PORT}`);
+            log.info(`Healthcheck: http://localhost:${env.PORT}/api/v1/health`);
         });
 
     } catch (error) {
-        console.error('Error crítico al iniciar el servidor:', error);
+        log.error('Error crítico al iniciar el servidor:', error);
         process.exit(1);
     }
 };

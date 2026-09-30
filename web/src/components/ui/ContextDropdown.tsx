@@ -35,7 +35,7 @@ export const ContextDropdown = ({
             <button
                 ref={triggerRef}
                 type="button"
-                onClick={() => setIsOpen((v) => !v)}
+                onClick={() => { setIsOpen((v) => !v); }}
                 className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors"
                 aria-haspopup="menu"
                 aria-expanded={isOpen}

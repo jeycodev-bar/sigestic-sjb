@@ -5,7 +5,7 @@ import { useSocket } from './useSocket';
 import { EVENTOS_SERVIDOR } from '../config/socketEvents';
 import type { PayloadMantenimientoActualizado } from '../config/socketEvents';
 import type { PaginatedResult } from '../utils/api-pagination.util';
-import type { Mantenimiento, EstadoMantenimiento } from '../types';
+import type { Mantenimiento, EstadoMantenimiento } from '../features/mantenimientos/api/mantenimiento.api';
 
 const MANTENIMIENTO_KEY = 'mantenimientos' as const;
 
@@ -56,11 +56,11 @@ export const useMantenimientoSocket = () => {
             // "Próximos" filtra por estado PROGRAMADO — si el mantenimiento
             // salió de ese estado, ya no debería aparecer ahí. Es una lista
             // secundaria (dashboard), invalidar aquí es barato y correcto.
-            queryClient.invalidateQueries({
+            void queryClient.invalidateQueries({
                 queryKey: [MANTENIMIENTO_KEY, 'proximos']
             });
 
-            queryClient.invalidateQueries({
+            void queryClient.invalidateQueries({
                 queryKey: [MANTENIMIENTO_KEY, 'detalle', payload.mantenimientoId],
             });
         };

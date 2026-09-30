@@ -2,7 +2,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { CatalogosAPI } from '../api/catalogos.api';
 import type { ActivoSelector } from '../api/catalogos.api';
-// import type { ActivoMio } from '../api/catalogos.api';
 
 import { useMemo } from 'react';
 
@@ -39,12 +38,6 @@ export const useCategoriasProblema = () =>
         staleTime: Infinity,
     });
 
-// export const useMisActivos = () =>
-//     useQuery({
-//         queryKey: ['mis-activos'],
-//         queryFn: CatalogosAPI.getMisActivos,
-//         staleTime: 1000 * 60 * 5,
-//     });
 export const useMisActivos = () =>
     useQuery({
         queryKey: ['mis-activos'],
@@ -52,13 +45,6 @@ export const useMisActivos = () =>
         staleTime: 1000 * 60 * 5,
     });
 
-// export const useTecnicos = () =>
-//     useQuery({
-//         queryKey: ['tecnicos'],
-//         queryFn: CatalogosAPI.getTecnicos,
-//         staleTime: 1000 * 60 * 5,
-//     });
-// web/src/features/catalogos/hooks/useCatalogos.ts
 export const useTecnicos = (enabled = true) =>  //SOLUCIONAR EL BUG DE FETCH PARA SOLICITANTE (CHANGE 1)
     useQuery({
         queryKey: ['tecnicos'],

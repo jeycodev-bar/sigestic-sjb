@@ -27,10 +27,6 @@ export default {
           'on-brand': 'rgb(var(--text-on-brand) / <alpha-value>)',
           'sidebar': 'rgb(var(--text-sidebar) / <alpha-value>)',
         },
-        // brand: {
-        //   primary: 'rgb(var(--brand-primary) / <alpha-value>)',
-        //   accent: 'rgb(var(--brand-accent) / <alpha-value>)',
-        // }
         brand: {
           primary: 'rgb(var(--brand-primary) / <alpha-value>)',
           'primary-strong': 'rgb(var(--brand-primary-strong) / <alpha-value>)',
@@ -50,7 +46,6 @@ export default {
       },
       boxShadow: {
         elegant: '0 4px 20px rgba(0,0,0,0.25)',
-        // elegant: '0 4px 20px rgba(110, 228, 255, 0.55)',
         glow: 'var(--glow-primary)',
         glowAccent: 'var(--glow-accent)',
       },
@@ -59,7 +54,6 @@ export default {
         'gradient-surface': 'var(--gradient-surface)',
         'gradient-menu': 'var(--gradient-menu)',
       },
-
 
       keyframes: {
         fadeIn: {
@@ -83,17 +77,26 @@ export default {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
         },
+
+        // NUEVO — pulso de anillo cuando un valor de StatCard cambia por
+        // refetch en vivo. El color lo define la propia tarjeta vía
+        // --pulse-color (inline style), así una tarjeta en alerta pulsa en
+        // rose y el resto en dorado de marca, sin duplicar el keyframe.
+        valuePulse: {
+          '0%': { boxShadow: '0 0 0 0 var(--pulse-color)' },
+          '70%': { boxShadow: '0 0 0 8px transparent' },
+          '100%': { boxShadow: '0 0 0 0 transparent' },
+        },
+
       },
-      // animation: {
-      //   fadeIn: 'fadeIn 150ms ease-out',
-      //   fadeInScale: 'fadeInScale 150ms ease-out',
-      // },
+      
       animation: {
         fadeIn: 'fadeIn 150ms ease-out',
         fadeInScale: 'fadeInScale 150ms ease-out',
         fadeOut: 'fadeOut 100ms ease-in',
         fadeOutScale: 'fadeOutScale 100ms ease-in',
         overlayShow: 'overlayShow 150ms ease-out',
+        valuePulse: 'valuePulse 700ms ease-out', // NUEVO
       },
 
 

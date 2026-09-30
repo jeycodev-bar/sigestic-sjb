@@ -9,10 +9,11 @@ import { useCrearUsuario, useActualizarUsuario } from '../hooks/useUsuarios';
 import { useAreas } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
 import type { UsuarioAdmin } from '../api/usuarios.api';
+import { vacioAIndefinido } from '../../../utils/formulario.util';
 
 const construirSchema = (esEdicion: boolean) => z.object({
     nombre: z.string().min(2, 'Mínimo 2 caracteres').max(100),
-    email: z.string().email('Correo inválido'),
+    email: z.email('Correo inválido'),
     password: esEdicion ? z.string().optional() : z.string().min(8, 'Mínimo 8 caracteres'),
     rol: z.enum(['SOLICITANTE', 'TECNICO', 'ADMINISTRADOR']),
     area_id: z.string().optional(),
@@ -48,12 +49,6 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
     const isPending = esEdicion ? actualizarUsuario.isPending : crearUsuario.isPending;
     const schema = useMemo(() => construirSchema(esEdicion), [esEdicion]);
 
-    // const { register, handleSubmit, control, formState: { errors }, reset } =
-    //     useForm<FormValues>({
-    //         resolver: zodResolver(schema),
-    //         defaultValues: { rol: 'SOLICITANTE' },
-    //     });
-
     const { register, handleSubmit, control, formState: { errors }, reset } =
         useForm<FormValues>({
             resolver: zodResolver(schema),
@@ -70,23 +65,6 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
 
     const rolSeleccionado = useWatch({ control, name: 'rol' });
 
-    // useEffect(() => {
-    //     if (!isOpen) return;
-    //     setAdvertencia(null);
-    //     setActivosAfectados([]);
-    //     reset(
-    //         usuarioEditar
-    //             ? {
-    //                 nombre: usuarioEditar.nombre,
-    //                 email: usuarioEditar.email,
-    //                 password: '',
-    //                 rol: usuarioEditar.rol,
-    //                 area_id: usuarioEditar.area?.id ?? '',
-    //             }
-    //             : { rol: 'SOLICITANTE' }
-    //     );
-    // }, [isOpen, usuarioEditar, reset]);
-
     const handleClose = () => {
         setAdvertencia(null);
         setActivosAfectados([]);
@@ -94,7 +72,8 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
     };
 
     const onSubmit = (data: FormValues) => {
-        if (esEdicion && usuarioEditar) {
+        // if (esEdicion && usuarioEditar) {
+        if (esEdicion) {
             actualizarUsuario.mutate(
                 {
                     id: usuarioEditar.id,
@@ -102,7 +81,8 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
                         nombre: data.nombre,
                         email: data.email,
                         rol: data.rol,
-                        area_id: data.area_id || undefined,
+                        // area_id: data.area_id || undefined,
+                        area_id: vacioAIndefinido(data.area_id),
                     },
                 },
                 {
@@ -119,13 +99,39 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
                 }
             );
         } else {
+            // crearUsuario.mutate(
+            //     {
+            //         nombre: data.nombre,
+            //         email: data.email,
+            //         password: data.password!,
+            //         rol: data.rol,
+            //         area_id: data.area_id || undefined,
+            //     },
+            //     {
+            //         onSuccess: () => {
+            //             toast.success('Usuario registrado', { description: data.nombre });
+            //             reset();
+            //             handleClose();
+            //         },
+            //     }
+            // );
+
+            if (!data.password) {
+                // No debería ocurrir: el schema exige password (mínimo 8 caracteres)
+                // cuando esEdicion=false, pero construirSchema() decide el tipo con un
+                // ternario en runtime — TypeScript no puede discriminarlo estáticamente,
+                // así que FormValues['password'] queda como string | undefined siempre.
+                // Se valida en runtime en vez de forzarlo con `!`.
+                toast.error('La contraseña es obligatoria para crear un usuario.');
+                return;
+            }
             crearUsuario.mutate(
                 {
                     nombre: data.nombre,
                     email: data.email,
-                    password: data.password!,
+                    password: data.password,
                     rol: data.rol,
-                    area_id: data.area_id || undefined,
+                    area_id: vacioAIndefinido(data.area_id),
                 },
                 {
                     onSuccess: () => {
@@ -135,6 +141,7 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
                     },
                 }
             );
+
         }
     };
 
@@ -169,46 +176,47 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
                 )}
 
                 <div>
-                    <label className="block text-sm font-medium text-text-muted">
+                    <label htmlFor="usuario-nombre" className="block text-sm font-medium text-text-muted">
                         Nombre completo <span className="text-red-500">*</span>
                     </label>
-                    <input {...register('nombre')} placeholder="Ej. Juan Pérez García" className={getInputClass(!!errors.nombre)} />
+                    <input id="usuario-nombre" {...register('nombre')} placeholder="Ej. Juan Pérez García" className={getInputClass(!!errors.nombre)} />
                     {errors.nombre && <p className="mt-1 text-xs text-red-500">{errors.nombre.message}</p>}
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-text-muted">
+                    <label htmlFor="usuario-email" className="block text-sm font-medium text-text-muted">
                         Correo electrónico <span className="text-red-500">*</span>
                     </label>
-                    <input type="email" {...register('email')} placeholder="usuario@municipalidadsjb.gob.pe" className={getInputClass(!!errors.email)} />
+                    <input id="usuario-email" type="email" {...register('email')} placeholder="usuario@municipalidadsjb.gob.pe" className={getInputClass(!!errors.email)} />
                     {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
                 </div>
 
                 {!esEdicion && (
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="usuario-password" className="block text-sm font-medium text-text-muted">
                             Contraseña temporal <span className="text-red-500">*</span>
                         </label>
-                        <input type="password" {...register('password')} placeholder="Mínimo 8 caracteres" className={getInputClass(!!errors.password)} />
+                        <input id="usuario-password" type="password" {...register('password')} placeholder="Mínimo 8 caracteres" className={getInputClass(!!errors.password)} />
                         {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
                     </div>
                 )}
 
                 <div>
-                    <label className="block text-sm font-medium text-text-muted">
+                    <label htmlFor="usuario-rol" className="block text-sm font-medium text-text-muted">
                         Rol <span className="text-red-500">*</span>
                     </label>
-                    <select {...register('rol')} className={getInputClass(false)}>
+                    <select id="usuario-rol" {...register('rol')} className={getInputClass(false)}>
                         <option value="SOLICITANTE">Solicitante</option>
                         <option value="TECNICO">Técnico TIC</option>
                         <option value="ADMINISTRADOR">Administrador</option>
                     </select>
-                    {rolSeleccionado && <p className="mt-1 text-xs text-text-muted">{ROL_DESCRIPCION[rolSeleccionado]}</p>}
+                    {/* {rolSeleccionado && <p className="mt-1 text-xs text-text-muted">{ROL_DESCRIPCION[rolSeleccionado]}</p>} */}
+                    <p className="mt-1 text-xs text-text-muted">{ROL_DESCRIPCION[rolSeleccionado]}</p>
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-text-muted">Área de trabajo</label>
-                    <select {...register('area_id')} className={getInputClass(false)}>
+                    <label htmlFor="usuario-area-id" className="block text-sm font-medium text-text-muted">Área de trabajo</label>
+                    <select id="usuario-area-id" {...register('area_id')} className={getInputClass(false)}>
                         <option value="">Sin área asignada</option>
                         {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                     </select>

@@ -28,7 +28,7 @@ export const TooltipRoot = TooltipPrimitive.Root;
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
 export const TooltipContent = React.forwardRef<
-    React.ElementRef<typeof TooltipPrimitive.Content>,
+    React.ComponentRef<typeof TooltipPrimitive.Content>,
     React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
 >(({ className, sideOffset = 6, children, ...props }, ref) => (
     <TooltipPrimitive.Portal>
@@ -36,9 +36,6 @@ export const TooltipContent = React.forwardRef<
             ref={ref}
             sideOffset={sideOffset}
             className={cn(
-                // Fondo fijo slate-700/white independiente del tema — intencional
-                // (mismo patrón que GitHub/Linear): el tooltip debe leerse siempre
-                // igual sobre cualquier contenido, sin heredar tokens de superficie.
                 'z-50 max-w-[260px] select-none rounded-lg bg-slate-700 px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-lg',
                 'data-[state=delayed-open]:animate-fadeInScale',
                 className,
@@ -60,21 +57,17 @@ interface TooltipProps {
     delayDuration?: number;
 }
 
-/**
- * API de conveniencia — mantiene la misma firma (content, children, side)
- * que la versión anterior CSS-first, para no romper los usos existentes
- * (ej. LabelConTooltip). Internamente ahora es Radix: teclado (focus/blur),
- * touch (long-press en móvil vía Radix), posicionamiento con colisión
- * automática contra los bordes del viewport, y una sola instancia de
- * portal por tooltip en vez de posicionamiento absolute manual.
- */
 export const Tooltip = ({ content, children, side = 'top', delayDuration }: TooltipProps) => (
     <TooltipRoot delayDuration={delayDuration}>
         <TooltipTrigger asChild>
             {children ?? (
-                <span className="inline-flex cursor-help" tabIndex={0} aria-label="Más información">
+                <button
+                    type="button"
+                    className="inline-flex cursor-help items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"
+                    aria-label="Más información"
+                >
                     <Info className="h-3.5 w-3.5 text-text-muted transition-colors hover:text-brand-primary" />
-                </span>
+                </button>
             )}
         </TooltipTrigger>
         <TooltipContent side={side}>{content}</TooltipContent>

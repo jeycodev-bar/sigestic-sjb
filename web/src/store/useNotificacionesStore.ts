@@ -20,17 +20,17 @@ export const useNotificacionesStore = create<NotificacionesState>()((set) => ({
 
     // Confiamos en el backend para el total exacto de no leídas
     setHistorial: (notificaciones, noLeidas) =>
-        set({ notificaciones, noLeidas, cargando: false }),
+        { set({ notificaciones, noLeidas, cargando: false }); },
 
     agregarNotificacion: (notificacion) =>
-        set((state) => ({
+        { set((state) => ({
             notificaciones: [notificacion, ...state.notificaciones],
             // Toda nueva notificación en tiempo real llega como no leída
             noLeidas: state.noLeidas + 1,
-        })),
+        })); },
 
     marcarLeidaOptimista: (id) =>
-        set((state) => {
+        { set((state) => {
             // Prevenimos descontar si ya estaba leída (defensa de UI, no de API)
             const notificacion = state.notificaciones.find((n) => n.id === id);
             if (!notificacion || notificacion.leida) return state;
@@ -41,13 +41,13 @@ export const useNotificacionesStore = create<NotificacionesState>()((set) => ({
                 ),
                 noLeidas: Math.max(0, state.noLeidas - 1),
             };
-        }),
+        }); },
 
     marcarTodasLeidasOptimista: () =>
-        set((state) => ({
+        { set((state) => ({
             notificaciones: state.notificaciones.map((n) => ({ ...n, leida: true })),
             noLeidas: 0,
-        })),
+        })); },
 
-    setCargando: (estado) => set({ cargando: estado }),
+    setCargando: (estado) => { set({ cargando: estado }); },
 }));

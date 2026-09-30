@@ -4,9 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "pnpm -r --parallel run dev",
-    "build": "pnpm -r run build"
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "lint": "pnpm -r run lint",
+    "lint:fix": "pnpm -r run lint -- --fix",
+    "typecheck": "pnpm -r run typecheck",
+    "typecheck:ci": "pnpm -r run typecheck:ci"
   },
-
   "keywords": [],
   "author": "",
   "license": "ISC",

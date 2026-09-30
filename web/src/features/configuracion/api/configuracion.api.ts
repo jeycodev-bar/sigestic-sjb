@@ -1,9 +1,13 @@
 // web/src/features/configuracion/api/configuracion.api.ts
 import { api } from '../../../config/axios';
-import type { ApiResponse, Prioridad } from '../../../types';
+import type { ApiResponse } from '../../../types';
+import type { Prioridad } from '../../tickets/api/tickets.api';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
+// Configuración es el dueño de estas 3 entidades — cualquier otro feature
+// que las necesite (catalogos, tickets) las importa desde aquí, nunca
+// las redefine.
 export interface Area {
     id: string;
     nombre: string;
@@ -61,21 +65,24 @@ export const ConfiguracionAPI = {
         const r = await api.get<ApiResponse<Area[]>>('/configuracion/areas');
         return r.data.data ?? [];
     },
+
     crearArea: async (data: CrearAreaDTO): Promise<Area> => {
         const r = await api.post<ApiResponse<Area>>('/configuracion/areas', data);
-        if (!r.data.data) throw new Error('Error al crear el área');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al crear el área');
         return r.data.data;
     },
+
     actualizarArea: async (id: string, data: Partial<CrearAreaDTO>): Promise<Area> => {
         const r = await api.patch<ApiResponse<Area>>(`/configuracion/areas/${id}`, data);
-        if (!r.data.data) throw new Error('Error al actualizar el área');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al actualizar el área');
         return r.data.data;
     },
+
     cambiarEstadoArea: async (id: string, activo: boolean): Promise<Area> => {
         const r = await api.patch<ApiResponse<Area>>(
             `/configuracion/areas/${id}/estado`, { activo }
         );
-        if (!r.data.data) throw new Error('Error al cambiar estado');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al cambiar estado');
         return r.data.data;
     },
 
@@ -90,7 +97,7 @@ export const ConfiguracionAPI = {
         const r = await api.post<ApiResponse<CategoriaActivo>>(
             '/configuracion/categorias-activo', data
         );
-        if (!r.data.data) throw new Error('Error al crear la categoría');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al crear la categoría');
         return r.data.data;
     },
     actualizarCategoriaActivo: async (
@@ -99,7 +106,7 @@ export const ConfiguracionAPI = {
         const r = await api.patch<ApiResponse<CategoriaActivo>>(
             `/configuracion/categorias-activo/${id}`, data
         );
-        if (!r.data.data) throw new Error('Error al actualizar');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al actualizar');
         return r.data.data;
     },
     cambiarEstadoCategoriaActivo: async (
@@ -108,7 +115,7 @@ export const ConfiguracionAPI = {
         const r = await api.patch<ApiResponse<CategoriaActivo>>(
             `/configuracion/categorias-activo/${id}/estado`, { activo }
         );
-        if (!r.data.data) throw new Error('Error al cambiar estado');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al cambiar estado');
         return r.data.data;
     },
 
@@ -125,7 +132,7 @@ export const ConfiguracionAPI = {
         const r = await api.post<ApiResponse<CategoriaProblema>>(
             '/configuracion/categorias-problema', data
         );
-        if (!r.data.data) throw new Error('Error al crear la categoría');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al crear la categoría');
         return r.data.data;
     },
     actualizarCategoriaProblema: async (
@@ -134,7 +141,7 @@ export const ConfiguracionAPI = {
         const r = await api.patch<ApiResponse<CategoriaProblema>>(
             `/configuracion/categorias-problema/${id}`, data
         );
-        if (!r.data.data) throw new Error('Error al actualizar');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al actualizar');
         return r.data.data;
     },
     cambiarEstadoCategoriaProblema: async (
@@ -143,7 +150,7 @@ export const ConfiguracionAPI = {
         const r = await api.patch<ApiResponse<CategoriaProblema>>(
             `/configuracion/categorias-problema/${id}/estado`, { activo }
         );
-        if (!r.data.data) throw new Error('Error al cambiar estado');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al cambiar estado');
         return r.data.data;
     },
 };

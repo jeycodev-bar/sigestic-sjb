@@ -7,7 +7,6 @@ export const MANTENIMIENTO_KEY = 'mantenimientos' as const;
 
 export const useMantenimientos = (filtros: FiltrosMantenimiento = {}) => {
     return useQuery({
-        // 'lista' separa el caché de listado del caché de detalle y de próximos
         queryKey: [MANTENIMIENTO_KEY, 'lista', filtros],
         queryFn: () => MantenimientoAPI.getAll(filtros),
         placeholderData: (prev) => prev,
@@ -24,7 +23,7 @@ export const useMantenimientoDetalle = (id: string) => {
     });
 };
 
-export const useProximosMantenimientos = (dias: number = 7) => {
+export const useProximosMantenimientos = (dias = 7) => {
     return useQuery({
         queryKey: [MANTENIMIENTO_KEY, 'proximos', dias],
         queryFn: () => MantenimientoAPI.getProximos(dias),
@@ -37,7 +36,7 @@ export const useCrearMantenimiento = () => {
     return useMutation({
         mutationFn: (data: CrearMantenimientoDTO) => MantenimientoAPI.create(data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [MANTENIMIENTO_KEY] });
+            void queryClient.invalidateQueries({ queryKey: [MANTENIMIENTO_KEY] });
         },
     });
 };
@@ -48,7 +47,7 @@ export const useCambiarEstadoMantenimiento = () => {
         mutationFn: ({ id, data }: { id: string; data: CambiarEstadoDTO }) =>
             MantenimientoAPI.cambiarEstado(id, data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [MANTENIMIENTO_KEY] });
+            void queryClient.invalidateQueries({ queryKey: [MANTENIMIENTO_KEY] });
         },
     });
 };

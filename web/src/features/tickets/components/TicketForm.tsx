@@ -1,4 +1,3 @@
-//DESPUÉS DE LA INTEGRACIÓN DE ESTILOS
 // web/src/features/tickets/components/TicketForm.tsx
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -56,13 +55,13 @@ export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccess
 
     const categoriaSeleccionada = useWatch({ control, name: 'categoria_id' });
 
-    const descripcionActual = useWatch({ control, name: 'descripcion' }) ?? '';
+    const descripcionActual = useWatch({ control, name: 'descripcion' });
 
     useEffect(() => {
         if (!categoriaSeleccionada || !categorias) return;
         const categoria = categorias.find((c) => c.id === categoriaSeleccionada);
         if (categoria?.prioridad_sugerida) {
-            setValue('prioridad', categoria.prioridad_sugerida as TicketFormInputs['prioridad'], { shouldValidate: false });
+            setValue('prioridad', categoria.prioridad_sugerida, { shouldValidate: false });
         }
     }, [categoriaSeleccionada, categorias, setValue]);
 
@@ -183,23 +182,6 @@ export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccess
                     )}
                 </div>
 
-                {/* <div className="col-span-1 md:col-span-2">
-                    <LabelConTooltip
-                        htmlFor="descripcion"
-                        requerido
-                        tooltip="Cuanto más detalle des, más rápido podrá resolverlo el técnico. Incluye qué estabas haciendo y desde cuándo ocurre."
-                    >
-                        Descripción detallada
-                    </LabelConTooltip>
-                    <textarea
-                        id="descripcion"
-                        {...register('descripcion')}
-                        rows={4}
-                        placeholder="Detalla qué estabas haciendo, qué falló y desde cuándo ocurre..."
-                        className={`${inputClass(!!errors.descripcion)} resize-none`}
-                    />
-                    {errors.descripcion && <p className="mt-1 text-xs text-red-500">{errors.descripcion.message}</p>}
-                </div> */}
                 <div className="col-span-1 md:col-span-2">
                     <LabelConTooltip htmlFor="descripcion" requerido tooltip="Cuanto más detalle des, más rápido podrá resolverlo el técnico. Incluye qué estabas haciendo y desde cuándo ocurre.">
                         Descripción detallada

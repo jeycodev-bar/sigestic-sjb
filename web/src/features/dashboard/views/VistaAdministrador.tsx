@@ -14,53 +14,55 @@ import { GraficaCategorias } from '../components/GraficaCategorias';
 import { GraficaActivosPorEstado } from '../components/GraficaActivosPorEstado';
 import { PanelAlertas } from '../components/PanelAlertas';
 import { PanelMantenimientos } from '../components/PanelMantenimientos';
-import { formatearDuracion } from '../../../utils/formato.util';
-import { formatearSatisfaccion } from '../../../utils/formato.util';
-import type { DashboardAdmin } from '../../../types';
+import { TrendBadge } from '../components/TrendBadge';
+import { formatearDuracion, formatearSatisfaccion } from '../../../utils/formato.util';
+import type { DashboardAdmin } from '../api/dashboard.api';
 
 export const VistaAdministrador = ({ stats }: { stats: DashboardAdmin }) => (
     <div className="space-y-8">
         {stats.alertas.length > 0 && <PanelAlertas alertas={stats.alertas} />}
 
         <section>
-            <SectionHeader titulo="Estado actual del sistema" descripcion="Contadores en tiempo real — reflejan el estado exacto en este momento" />
+            <SectionHeader titulo="Estado actual del sistema" descripcion="Contadores en tiempo real, reflejan el estado exacto en este momento" />
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title="Total tickets" value={stats.totalTickets} subtitle="Todos los tickets registrados en el sistema" periodo="Total histórico" icon={Ticket} iconColor="text-blue-600 dark:text-blue-400" iconBg="bg-blue-500/10" />
-                <StatCard title="Pendientes" value={stats.ticketsPendientes} subtitle="Sin técnico asignado — requieren atención" periodo="Ahora mismo" icon={AlertTriangle} iconColor="text-amber-600 dark:text-amber-400" iconBg="bg-amber-500/10" alerta={stats.ticketsPendientes > 5} />
-                <StatCard title="Asignados" value={stats.ticketsAsignados} subtitle="Técnico designado pero aún no inició la atención" periodo="Ahora mismo" icon={Users} iconColor="text-indigo-600 dark:text-indigo-400" iconBg="bg-indigo-500/10" />
-                <StatCard title="En progreso" value={stats.ticketsEnProgreso} subtitle="Técnico trabajando activamente en este momento" periodo="Ahora mismo" icon={Clock} iconColor="text-blue-600 dark:text-blue-400" iconBg="bg-blue-500/10" />
+                <StatCard title="Total tickets" value={stats.totalTickets} subtitle="Todos los tickets registrados en el sistema" periodo="Total histórico" icon={Ticket} tone="blue" />
+                <StatCard title="Pendientes" value={stats.ticketsPendientes} subtitle="Sin técnico asignado — requieren atención" periodo="Ahora mismo" icon={AlertTriangle} tone="amber" alerta={stats.ticketsPendientes > 5} />
+                <StatCard title="Asignados" value={stats.ticketsAsignados} subtitle="Técnico designado pero aún no inició la atención" periodo="Ahora mismo" icon={Users} tone="indigo" />
+                <StatCard title="En progreso" value={stats.ticketsEnProgreso} subtitle="Técnico trabajando activamente en este momento" periodo="Ahora mismo" icon={Clock} tone="blue" />
+
+                <StatCard title="Bloqueados" value={stats.ticketsEnEspera} subtitle="En espera de insumos o respuesta del solicitante" periodo="Ahora mismo" icon={AlertTriangle} tone="orange" alerta={stats.ticketsEnEspera > 3} />
+                <StatCard title="Resueltos hoy" value={stats.ticketsResueltosHoy} subtitle="Marcados como resueltos desde las 00:00 de hoy" periodo="Hoy" icon={CheckCircle2} tone="emerald" />
+                <StatCard
+                    title="Críticos activos" value={stats.ticketsCriticosActivos} subtitle="Prioridad CRÍTICA en cualquier estado activo" periodo="Ahora mismo" icon={XCircle}
+                    tone={stats.ticketsCriticosActivos > 0 ? 'rose' : 'neutral'}
+                    alerta={stats.ticketsCriticosActivos > 0}
+                />
+                <StatCard
+                    title="+24h sin atender" value={stats.ticketsSinAtender24h} subtitle="Pendientes sin técnico asignado por más de 24 horas" periodo="Ahora mismo" icon={Clock}
+                    tone={stats.ticketsSinAtender24h > 0 ? 'rose' : 'neutral'}
+                    alerta={stats.ticketsSinAtender24h > 0}
+                />
             </div>
         </section>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard title="Bloqueados" value={stats.ticketsEnEspera} subtitle="En espera de insumos o respuesta del solicitante" periodo="Ahora mismo" icon={AlertTriangle} iconColor="text-orange-600 dark:text-orange-400" iconBg="bg-orange-500/10" alerta={stats.ticketsEnEspera > 3} />
-            <StatCard title="Resueltos hoy" value={stats.ticketsResueltosHoy} subtitle="Marcados como resueltos desde las 00:00 de hoy" periodo="Hoy" icon={CheckCircle2} iconColor="text-emerald-600 dark:text-emerald-400" iconBg="bg-emerald-500/10" />
-            <StatCard
-                title="Críticos activos" value={stats.ticketsCriticosActivos} subtitle="Prioridad CRÍTICA en cualquier estado activo" periodo="Ahora mismo" icon={XCircle}
-                iconColor={stats.ticketsCriticosActivos > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-text-placeholder'}
-                iconBg={stats.ticketsCriticosActivos > 0 ? 'bg-rose-500/10' : 'bg-surface-muted'}
-                alerta={stats.ticketsCriticosActivos > 0}
-            />
-            <StatCard
-                title="+24h sin atender" value={stats.ticketsSinAtender24h} subtitle="Pendientes sin técnico asignado por más de 24 horas" periodo="Ahora mismo" icon={Clock}
-                iconColor={stats.ticketsSinAtender24h > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-text-placeholder'}
-                iconBg={stats.ticketsSinAtender24h > 0 ? 'bg-rose-500/10' : 'bg-surface-muted'}
-                alerta={stats.ticketsSinAtender24h > 0}
-            />
-        </div>
 
         <section>
             <SectionHeader titulo="Calidad del servicio e inventario" descripcion="Métricas de satisfacción calculadas sobre todos los tickets cerrados con evaluación" />
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title="Tiempo promedio neto" value={formatearDuracion(stats.tiempoPromedioAtencion)} subtitle="Tiempo real de trabajo — descontando períodos en espera" periodo="Total histórico" icon={TrendingUp} iconColor="text-text-muted" iconBg="bg-surface-muted" />
-                <StatCard title="Satisfacción" value={formatearSatisfaccion(stats.satisfaccionPromedio)} subtitle="Promedio de calificaciones (1–5) de todos los tickets evaluados" periodo="Total histórico" icon={Star} iconColor="text-yellow-600 dark:text-yellow-400" iconBg="bg-yellow-500/10" />
-                <StatCard title="Total activos" value={stats.totalActivos} subtitle="Equipos TIC registrados en el inventario" periodo="Ahora mismo" icon={Monitor} iconColor="text-blue-600 dark:text-blue-400" iconBg="bg-blue-500/10" />
-                <StatCard title="En mantenimiento" value={stats.activosEnMantenimiento} subtitle={`${stats.activosOperativos} operativos — ${stats.activosEnMantenimiento} fuera de servicio`} periodo="Ahora mismo" icon={Wrench} iconColor="text-orange-600 dark:text-orange-400" iconBg="bg-orange-500/10" />
+                <StatCard title="Tiempo promedio neto" value={formatearDuracion(stats.tiempoPromedioAtencion)} subtitle="Tiempo real de trabajo — descontando períodos en espera" periodo="Total histórico" icon={TrendingUp} tone="neutral" />
+                <StatCard title="Satisfacción" value={formatearSatisfaccion(stats.satisfaccionPromedio)} subtitle="Promedio de calificaciones (1–5) de todos los tickets evaluados" periodo="Total histórico" icon={Star} tone="yellow" />
+                <StatCard title="Total activos" value={stats.totalActivos} subtitle="Equipos TIC registrados en el inventario" periodo="Ahora mismo" icon={Monitor} tone="blue" />
+                <StatCard title="En mantenimiento" value={stats.activosEnMantenimiento} subtitle={`${stats.activosOperativos} operativos — ${stats.activosEnMantenimiento} fuera de servicio`} periodo="Ahora mismo" icon={Wrench} tone="orange" />
             </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <GraficaCard titulo="Tendencia de tickets" descripcion="Tickets creados por mes — identifica meses con mayor carga de soporte" periodo="Últimos 6 meses" colSpan={2}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <GraficaCard
+                titulo="Tendencia de tickets"
+                descripcion="Tickets creados por mes — identifica meses con mayor carga de soporte"
+                periodo="Últimos 6 meses"
+                colSpan={2}
+                headerExtra={<TrendBadge data={stats.tendenciaMeses} />}
+            >
                 {stats.tendenciaMeses.length === 0 ? <EmptyChart mensaje="No hay datos de los últimos 6 meses" /> : <GraficaTendencia data={stats.tendenciaMeses} />}
             </GraficaCard>
             <GraficaCard titulo="Distribución por estado" descripcion="Proporción de tickets en cada estado del ciclo de vida — snapshot actual" periodo="Ahora mismo">
@@ -104,7 +106,6 @@ export const VistaAdministrador = ({ stats }: { stats: DashboardAdmin }) => (
                     </div>
                 )}
             </GraficaCard>
-
             <GraficaCard titulo="Equipos con más incidencias" descripcion="Top 5 equipos que han generado más tickets — candidatos a mantenimiento preventivo" periodo="Total histórico">
                 {stats.equiposConMasIncidencias.length === 0 ? (
                     <EmptyChart mensaje="Ningún ticket vinculado a un equipo aún" />

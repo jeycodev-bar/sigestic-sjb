@@ -7,7 +7,8 @@ import { toast } from 'sonner';
 import { useCrearActivo, useActualizarActivo, useCategoriasActivo } from '../hooks/useInventario';
 import { useAreas } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
-import type { Activo } from '../../../types';
+import type { Activo } from '../api/inventario.api';
+import { vacioAIndefinido } from '../../../utils/formulario.util';
 
 import { useWatch } from 'react-hook-form';
 import { CampoTextoConContador } from '../../../components/ui/CampoTextoConContador';
@@ -82,16 +83,20 @@ export const ActivoFormModal = ({ isOpen, onClose, activoEditar }: Props) => {
             categoria_id: data.categoria_id,
             area_id: data.area_id,
             estado: data.estado,
-            nombre: data.nombre || undefined,
-            numero_serie: data.numero_serie || undefined,
-            observaciones: data.observaciones || undefined,
+            // nombre: data.nombre || undefined,
+            // numero_serie: data.numero_serie || undefined,
+            // observaciones: data.observaciones || undefined,
+            nombre: vacioAIndefinido(data.nombre),
+            numero_serie: vacioAIndefinido(data.numero_serie),
+            observaciones: vacioAIndefinido(data.observaciones),
             valor_compra: data.valor_compra && data.valor_compra !== '' ? Number(data.valor_compra) : undefined,
             fecha_adquisicion: data.fecha_adquisicion && data.fecha_adquisicion !== ''
                 ? new Date(data.fecha_adquisicion).toISOString()
                 : undefined,
         };
 
-        if (esEdicion && activoEditar) {
+        // if (esEdicion && activoEditar) {
+        if (esEdicion) {
             actualizarActivo.mutate(
                 { id: activoEditar.id, data: payload },
                 {
@@ -127,45 +132,45 @@ export const ActivoFormModal = ({ isOpen, onClose, activoEditar }: Props) => {
             <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-5">
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="codigo-patrimonial" className="block text-sm font-medium text-text-muted">
                             Código Patrimonial <span className="text-red-500">*</span>
                         </label>
-                        <input {...register('codigo_patrimonial')} placeholder="Ej. PC-001-2024" className={inputClass(!!errors.codigo_patrimonial)} />
+                        <input id="codigo-patrimonial" {...register('codigo_patrimonial')} placeholder="Ej. PC-001-2024" className={inputClass(!!errors.codigo_patrimonial)} />
                         {errors.codigo_patrimonial && <p className="mt-1 text-xs text-red-500">{errors.codigo_patrimonial.message}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Nombre descriptivo</label>
-                        <input {...register('nombre')} placeholder="Ej. PC Sala de Reuniones" className={inputClass(false)} />
+                        <label htmlFor="activo-nombre" className="block text-sm font-medium text-text-muted">Nombre descriptivo</label>
+                        <input id="activo-nombre" {...register('nombre')} placeholder="Ej. PC Sala de Reuniones" className={inputClass(false)} />
                     </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="activo-marca" className="block text-sm font-medium text-text-muted">
                             Marca <span className="text-red-500">*</span>
                         </label>
-                        <input {...register('marca')} placeholder="Ej. Dell" className={inputClass(!!errors.marca)} />
+                        <input id="activo-marca" {...register('marca')} placeholder="Ej. Dell" className={inputClass(!!errors.marca)} />
                         {errors.marca && <p className="mt-1 text-xs text-red-500">{errors.marca.message}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="activo-modelo" className="block text-sm font-medium text-text-muted">
                             Modelo <span className="text-red-500">*</span>
                         </label>
-                        <input {...register('modelo')} placeholder="Ej. Latitude 5420" className={inputClass(!!errors.modelo)} />
+                        <input id="activo-modelo" {...register('modelo')} placeholder="Ej. Latitude 5420" className={inputClass(!!errors.modelo)} />
                         {errors.modelo && <p className="mt-1 text-xs text-red-500">{errors.modelo.message}</p>}
                     </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Número de Serie</label>
-                        <input {...register('numero_serie')} placeholder="Opcional" className={inputClass(false)} />
+                        <label htmlFor="activo-numero-serie" className="block text-sm font-medium text-text-muted">Número de Serie</label>
+                        <input id="activo-numero-serie" {...register('numero_serie')} placeholder="Opcional" className={inputClass(false)} />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="activo-estado" className="block text-sm font-medium text-text-muted">
                             Estado <span className="text-red-500">*</span>
                         </label>
-                        <select {...register('estado')} className={inputClass(false)}>
+                        <select id="activo-estado" {...register('estado')} className={inputClass(false)}>
                             <option value="OPERATIVO">Operativo</option>
                             <option value="EN_MANTENIMIENTO">En mantenimiento</option>
                             <option value="EN_ALMACEN">En almacén</option>
@@ -176,20 +181,20 @@ export const ActivoFormModal = ({ isOpen, onClose, activoEditar }: Props) => {
 
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="activo-categoria" className="block text-sm font-medium text-text-muted">
                             Categoría <span className="text-red-500">*</span>
                         </label>
-                        <select {...register('categoria_id')} className={inputClass(!!errors.categoria_id)}>
+                        <select id="activo-categoria" {...register('categoria_id')} className={inputClass(!!errors.categoria_id)}>
                             <option value="">Seleccionar...</option>
                             {categorias?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                         </select>
                         {errors.categoria_id && <p className="mt-1 text-xs text-red-500">{errors.categoria_id.message}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="activo-area-asignada" className="block text-sm font-medium text-text-muted">
                             Área asignada <span className="text-red-500">*</span>
                         </label>
-                        <select {...register('area_id')} className={inputClass(!!errors.area_id)}>
+                        <select id="activo-area-asignada" {...register('area_id')} className={inputClass(!!errors.area_id)}>
                             <option value="">Seleccionar...</option>
                             {areasData?.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                         </select>
@@ -199,20 +204,16 @@ export const ActivoFormModal = ({ isOpen, onClose, activoEditar }: Props) => {
 
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Fecha de adquisición</label>
-                        <input type="date" {...register('fecha_adquisicion')} className={inputClass(false)} />
+                        <label htmlFor="activo-fecha-adquisicion" className="block text-sm font-medium text-text-muted">Fecha de adquisición</label>
+                        <input id="activo-fecha-adquisicion" type="date" {...register('fecha_adquisicion')} className={inputClass(false)} />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Valor de compra (S/.)</label>
-                        <input type="number" step="0.01" min="0" {...register('valor_compra')} placeholder="0.00" className={inputClass(!!errors.valor_compra)} />
+                        <label htmlFor="activo-valor-compra" className="block text-sm font-medium text-text-muted">Valor de compra (S/.)</label>
+                        <input id="activo-valor-compra" type="number" step="0.01" min="0" {...register('valor_compra')} placeholder="0.00" className={inputClass(!!errors.valor_compra)} />
                         {errors.valor_compra && <p className="mt-1 text-xs text-red-500">{errors.valor_compra.message}</p>}
                     </div>
                 </div>
 
-                {/* <div>
-                    <label className="block text-sm font-medium text-text-muted">Observaciones</label>
-                    <textarea {...register('observaciones')} rows={3} placeholder="Estado físico, accesorios incluidos, etc." className={inputClass(false)} />
-                </div> */}
                 <CampoTextoConContador
                     id="observaciones"
                     label="Observaciones"

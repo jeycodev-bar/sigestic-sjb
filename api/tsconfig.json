@@ -1,3 +1,4 @@
+// api/tsconfig.json
 {
   "compilerOptions": {
     "rootDir": "./src",
@@ -14,10 +15,18 @@
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "typeRoots": [
-      "./src/types",
-      "./node_modules/@types"
-    ]
+    // "typeRoots": [
+    //   "./src/types",
+    //   "./node_modules/@types"
+    // ],
+    "types": [
+      "vitest/globals"
+    ],
+    "paths": {
+      "#*": [
+        "./src/*"
+      ]
+    }
   },
   "include": [
     "src/**/*"

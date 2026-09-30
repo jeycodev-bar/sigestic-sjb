@@ -1,9 +1,9 @@
 // web/src/features/dashboard/components/GraficaCategorias.tsx
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Rectangle, ResponsiveContainer } from 'recharts';
 import { useChartColors } from '../hooks/useChartColors';
 import { PALETA_GENERICA } from '../constants';
 import { EmptyChart } from './EmptyChart';
-import type { TicketsPorCategoria } from '../../../types';
+import type { TicketsPorCategoria } from '../api/dashboard.api';
 
 export const GraficaCategorias = ({ data }: { data: TicketsPorCategoria[] }) => {
     const c = useChartColors();
@@ -20,11 +20,11 @@ export const GraficaCategorias = ({ data }: { data: TicketsPorCategoria[] }) => 
                     cursor={{ fill: c.cursorFill }}
                     formatter={(v) => [v ?? 0, 'tickets']}
                 />
-                <Bar dataKey="cantidad" radius={[0, 4, 4, 0]}>
-                    {data.map((_, i) => (
-                        <Cell key={i} fill={PALETA_GENERICA[i % PALETA_GENERICA.length] ?? '#3b82f6'} />
-                    ))}
-                </Bar>
+                <Bar
+                    dataKey="cantidad"
+                    radius={[0, 4, 4, 0]}
+                    shape={(props) => <Rectangle {...props} fill={PALETA_GENERICA[props.index % PALETA_GENERICA.length] ?? '#3b82f6'} />}
+                />
             </BarChart>
         </ResponsiveContainer>
     );

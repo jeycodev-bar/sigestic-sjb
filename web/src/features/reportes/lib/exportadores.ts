@@ -64,7 +64,8 @@ export function exportarPDF<T extends FilaPlana>({
         body: datos.map((fila) =>
             columnas.map((c) => {
                 const val = fila[c.dataKey];
-                return val === null || val === undefined ? '—' : String(val);
+                // return val === null || val === undefined ? '—' : String(val);
+                return val === null ? '—' : String(val);
             })
         ),
         styles: { fontSize: 8, cellPadding: 2 },
@@ -100,7 +101,8 @@ export function exportarExcel<T extends FilaPlana>({
     const filas = datos.map((fila) =>
         columnas.map((c) => {
             const val = fila[c.dataKey];
-            return val === null || val === undefined ? '—' : sanitizarCeldaExcel(val);
+            // return val === null || val === undefined ? '—' : sanitizarCeldaExcel(val);
+            return val === null ? '—' : sanitizarCeldaExcel(val);
         })
     );
 

@@ -1,9 +1,10 @@
 // web/src/features/dashboard/components/GraficaPrioridad.tsx
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Rectangle, ResponsiveContainer } from 'recharts';
 import { useChartColors } from '../hooks/useChartColors';
 import { COLORES_PRIORIDAD } from '../constants';
+import { campoDePayload, esPrioridad } from '../lib/payloadGuards';
 import { EmptyChart } from './EmptyChart';
-import type { TicketsPorPrioridad } from '../../../types';
+import type { TicketsPorPrioridad } from '../api/dashboard.api';
 
 export const GraficaPrioridad = ({ data }: { data: TicketsPorPrioridad[] }) => {
     const c = useChartColors();
@@ -20,11 +21,15 @@ export const GraficaPrioridad = ({ data }: { data: TicketsPorPrioridad[] }) => {
                     cursor={{ fill: c.cursorFill }}
                     formatter={(v) => [v ?? 0, 'tickets']}
                 />
-                <Bar dataKey="cantidad" radius={[4, 4, 0, 0]}>
-                    {data.map((e) => (
-                        <Cell key={e.prioridad} fill={COLORES_PRIORIDAD[e.prioridad] ?? '#94a3b8'} />
-                    ))}
-                </Bar>
+                <Bar
+                    dataKey="cantidad"
+                    radius={[4, 4, 0, 0]}
+                    shape={(props) => {
+                        const prioridad = campoDePayload(props.payload, 'prioridad');
+                        const color = prioridad && esPrioridad(prioridad) ? COLORES_PRIORIDAD[prioridad] : '#94a3b8';
+                        return <Rectangle {...props} fill={color} />;
+                    }}
+                />
             </BarChart>
         </ResponsiveContainer>
     );

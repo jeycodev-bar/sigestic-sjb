@@ -1,5 +1,5 @@
 // web/src/components/ui/CampanaNotificaciones.tsx
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellOff, CheckCheck, Loader2 } from 'lucide-react';
 import { useNotificacionesStore } from '../../store/useNotificacionesStore';
@@ -23,8 +23,8 @@ export const CampanaNotificaciones = () => {
     const marcarLeidaOptimista = useNotificacionesStore((state) => state.marcarLeidaOptimista);
     const marcarTodasLeidasOptimista = useNotificacionesStore((state) => state.marcarTodasLeidasOptimista);
 
-    const togglePopover = useCallback(() => setPopoverOpen((prev) => !prev), []);
-    const cerrarPopover = useCallback(() => setPopoverOpen(false), []);
+    const togglePopover = useCallback(() => { setPopoverOpen((prev) => !prev); }, []);
+    const cerrarPopover = useCallback(() => { setPopoverOpen(false); }, []);
 
     useClickOutside(containerRef, popoverOpen, cerrarPopover);
 
@@ -33,7 +33,7 @@ export const CampanaNotificaciones = () => {
 
         if (!item.leida) {
             marcarLeidaOptimista(item.id);
-            notificacionService.marcarLeida(item.id).catch((error) => {
+            notificacionService.marcarLeida(item.id).catch((error: unknown) => {
                 console.error('Error al sincronizar lectura en backend:', error);
             });
         }
@@ -44,7 +44,7 @@ export const CampanaNotificaciones = () => {
         if (item.ticketId) {
             navigate(`/tickets/${item.ticketId}`);
         } else if (item.mantenimientoId) {
-            navigate('/mantenimientos');
+            navigate(`/mantenimientos/${item.mantenimientoId}`);
         }
     };
 
@@ -119,10 +119,21 @@ export const CampanaNotificaciones = () => {
                         ) : (
                             notificaciones.map((item: PayloadNotificacion) => {
                                 const { icono } = obtenerConfigVisual(item.tipo);
+
+                                const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleClickNotificacion(item);
+                                    }
+                                };
+
                                 return (
                                     <div
                                         key={item.id}
-                                        onClick={() => handleClickNotificacion(item)}
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => { handleClickNotificacion(item); }}
+                                        onKeyDown={handleKeyDown}
                                         className={`flex items-start gap-3 p-3.5 transition-colors cursor-pointer ${!item.leida ? 'bg-brand-primary/5 hover:bg-brand-primary/10' : 'hover:bg-surface-hover'
                                             }`}
                                     >

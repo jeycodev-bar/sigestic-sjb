@@ -1,7 +1,6 @@
 // web/src/features/notificaciones/api/notificacion.service.ts
 import { api } from '../../../config/axios';
 import type { PayloadNotificacion } from '../../../config/socketEvents';
-// import type { PaginationMeta } from '../../../hooks/usePagination'; // Si pusiste la interfaz aquí
 import type { PaginationMeta } from '../../../types/index';
 
 interface RespuestaHistorial {
@@ -24,9 +23,12 @@ export const notificacionService = {
 
         return {
             // Confiamos 100% en el contrato del backend
-            notificaciones: response.data.data ?? [],
-            noLeidas: response.data.meta?.noLeidas ?? 0,
-            pagination: response.data.meta?.pagination,
+            // notificaciones: response.data.data ?? [],
+            // noLeidas: response.data.meta?.noLeidas ?? 0,
+            // pagination: response.data.meta?.pagination,
+            notificaciones: response.data.data,
+            noLeidas: response.data.meta.noLeidas,
+            pagination: response.data.meta.pagination,
         };
     },
 

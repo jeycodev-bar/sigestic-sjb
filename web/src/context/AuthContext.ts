@@ -1,6 +1,6 @@
 // web/src/context/AuthContext.tsx
 import { createContext } from 'react';
-import type { Usuario } from '../types';
+import type { Usuario } from '../features/usuarios/api/usuarios.api';
 
 export interface AuthContextType {
     user: Usuario | null;

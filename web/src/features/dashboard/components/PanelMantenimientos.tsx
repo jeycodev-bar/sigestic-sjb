@@ -1,7 +1,7 @@
 // web/src/features/dashboard/components/PanelMantenimientos.tsx
 import { Calendar } from 'lucide-react';
 import { formatearFechaCorta } from '../../../utils/formato.util';
-import type { MantenimientoProximo } from '../../../types';
+import type { MantenimientoProximo } from '../api/dashboard.api';
 
 interface Props {
     mantenimientos: MantenimientoProximo[];

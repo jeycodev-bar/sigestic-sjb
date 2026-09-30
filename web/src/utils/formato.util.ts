@@ -116,3 +116,31 @@ export const obtenerPrimerDiaMesLocal = (): string => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 };
+
+// ══════════════════════════════════════════════════════════════════════════
+// PRESENTACIÓN — Cuenta regresiva en el login
+// ══════════════════════════════════════════════════════════════════════════
+/** 
+ * Segundos → "Xh Ym Zs" o "Ym Zs" legible.
+ * Oculta las horas o minutos si son cero para una interfaz más limpia.
+ */
+export const formatearCuentaRegresiva = (totalSegundos: number): string => {
+    if (!totalSegundos || totalSegundos <= 0) return '0s';
+
+    const horas = Math.floor(totalSegundos / 3600);
+    const minutos = Math.floor((totalSegundos % 3600) / 60);
+    const segundos = Math.floor(totalSegundos % 60);
+
+    if (horas > 0) {
+        // Ejemplo: 23h 51m 32s
+        return `${horas}h ${minutos.toString().padStart(2, '0')}m ${segundos.toString().padStart(2, '0')}s`;
+    }
+
+    if (minutos > 0) {
+        // Ejemplo: 15m 05s
+        return `${minutos}m ${segundos.toString().padStart(2, '0')}s`;
+    }
+
+    // Ejemplo: 45s
+    return `${segundos}s`;
+};

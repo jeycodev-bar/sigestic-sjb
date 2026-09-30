@@ -1,111 +1,104 @@
-// // web/src/features/dashboard/components/StatCard.tsx
-// import type { LucideIcon } from 'lucide-react';
-
-// interface StatCardProps {
-//     title: string;
-//     value: string | number;
-//     // Subtítulo secundario (ej: "24 operativos")
-//     subtitle?: string;
-//     // Contexto temporal explícito (ej: "Hoy", "Total histórico", "Acumulado")
-//     periodo?: string;
-//     icon: LucideIcon;
-//     iconColor: string;
-//     iconBg: string;
-//     // Resalta la card si el valor es problemático
-//     alerta?: boolean;
-// }
-
-// export const StatCard = ({
-//     title,
-//     value,
-//     subtitle,
-//     periodo,
-//     icon: Icon,
-//     iconColor,
-//     iconBg,
-//     alerta = false,
-// }: StatCardProps) => (
-//     <div className={`
-//         bg-white rounded-xl border shadow-sm p-5 flex items-start gap-4
-//         transition-all
-//         ${alerta
-//             ? 'border-red-200 bg-red-50/30'
-//             : 'border-gray-200'
-//         }
-//     `}>
-//         <div className={`h-11 w-11 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0`}>
-//             <Icon className={`h-5 w-5 ${iconColor}`} />
-//         </div>
-//         <div className="min-w-0 flex-1">
-//             <p className="text-xs font-medium text-gray-500 uppercase tracking-wide truncate">
-//                 {title}
-//             </p>
-//             <p className={`text-2xl font-bold mt-0.5 leading-none ${alerta ? 'text-red-700' : 'text-gray-900'}`}>
-//                 {value}
-//             </p>
-//             {/* Subtítulo descriptivo */}
-//             {/* {subtitle && (
-//                 <p className="text-xs text-gray-400 mt-1 truncate">{subtitle}</p>
-//             )} */}
-//             {/* Subtítulo descriptivo: Cambiamos truncate por line-clamp-2 y text-pretty */}
-//             {subtitle && (
-//                 <p className="text-xs text-gray-400 mt-1 line-clamp-2 text-pretty">
-//                     {subtitle}
-//                 </p>
-//             )}
-//             {/* Etiqueta de período — siempre visible, nunca ambigua */}
-//             {periodo && (
-//                 <span className="inline-block mt-1.5 text-xs font-medium text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
-//                     {periodo}
-//                 </span>
-//             )}
-//         </div>
-//     </div>
-// );
-
-
-
-
-
 // web/src/features/dashboard/components/StatCard.tsx
-import type { LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type ElementType, type CSSProperties } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { TONE_ICON_BOX, type Tone } from '../../../components/ui/tokens';
 
+/**
+ * PRO-polish devuelto tras la reversión anterior, más dos adiciones:
+ *
+ * 1) `onClick` opcional — el componente ya sabe comportarse como control
+ *    interactivo (button, cursor, elevación, flecha, foco) para cuando en
+ *    sesiones futuras se conecte la navegación al módulo correspondiente.
+ *    Hoy nadie lo pasa (cero wiring), así que las 20 tarjetas del
+ *    dashboard siguen siendo <div> no clickeables — el pulido de hover
+ *    "vivo" (borde/sombra) se mantiene SIEMPRE, con o sin onClick; lo que
+ *    solo aparece CON onClick es la elevación, la flecha y el cursor,
+ *    porque prometerle al usuario que algo es clickeable sin serlo es
+ *    justamente el tipo de affordance engañoso que hay que evitar.
+ *
+ * 2) Pulso de valor: useDashboardStats refresca cada 2 minutos — cuando
+ *    `value` cambia de verdad (no en el montaje inicial), la tarjeta
+ *    hace un pulso de anillo de 700ms. Comunica "esto se acaba de
+ *    actualizar" sin necesidad de que el usuario compare números a ojo.
+ */
 interface StatCardProps {
     title: string;
     value: string | number;
     subtitle?: string;
     periodo?: string;
-    icon: LucideIcon;
-    iconColor: string;
-    iconBg: string;
+    icon: ElementType;
+    tone?: Tone;
     alerta?: boolean;
+    /** Opcional y sin uso todavía — preparado para navegación al módulo correspondiente en una sesión futura */
+    onClick?: () => void;
 }
 
 export const StatCard = ({
-    title, value, subtitle, periodo, icon: Icon, iconColor, iconBg, alerta = false,
-}: StatCardProps) => (
-    <div className={`
-        bg-surface-main rounded-xl border shadow-sm p-5 flex items-start gap-4 transition-all
-        ${alerta ? 'border-rose-500/30 bg-rose-500/5' : 'border-ui-border'}
-    `}>
-        <div className={`h-11 w-11 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0`}>
-            <Icon className={`h-5 w-5 ${iconColor}`} />
-        </div>
-        <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-text-muted uppercase tracking-wide truncate">
-                {title}
-            </p>
-            <p className={`text-2xl font-bold mt-0.5 leading-none ${alerta ? 'text-rose-700 dark:text-rose-400' : 'text-text-main'}`}>
-                {value}
-            </p>
-            {subtitle && (
-                <p className="text-xs text-text-muted mt-1 line-clamp-2 text-pretty">{subtitle}</p>
+    title, value, subtitle, periodo, icon: Icon, tone = 'brand', alerta = false, onClick,
+}: StatCardProps) => {
+    const interactive = !!onClick;
+
+    const [isPulsing, setIsPulsing] = useState(false);
+    const prevValueRef = useRef(value);
+
+    useEffect(() => {
+        if (prevValueRef.current !== value) {
+            prevValueRef.current = value;
+            setIsPulsing(true);
+            const timeout = setTimeout(() => { setIsPulsing(false); }, 700);
+            return () => { clearTimeout(timeout); };
+        }
+    }, [value]);
+
+    const pulseStyle: CSSProperties = alerta
+        ? { '--pulse-color': 'rgb(var(--warning) / 0.35)' } as CSSProperties
+        : { '--pulse-color': 'rgb(var(--brand-primary) / 0.35)' } as CSSProperties;
+
+    const Wrapper = interactive ? 'button' : 'div';
+
+    const containerClassName = `
+        group relative flex w-full items-start gap-4 rounded-xl border p-5 text-left shadow-sm
+        transition-all duration-200 animate-fadeInScale
+        bg-surface-main hover:shadow-md
+        ${alerta ? 'border-rose-500/30 bg-rose-500/5' : 'border-ui-border hover:border-brand-primary/30'}
+        ${isPulsing ? 'animate-valuePulse' : ''}
+        ${interactive ? 'cursor-pointer hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary' : ''}
+    `.trim().replace(/\s+/g, ' ');
+
+    return (
+        <Wrapper
+            type={interactive ? 'button' : undefined}
+            onClick={onClick}
+            style={pulseStyle}
+            className={containerClassName}
+        >
+            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110 ${TONE_ICON_BOX[tone]}`}>
+                <Icon className="h-5 w-5" aria-hidden />
+            </div>
+
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold uppercase tracking-wide text-text-muted">
+                    {title}
+                </p>
+                <p className={`mt-0.5 text-2xl font-bold leading-none ${alerta ? 'text-rose-700 dark:text-rose-400' : 'text-text-main'}`}>
+                    {value}
+                </p>
+                {subtitle && (
+                    <p className="mt-1 text-xs text-text-muted line-clamp-2 text-pretty">{subtitle}</p>
+                )}
+                {periodo && (
+                    <span className="mt-1.5 inline-block rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-text-muted">
+                        {periodo}
+                    </span>
+                )}
+            </div>
+
+            {interactive && (
+                <ChevronRight
+                    className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-text-placeholder opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                    aria-hidden
+                />
             )}
-            {periodo && (
-                <span className="inline-block mt-1.5 text-xs font-medium text-text-muted bg-surface-muted px-1.5 py-0.5 rounded">
-                    {periodo}
-                </span>
-            )}
-        </div>
-    </div>
-);
+        </Wrapper>
+    );
+};

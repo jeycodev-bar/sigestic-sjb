@@ -1,5 +1,5 @@
 // web/src/features/tickets/utils/ticketAcciones.ts
-import type { Ticket } from '../../../types';
+import type { Ticket } from '../api/tickets.api';
 
 export type RolFrontend = 'SOLICITANTE' | 'TECNICO' | 'ADMINISTRADOR';
 
@@ -134,23 +134,45 @@ export function obtenerAccionesTicket(
     }
 
     // ── Flujo solicitante ──────────────────────────────────────────────────────
-    if (rol === 'SOLICITANTE') {
-        if (ticket.estado === 'PENDIENTE') {
-            return {
-                esEstadoFinal,
-                primaria: { tipo: 'cancelar', label: 'Cancelar', variante: 'danger' },
-                secundarias: [],
-            };
-        }
-        if (ticket.estado === 'RESUELTO') {
-            return {
-                esEstadoFinal,
-                primaria: { tipo: 'evaluar', label: 'Evaluar', variante: 'primary' },
-                secundarias: [],
-            };
-        }
-        return SIN_ACCIONES(esEstadoFinal); // ASIGNADO / EN_PROGRESO / EN_ESPERA
-    }
+    // if (rol === 'SOLICITANTE') {
+    //     if (ticket.estado === 'PENDIENTE') {
+    //         return {
+    //             esEstadoFinal,
+    //             primaria: { tipo: 'cancelar', label: 'Cancelar', variante: 'danger' },
+    //             secundarias: [],
+    //         };
+    //     }
+    //     if (ticket.estado === 'RESUELTO') {
+    //         return {
+    //             esEstadoFinal,
+    //             primaria: { tipo: 'evaluar', label: 'Evaluar', variante: 'primary' },
+    //             secundarias: [],
+    //         };
+    //     }
+    //     return SIN_ACCIONES(esEstadoFinal); // ASIGNADO / EN_PROGRESO / EN_ESPERA
+    // }
 
-    return SIN_ACCIONES(esEstadoFinal);
+    // return SIN_ACCIONES(esEstadoFinal);
+    
+    // ── Flujo solicitante ──────────────────────────────────────────────────────
+    // rol solo puede ser 'SOLICITANTE' en este punto: los otros dos valores
+    // de RolFrontend ya retornaron en los bloques anteriores — TypeScript
+    // lo deduce por eliminación exhaustiva del union de 3 literales, por
+    // eso el `if (rol === 'SOLICITANTE')` anterior era una comparación
+    // siempre verdadera, no una guarda real.
+    if (ticket.estado === 'PENDIENTE') {
+        return {
+            esEstadoFinal,
+            primaria: { tipo: 'cancelar', label: 'Cancelar', variante: 'danger' },
+            secundarias: [],
+        };
+    }
+    if (ticket.estado === 'RESUELTO') {
+        return {
+            esEstadoFinal,
+            primaria: { tipo: 'evaluar', label: 'Evaluar', variante: 'primary' },
+            secundarias: [],
+        };
+    }
+    return SIN_ACCIONES(esEstadoFinal); // ASIGNADO / EN_PROGRESO / EN_ESPERA
 }

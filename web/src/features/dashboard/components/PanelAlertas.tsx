@@ -1,6 +1,6 @@
 // web/src/features/dashboard/components/PanelAlertas.tsx
 import { Bell, XCircle, AlertTriangle, Info } from 'lucide-react';
-import type { AlertaOperativa } from '../../../types';
+import type { AlertaOperativa } from '../api/dashboard.api';
 
 const ALERTA_CONFIG = {
     critico: { icon: XCircle, className: 'bg-rose-500/5 border-rose-500/20 text-rose-700 dark:text-rose-400' },
@@ -12,16 +12,19 @@ export const PanelAlertas = ({ alertas }: { alertas: AlertaOperativa[] }) => (
     <div className="space-y-2">
         <div className="flex items-center gap-1.5 mb-2">
             <Bell className="h-3.5 w-3.5 text-text-muted" />
-            <h2 className="text-xs font-semibold text-text-muted uppercase tracking-wide">
-                Alertas operativas — requieren atención
+            <h2 className="text-xs font-semibold text-text-muted tracking-wide">
+                Alertas operativas que requieren atención inmediata
             </h2>
         </div>
         {alertas.map((alerta, i) => {
             const conf = ALERTA_CONFIG[alerta.tipo];
             const Icon = conf.icon;
             return (
-                <div key={i} className={`flex items-start gap-3 p-3.5 rounded-xl border ${conf.className}`}>
-                    <Icon className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                <div
+                    key={i}
+                    className={`flex items-start gap-3 p-3.5 rounded-xl border-double border-2
+                    ${conf.className}`}>
+                    <Icon className="h-6 w-6 flex-shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold">{alerta.titulo}</p>
                         <p className="text-xs mt-0.5 opacity-80">{alerta.detalle}</p>

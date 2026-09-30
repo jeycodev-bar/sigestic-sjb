@@ -35,7 +35,7 @@ const MenuPerfil = () => {
         navigate('/login', { replace: true });
     }, [logout, navigate]);
 
-    const toggleMenu = useCallback(() => setIsOpen((prev) => !prev), []);
+    const toggleMenu = useCallback(() => { setIsOpen((prev) => !prev); }, []);
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {

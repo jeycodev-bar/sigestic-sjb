@@ -2,13 +2,83 @@
 import { api } from '../../../config/axios';
 import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
 import type { PaginatedResult } from '../../../utils/api-pagination.util';
-import type {
-    ApiResponse,
-    Ticket,
-    Prioridad
-} from '../../../types';
+import type { ApiResponse } from '../../../types';
 
-// ── DTOs y Tipos de detalle ───────────────────────────────────────────────────
+// ── Enums propios del dominio — tickets es el dueño ───────────────────────────
+export type EstadoTicket =
+    | 'PENDIENTE' | 'ASIGNADO' | 'EN_PROGRESO'
+    | 'EN_ESPERA' | 'RESUELTO' | 'CERRADO' | 'CANCELADO';
+
+export type Prioridad = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
+
+export type TipoAccion =
+    | 'CREACION' | 'ASIGNACION' | 'CAMBIO_ESTADO'
+    | 'COMENTARIO' | 'RESOLUCION' | 'EVALUACION';
+
+// ── Proyecciones ligeras de relaciones — reflejan EXACTAMENTE lo que el
+// backend selecciona (INCLUDE_TICKET_LISTA), no la entidad completa del
+// dueño real. Usar Usuario/Area/CategoriaProblema/Activo completos aquí
+// sería un "type lie": TypeScript prometería campos (rol, email, prioridad
+// sugerida, etc.) que el payload real nunca envía en este endpoint.
+export interface SolicitanteEnTicket {
+    id: string;
+    nombre: string;
+    email: string;
+}
+
+export interface TecnicoEnTicket {
+    id: string;
+    nombre: string;
+}
+
+export interface CategoriaEnTicket {
+    id: string;
+    nombre: string;
+}
+
+export interface AreaEnTicket {
+    id: string;
+    nombre: string;
+}
+
+export interface ActivoEnTicket {
+    id: string;
+    codigo_patrimonial: string;
+    marca: string;
+    modelo: string;
+    estado: string;
+    imagen_url: string | null;
+    area: { nombre: string } | null;
+}
+
+// ── Entidad raíz — tickets es el dueño. Cualquier otro feature que
+// necesite referenciar un Ticket importa desde aquí.
+export interface Ticket {
+    id: string;
+    numero_ticket: string;
+    titulo: string;
+    descripcion: string;
+    prioridad: Prioridad;
+    estado: EstadoTicket;
+    fecha_creacion: string;
+    fecha_asignacion: string | null;
+    fecha_resolucion: string | null;
+    solucion_aplicada: string | null;
+    tiempo_atencion_min: number | null;
+
+    solicitante_id: string;
+    solicitante: SolicitanteEnTicket | null;
+    tecnico_id: string | null;
+    tecnico: TecnicoEnTicket | null;
+    categoria_id: string;
+    categoria: CategoriaEnTicket | null;
+    area_id: string;
+    area: AreaEnTicket | null;
+    activo_id: string | null;
+    activo: ActivoEnTicket | null;
+}
+
+// ── DTOs y tipos de detalle ────────────────────────────────────────────────
 export interface CreateTicketDTO {
     titulo: string;
     descripcion: string;
@@ -49,18 +119,9 @@ export interface EvaluacionTicket {
     fecha: string;
 }
 
-export interface ActivoEnTicket {
-    id: string;
-    codigo_patrimonial: string;
-    marca: string;
-    modelo: string;
-    estado: string;
-    imagen_url: string | null;   // ← NUEVO
-    area: { nombre: string } | null;
-}
-
-export interface TicketDetalle extends Omit<Ticket, 'activo'> {
-    activo: ActivoEnTicket | null;
+// TicketDetalle ya no necesita Omit — el Ticket base ya usa ActivoEnTicket
+// correctamente, así que TicketDetalle simplemente extiende sin overrides.
+export interface TicketDetalle extends Ticket {
     seguimientos: SeguimientoTicket[];
     adjuntos: AdjuntoTicket[];
     evaluacion: EvaluacionTicket | null;
@@ -71,10 +132,7 @@ export interface VincularActivoResponse {
     advertencia: string | null;
 }
 
-// ── Tipos de filtros ─────────────────────────────────────────────
-export type EstadoTicketStr =
-    | 'PENDIENTE' | 'ASIGNADO' | 'EN_PROGRESO'
-    | 'EN_ESPERA' | 'RESUELTO' | 'CERRADO' | 'CANCELADO';
+export type EstadoTicketStr = EstadoTicket; // alias de compatibilidad
 
 export interface FiltrosTicketFrontend {
     page?: number;
@@ -86,13 +144,9 @@ export interface FiltrosTicketFrontend {
     tecnico_id?: string;
 }
 
-/**
- * Alias mantenido por compatibilidad — otros módulos (useTickets.ts) importan
- * este nombre. Es el mismo shape que PaginatedResult<T> del helper compartido.
- */
 export type PaginatedTicketsResult = PaginatedResult<Ticket>;
 
-// ── API ───────────────────────────────────────────────────────────────────────
+// ── API — sin cambios respecto a lo que ya tenías ─────────────────────────
 export const TicketsAPI = {
     obtenerTodos: async (
         filtros: FiltrosTicketFrontend = {}
@@ -103,19 +157,19 @@ export const TicketsAPI = {
 
     getById: async (id: string): Promise<TicketDetalle> => {
         const { data: response } = await api.get<ApiResponse<TicketDetalle>>(`/tickets/${id}`);
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
     create: async (dataDto: CreateTicketDTO): Promise<Ticket> => {
         const { data: response } = await api.post<ApiResponse<Ticket>>('/tickets', dataDto);
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
     tomarTicket: async (id: string): Promise<Ticket> => {
         const { data: response } = await api.patch<ApiResponse<Ticket>>(`/tickets/${id}/tomar`);
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -124,13 +178,13 @@ export const TicketsAPI = {
             `/tickets/${params.id}/asignar`,
             { tecnico_id: params.tecnico_id }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
     iniciarTrabajo: async (id: string): Promise<Ticket> => {
         const { data: response } = await api.patch<ApiResponse<Ticket>>(`/tickets/${id}/iniciar`);
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -139,13 +193,13 @@ export const TicketsAPI = {
             `/tickets/${params.id}/espera`,
             { motivo: params.motivo }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
     reanudar: async (id: string): Promise<Ticket> => {
         const { data: response } = await api.patch<ApiResponse<Ticket>>(`/tickets/${id}/reanudar`);
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -154,7 +208,7 @@ export const TicketsAPI = {
             `/tickets/${params.id}/resolver`,
             { solucion_aplicada: params.solucion_aplicada }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -163,7 +217,7 @@ export const TicketsAPI = {
             `/tickets/${params.id}/cerrar`,
             { calificacion: params.calificacion, comentario: params.comentario }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -172,7 +226,7 @@ export const TicketsAPI = {
             `/tickets/${params.id}/cancelar`,
             { motivo: params.motivo }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -181,7 +235,7 @@ export const TicketsAPI = {
             `/tickets/${params.id}/comentarios`,
             { comentario: params.comentario, es_publico: params.es_publico }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 
@@ -190,7 +244,7 @@ export const TicketsAPI = {
             `/tickets/${params.ticketId}/activo`,
             { activo_id: params.activoId }
         );
-        if (!response.success || !response.data) throw new Error(response.error || 'Violación de contrato: Sin data');
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },
 };

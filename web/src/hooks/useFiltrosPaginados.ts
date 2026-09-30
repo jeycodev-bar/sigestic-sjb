@@ -21,7 +21,6 @@ interface OpcionesFiltrosPaginados {
  *
  *   useTickets(filtros); // filtros ya incluye page + limit mezclados
  */
-// export function useFiltrosPaginados<F extends Record<string, unknown>>( //(ANTES->LUEGO|.>)
 export function useFiltrosPaginados<F extends object>(
     filtrosBase: F,
     opciones?: OpcionesFiltrosPaginados

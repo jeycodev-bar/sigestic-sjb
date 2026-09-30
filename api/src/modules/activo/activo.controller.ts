@@ -1,0 +1,222 @@
+// api/src/modules/activo/activo.controller.ts
+import type { Request, Response, NextFunction } from 'express';
+import { ActivoService } from './activo.service.js';
+import { ValidationError, NotFoundError } from '#shared/errors/index.js';
+import prisma from '#shared/config/prisma.js';
+import { extraerParamId, usuarioAutenticado } from '#shared/utils/request.utils.js';
+import type {
+    FiltrosActivoDTO,
+    CrearActivoDTO,
+    ActualizarActivoDTO,
+    RegistrarTrasladoDTO,
+    CambiarEstadoActivoDTO,
+} from './activo.schema.js';
+
+export class ActivoController {
+
+    static async obtenerActivos(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            // Los filtros vienen de req.validated.query (validados por Zod)
+            const filtros = (req.validated?.query ?? {}) as FiltrosActivoDTO;
+
+            const resultado = await ActivoService.obtenerTodos(filtros);
+
+            // Estructura Envelope estandarizada: { success, data, meta }
+            res.status(200).json({
+                success: true,
+                data: resultado.data,
+                meta: { pagination: resultado.pagination },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async obtenerActivoPorId(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            const activo = await ActivoService.obtenerPorId(id);
+            res.json({ success: true, data: activo });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async crearActivo(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const nuevoActivo = await ActivoService.crear(req.body as CrearActivoDTO);
+            res.status(201).json({
+                success: true,
+                data: nuevoActivo,
+                message: 'Activo registrado exitosamente',
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async actualizarActivo(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            const activoActualizado = await ActivoService.actualizar(
+                id,
+                req.body as ActualizarActivoDTO
+            );
+            res.json({ success: true, data: activoActualizado });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async registrarTraslado(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            // req.usuario está garantizado por AuthMiddleware.verifyToken,
+            // que corre antes de este controlador en la definición de rutas.
+            // const usuarioId = req.usuario!.id;
+            const usuarioId = usuarioAutenticado(req).id;
+
+            const resultado = await ActivoService.registrarTraslado(
+                id,
+                req.body as RegistrarTrasladoDTO,
+                usuarioId
+            );
+            res.json({
+                success: true,
+                data: resultado,
+                message: 'Traslado registrado correctamente',
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async obtenerEstadisticas(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const stats = await ActivoService.obtenerEstadisticas();
+            res.json({ success: true, data: stats });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async obtenerCategorias(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const categorias = await ActivoService.obtenerCategorias();
+            res.json({ success: true, data: categorias });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async asignarUsuario(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            const { usuario_id } = req.body as { usuario_id: string | null };
+
+            if (usuario_id !== null && typeof usuario_id !== 'string') {
+                next(new ValidationError('usuario_id debe ser un UUID o null'));
+                return;
+            }
+
+            const resultado = await ActivoService.asignarUsuario(id, usuario_id);
+
+            res.json({
+                success: true,
+                data: resultado.activo,
+                advertencia: resultado.advertencia,
+                message: usuario_id
+                    ? 'Usuario asignado correctamente'
+                    : 'Asignación removida correctamente',
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async obtenerUsuariosPorArea(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            // Verificamos que el activo existe y obtenemos su area_id
+            const activo = await prisma.activo.findUnique({
+                where: { id },
+                select: { area_id: true },
+            });
+            if (!activo) {
+                next(new NotFoundError('Activo'));
+                return;
+            }
+
+            const usuarios = await ActivoService.obtenerUsuariosPorArea(activo.area_id);
+            res.json({ success: true, data: usuarios });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async cambiarEstado(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            const activo = await ActivoService.cambiarEstado(
+                id,
+                req.body as CambiarEstadoActivoDTO,
+                // req.usuario!.rol
+                usuarioAutenticado(req).rol
+            );
+
+            res.json({
+                success: true,
+                data: activo,
+                message: `Estado actualizado a ${activo.estado}`,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    // Métodos de imagen ──────────────────────────────────────────────────────
+    static async subirImagen(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            if (!req.file) {
+                next(new ValidationError('No se recibió ningún archivo'));
+                return;
+            }
+
+            const resultado = await ActivoService.subirImagen(id, req.file.path);
+            res.json({
+                success: true,
+                data: resultado,
+                message: 'Imagen actualizada correctamente',
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async eliminarImagen(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+
+            await ActivoService.eliminarImagen(id);
+            res.json({ success: true, message: 'Imagen eliminada correctamente' });
+        } catch (error) {
+            next(error);
+        }
+    }
+}

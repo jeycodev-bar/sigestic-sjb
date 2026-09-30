@@ -45,7 +45,7 @@ export const usePagination = ({
         });
     }, []);
 
-    const resetPage = useCallback(() => setPage(1), []);
+    const resetPage = useCallback(() => { setPage(1); }, []);
 
     const changeLimit = useCallback((newLimit: number) => {
         setLimit(newLimit);

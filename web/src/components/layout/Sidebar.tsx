@@ -63,7 +63,7 @@ export const Sidebar: React.FC = () => {
 
     // ─── Memoización de Datos
     const filteredMenu = useMemo(() => {
-        return MENU_ITEMS.filter((item) => user && item.roles.includes(user.rol as Rol));
+        return MENU_ITEMS.filter((item) => user && item.roles.includes(user.rol));
     }, [user]);
 
     const areaNombre = useMemo(() => {
@@ -81,7 +81,7 @@ export const Sidebar: React.FC = () => {
         <>
             {/* ── Botón Flotante para Móviles ── */}
             <button
-                onClick={() => setIsMobileOpen(true)}
+                onClick={() => { setIsMobileOpen(true); }}
                 className="md:hidden fixed top-4 left-4 z-40 p-2 rounded-lg bg-surface-main border border-ui-border shadow-sm text-text-main hover:bg-surface-hover transition-colors"
                 aria-label="Abrir menú"
             >
@@ -92,7 +92,7 @@ export const Sidebar: React.FC = () => {
             {isMobileOpen && (
                 <div
                     className="md:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-sm transition-opacity"
-                    onClick={() => setIsMobileOpen(false)}
+                    onClick={() => { setIsMobileOpen(false); }}
                     aria-hidden="true"
                 />
             )}
@@ -129,7 +129,7 @@ export const Sidebar: React.FC = () => {
 
                     {/* Botón de Cierre (Móvil) */}
                     <button
-                        onClick={() => setIsMobileOpen(false)}
+                        onClick={() => { setIsMobileOpen(false); }}
                         className="md:hidden absolute right-4 top-5 text-text-muted hover:text-text-main transition-colors z-50 p-1 rounded-md hover:bg-surface-hover"
                         aria-label="Cerrar menú"
                     >

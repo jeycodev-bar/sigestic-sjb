@@ -1,10 +1,9 @@
 // web/src/features/tickets/TicketDetallePage.tsx
-// import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useParams } from 'react-router-dom';
 import {
-    ArrowLeft, Ticket as TicketIcon, User, Clock,
+    Ticket as TicketIcon, User, Clock,
     CheckCircle2, MessageSquare, Paperclip, Star,
-    Loader2, AlertCircle, Send, Monitor, BadgeAlert,
+    Loader2, Send, Monitor, BadgeAlert,
 } from 'lucide-react';
 import { useState } from 'react';
 import { IconoActivoConLightbox } from '../../components/ui/IconoActivoConLightbox';
@@ -17,24 +16,20 @@ import { EvaluarTicketModal } from './components/EvaluarTicketModal';
 import { VincularActivoModal } from './components/VincularActivoModal';
 import { useAuth } from '../../hooks/useAuth';
 import { api } from '../../config/axios';
-import type { EstadoTicket, Prioridad } from '../../types';
+import type { Prioridad } from './api/tickets.api';
 import { formatearFechaHora, formatearDuracion } from '../../utils/formato.util';
+import { BackLink, DetailField, DetailHeaderCard, DetailPageStatus, StatusBadge } from '../../components/ui';
+import { ESTADO_TICKET_CONFIG, PRIORIDAD_CONFIG } from './ticket.presentation';
 
-const ESTADO_CONFIG: Record<EstadoTicket, { label: string; className: string }> = {
-    PENDIENTE: { label: 'Pendiente', className: 'bg-surface-muted text-text-muted border-ui-border' },
-    ASIGNADO: { label: 'Asignado', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' },
-    EN_PROGRESO: { label: 'En progreso', className: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20' },
-    EN_ESPERA: { label: 'En espera', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' },
-    RESUELTO: { label: 'Resuelto', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
-    CERRADO: { label: 'Cerrado', className: 'bg-surface-muted text-text-muted border-ui-border' },
-    CANCELADO: { label: 'Cancelado', className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20' },
-};
-
-const PRIORIDAD_CONFIG: Record<Prioridad, { label: string; className: string }> = {
-    BAJA: { label: 'Baja', className: 'text-emerald-600 dark:text-emerald-400' },
-    MEDIA: { label: 'Media', className: 'text-yellow-600 dark:text-yellow-400' },
-    ALTA: { label: 'Alta', className: 'text-orange-600 dark:text-orange-400' },
-    CRITICA: { label: 'Crítica', className: 'text-rose-600 dark:text-rose-400 font-bold' },
+// Indicador de prioridad del header: texto + ícono, sin fondo — distinto
+// a cualquier Badge del kit (esos siempre llevan fondo/borde) y usado acá
+// una sola vez, así que se queda como mapa local en vez de forzarlo al
+// sistema de tonos compartido.
+const PRIORIDAD_TEXT_CLASS: Record<Prioridad, string> = {
+    BAJA: 'text-emerald-600 dark:text-emerald-400',
+    MEDIA: 'text-amber-600 dark:text-amber-400',
+    ALTA: 'text-orange-600 dark:text-orange-400',
+    CRITICA: 'text-rose-600 dark:text-rose-400 font-bold',
 };
 
 const TIPO_ACCION_LABEL: Record<string, string> = {
@@ -46,18 +41,19 @@ const TIPO_ACCION_LABEL: Record<string, string> = {
     EVALUACION: 'Evaluación',
 };
 
-// re-exportado por compatibilidad con quienes ya importan este nombre
-// (ActivoDetallePage y cualquier otro consumidor existente)
 export type TicketOrigenNavegacion = OrigenNavegacion;
 
 export const TicketDetallePage = () => {
+    // const { id } = useParams<{ id: string }>();
+    // const { user } = useAuth();
+    // const { data: ticket, isLoading, isError } = useTicketDetalle(id!);
+    // const agregarComentario = useAgregarComentario(id!);
     const { id } = useParams<{ id: string }>();
-    // const navigate = useNavigate();
-    // const location = useLocation();
+    const ticketId = id ?? '';
     const { user } = useAuth();
 
-    const { data: ticket, isLoading, isError } = useTicketDetalle(id!);
-    const agregarComentario = useAgregarComentario(id!);
+    const { data: ticket, isLoading, isError } = useTicketDetalle(ticketId);
+    const agregarComentario = useAgregarComentario(ticketId);
 
     const [comentario, setComentario] = useState('');
     const [esPublico, setEsPublico] = useState(false);
@@ -69,28 +65,17 @@ export const TicketDetallePage = () => {
         fromLabel: 'Volver a tickets',
     });
 
-    if (isLoading) {
+    if (isLoading || isError || !ticket) {
         return (
-            <div className="flex justify-center items-center h-64">
-                <Loader2 className="h-8 w-8 text-brand-primary animate-spin" />
-            </div>
+            <DetailPageStatus
+                isLoading={isLoading}
+                isError={isError || !ticket}
+                errorMessage="No se pudo cargar el ticket"
+                backLabel={origenLabel}
+                onBack={handleVolver}
+            />
         );
     }
-
-    if (isError || !ticket) {
-        return (
-            <div className="flex flex-col items-center justify-center h-64 gap-4">
-                <AlertCircle className="h-12 w-12 text-rose-400" />
-                <p className="text-text-muted">No se pudo cargar el ticket</p>
-                <button onClick={handleVolver} className="text-brand-primary hover:underline text-sm">
-                    {origenLabel}
-                </button>
-            </div>
-        );
-    }
-
-    const estadoConf = ESTADO_CONFIG[ticket.estado];
-    const prioridadConf = PRIORIDAD_CONFIG[ticket.prioridad];
 
     const esSolicitante = user?.id === ticket.solicitante_id;
     const esTecnico = user?.id === ticket.tecnico_id;
@@ -98,63 +83,45 @@ export const TicketDetallePage = () => {
     const puedeEvaluar = esSolicitante && ticket.estado === 'RESUELTO' && !ticket.evaluacion;
     const puedeCommentar = (esTecnico || esAdmin) && ticket.estado !== 'CERRADO' && ticket.estado !== 'CANCELADO';
 
+    const evaluacion = ticket.evaluacion; // capturado una vez: el narrowing de una const local sí sobrevive dentro de closures anidados
+
     const handleEnviarComentario = () => {
         if (!comentario.trim()) return;
         agregarComentario.mutate(
             { comentario: comentario.trim(), es_publico: esPublico },
-            { onSuccess: () => setComentario('') }
+            { onSuccess: () => { setComentario(''); } }
         );
     };
 
     return (
         <div className="space-y-6 max-w-4xl mx-auto">
-            <button
-                onClick={handleVolver}
-                className="flex items-center gap-1.5 text-sm text-text-muted hover:text-text-main transition-colors"
-            >
-                <ArrowLeft className="h-4 w-4" />
-                {origenLabel}
-            </button>
+            <BackLink label={origenLabel} onClick={handleVolver} />
 
             <div className="bg-surface-main rounded-xl border border-ui-border shadow-sm overflow-hidden">
-                <div className="bg-surface-muted p-6 border-b border-ui-divider">
-                    <div className="flex items-start justify-between gap-4 flex-wrap">
-                        <div className="flex items-center gap-3">
-                            <div className="h-12 w-12 rounded-xl bg-brand-primary/10 flex items-center justify-center">
-                                <TicketIcon className="h-6 w-6 text-brand-primary" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-mono text-text-muted">{ticket.numero_ticket}</p>
-                                <h1 className="text-xl font-bold mt-0.5 text-text-main">{ticket.titulo}</h1>
-                            </div>
+                <DetailHeaderCard
+                    icon={
+                        <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl bg-brand-primary/10">
+                            <TicketIcon className="h-7 w-7 text-brand-primary" />
                         </div>
-                        <div className="flex items-center gap-3 flex-wrap">
-                            <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold border ${estadoConf.className}`}>
-                                {estadoConf.label}
-                            </span>
-                            <span className={`inline-flex items-center gap-0.5 text-sm font-semibold ${prioridadConf.className}`}>
+                    }
+                    meta={<p className="text-xs font-mono text-text-muted">{ticket.numero_ticket}</p>}
+                    title={ticket.titulo}
+                    status={
+                        <>
+                            <StatusBadge status={ticket.estado} config={ESTADO_TICKET_CONFIG} size="md" />
+                            <span className={`inline-flex items-center gap-0.5 text-sm font-semibold ${PRIORIDAD_TEXT_CLASS[ticket.prioridad]}`}>
                                 <BadgeAlert className="h-4 w-4" />
-                                {prioridadConf.label}
+                                {PRIORIDAD_CONFIG[ticket.prioridad].label}
                             </span>
-                        </div>
-                    </div>
-                </div>
+                        </>
+                    }
+                />
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-ui-divider border-t border-ui-divider">
-                    {[
-                        { icon: User, label: 'Solicitante', value: ticket.solicitante?.nombre ?? '—' },
-                        { icon: User, label: 'Técnico', value: ticket.tecnico?.nombre ?? 'Sin asignar' },
-                        { icon: TicketIcon, label: 'Categoría', value: ticket.categoria?.nombre ?? '—' },
-                        { icon: Clock, label: 'Tiempo atención', value: formatearDuracion(ticket.tiempo_atencion_min) },
-                    ].map(({ icon: Icon, label, value }) => (
-                        <div key={label} className="p-4">
-                            <div className="flex items-center gap-1.5 mb-1">
-                                <Icon className="h-3.5 w-3.5 text-text-muted" />
-                                <p className="text-xs text-text-muted uppercase tracking-wide font-medium">{label}</p>
-                            </div>
-                            <p className="text-sm font-semibold text-text-main">{value}</p>
-                        </div>
-                    ))}
+                    <DetailField icon={User} label="Solicitante">{ticket.solicitante?.nombre ?? '—'}</DetailField>
+                    <DetailField icon={User} label="Técnico">{ticket.tecnico?.nombre ?? 'Sin asignar'}</DetailField>
+                    <DetailField icon={TicketIcon} label="Categoría">{ticket.categoria?.nombre ?? '—'}</DetailField>
+                    <DetailField icon={Clock} label="Tiempo atención">{formatearDuracion(ticket.tiempo_atencion_min)}</DetailField>
                 </div>
 
                 <div className="px-5 py-4 border-t border-ui-divider">
@@ -173,7 +140,7 @@ export const TicketDetallePage = () => {
                             ticket.estado !== 'CERRADO' &&
                             ticket.estado !== 'CANCELADO' && (
                                 <button
-                                    onClick={() => setVincularActivoOpen(true)}
+                                    onClick={() => { setVincularActivoOpen(true); }}
                                     className="text-xs font-medium text-brand-primary hover:opacity-80 hover:underline transition-opacity"
                                 >
                                     + Vincular equipo
@@ -183,9 +150,6 @@ export const TicketDetallePage = () => {
 
                     {ticket.activo ? (
                         <div className="mt-2 flex items-center gap-3">
-                            {/* <div className="h-9 w-9 rounded-lg bg-surface-hover flex items-center justify-center flex-shrink-0">
-                                <Monitor className="h-4 w-4 text-text-muted" />
-                            </div> */}
                             <IconoActivoConLightbox
                                 activo={ticket.activo}
                                 iconoFallback={Monitor}
@@ -214,7 +178,7 @@ export const TicketDetallePage = () => {
                 )}
             </div>
 
-            {ticket.evaluacion && (
+            {/* {ticket.evaluacion && (
                 <div className="bg-surface-main rounded-xl border border-yellow-500/30 shadow-sm p-5">
                     <div className="flex items-center gap-2 mb-3">
                         <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
@@ -230,12 +194,32 @@ export const TicketDetallePage = () => {
                         <p className="text-sm text-text-muted italic">"{ticket.evaluacion.comentario}"</p>
                     )}
                 </div>
+            )} */}
+            {evaluacion && (
+                <div className="bg-surface-main rounded-xl border border-yellow-500/30 shadow-sm p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                        <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                        <h2 className="text-sm font-semibold text-text-main">Evaluación del solicitante</h2>
+                    </div>
+                    <div className="flex items-center gap-1 mb-2">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <Star
+                                key={i}
+                                className={`h-5 w-5 ${i < evaluacion.calificacion ? 'text-yellow-400 fill-yellow-400' : 'text-surface-hover'}`}
+                            />
+                        ))}
+                        <span className="ml-2 text-sm font-medium text-text-main">{evaluacion.calificacion} / 5</span>
+                    </div>
+                    {evaluacion.comentario && (
+                        <p className="text-sm text-text-muted italic">"{evaluacion.comentario}"</p>
+                    )}
+                </div>
             )}
 
             {puedeEvaluar && (
                 <div className="flex justify-end">
                     <button
-                        onClick={() => setEvaluarOpen(true)}
+                        onClick={() => { setEvaluarOpen(true); }}
                         className="flex items-center gap-2 bg-yellow-500 hover:brightness-105 text-white px-5 py-2 rounded-md font-medium text-sm shadow-sm transition-all duration-300"
                     >
                         <Star className="h-4 w-4" />
@@ -274,8 +258,7 @@ export const TicketDetallePage = () => {
                         ))}
                     </div>
                 </div>
-            )
-            }
+            )}
 
             <div className="bg-surface-main rounded-xl border border-ui-border shadow-sm overflow-hidden">
                 <div className="flex items-center gap-2 px-5 py-4 border-b border-ui-divider">
@@ -323,7 +306,7 @@ export const TicketDetallePage = () => {
                         <p className="text-xs font-medium text-text-muted mb-2">Agregar nota</p>
                         <textarea
                             value={comentario}
-                            onChange={(e) => setComentario(e.target.value)}
+                            onChange={(e) => { setComentario(e.target.value); }}
                             rows={3}
                             placeholder="Escribe una nota sobre el avance..."
                             className="block w-full rounded-md border border-ui-border bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary focus:border-brand-primary resize-none"
@@ -333,7 +316,7 @@ export const TicketDetallePage = () => {
                                 <input
                                     type="checkbox"
                                     checked={esPublico}
-                                    onChange={(e) => setEsPublico(e.target.checked)}
+                                    onChange={(e) => { setEsPublico(e.target.checked); }}
                                     className="rounded border-ui-border accent-brand-primary focus:ring-brand-primary"
                                 />
                                 Visible para el solicitante
@@ -351,18 +334,17 @@ export const TicketDetallePage = () => {
                 )}
             </div>
 
-            <EvaluarTicketModal isOpen={isEvaluarOpen} onClose={() => setEvaluarOpen(false)} ticketId={id!} />
+            {/* <EvaluarTicketModal isOpen={isEvaluarOpen} onClose={() => { setEvaluarOpen(false); }} ticketId={id!} /> */}
+            <EvaluarTicketModal isOpen={isEvaluarOpen} onClose={() => { setEvaluarOpen(false); }} ticketId={ticketId} />
 
-            {
-                (user?.rol === 'TECNICO' || user?.rol === 'ADMINISTRADOR') && (
-                    <VincularActivoModal
-                        isOpen={vincularActivoOpen}
-                        onClose={() => setVincularActivoOpen(false)}
-                        ticketId={ticket.id}
-                        areaId={ticket.area_id}
-                    />
-                )
-            }
-        </div >
+            {(user?.rol === 'TECNICO' || user?.rol === 'ADMINISTRADOR') && (
+                <VincularActivoModal
+                    isOpen={vincularActivoOpen}
+                    onClose={() => { setVincularActivoOpen(false); }}
+                    ticketId={ticket.id}
+                    areaId={ticket.area_id}
+                />
+            )}
+        </div>
     );
 };

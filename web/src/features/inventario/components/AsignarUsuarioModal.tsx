@@ -8,19 +8,20 @@ import { useQuery } from '@tanstack/react-query';
 import { useAsignarUsuario } from '../hooks/useInventario';
 import { api } from '../../../config/axios';
 import { ModalShell } from '../../../components/ui/ModalShell';
-import type { ActivoDetalle } from '../../../types';
+import type { ActivoDetalle } from '../api/inventario.api';
+import type { Usuario } from '../../usuarios/api/usuarios.api';
 
 const schema = z.object({ usuario_id: z.string() });
 type FormValues = z.infer<typeof schema>;
 
-interface UsuarioConArea {
-    id: string;
-    nombre: string;
-    email: string;
-    rol: string;
-    area_id: string | null;
-    area: { id: string; nombre: string } | null;
-}
+type UsuarioConArea = Pick<Usuario,
+    'id'
+    | 'nombre'
+    | 'email'
+    | 'rol'
+    | 'area'> & {
+        area_id: string | null;
+    };
 
 const ROL_LABEL: Record<string, string> = {
     ADMINISTRADOR: 'Administrador',
@@ -42,7 +43,8 @@ export const AsignarUsuarioModal = ({ isOpen, onClose, activo }: Props) => {
         queryKey: ['usuarios-para-asignar'],
         queryFn: async (): Promise<UsuarioConArea[]> => {
             const r = await api.get<{ success: boolean; data: UsuarioConArea[] }>('/usuarios/para-asignar');
-            return r.data.data ?? [];
+            // return r.data.data ?? [];
+            return r.data.data;
         },
         enabled: isOpen && !!activo,
         staleTime: 1000 * 60 * 5,
@@ -55,11 +57,6 @@ export const AsignarUsuarioModal = ({ isOpen, onClose, activo }: Props) => {
     });
 
     const usuarioIdSeleccionado = useWatch({ control, name: 'usuario_id' });
-
-    // useEffect(() => {
-    //     if (!isOpen) return;
-    //     reset({ usuario_id: activo?.usuario_asignado?.id ?? '' });
-    // }, [activo?.id, activo?.usuario_asignado?.id, isOpen, reset]);
 
     const usuariosDelArea = usuarios.filter((u) => u.area_id === activo?.area_id);
     const usuariosOtrasAreas = usuarios.filter((u) => u.area_id !== activo?.area_id);
@@ -77,9 +74,6 @@ export const AsignarUsuarioModal = ({ isOpen, onClose, activo }: Props) => {
         asignar.mutate(
             { activoId: activo.id, usuarioId },
             {
-                // NOTA: idealmente el tipo de retorno de useAsignarUsuario ya debería
-                // declarar { activo, advertencia } en su definición (useInventario.ts),
-                // así este onSuccess recibe el tipo correcto sin necesitar un cast acá.
                 onSuccess: (respuesta) => {
                     if (respuesta.advertencia) {
                         setAdvertencia(respuesta.advertencia);
@@ -144,7 +138,8 @@ export const AsignarUsuarioModal = ({ isOpen, onClose, activo }: Props) => {
                         <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                         <p className="text-xs text-amber-700 dark:text-amber-400">
                             Este usuario pertenece al área{' '}
-                            <span className="font-semibold">{usuarioSeleccionado?.area?.nombre ?? 'otra área'}</span>,
+                            {/* <span className="font-semibold">{usuarioSeleccionado?.area?.nombre ?? 'otra área'}</span>, */}
+                            <span className="font-semibold">{usuarioSeleccionado.area?.nombre ?? 'otra área'}</span>,
                             diferente al área del equipo. Puedes continuar, pero verifica que la asignación sea correcta.
                         </p>
                     </div>
@@ -178,7 +173,8 @@ export const AsignarUsuarioModal = ({ isOpen, onClose, activo }: Props) => {
                                 />
                             )}
 
-                            {usuariosDelArea.length === 0 && !loadingUsuarios && (
+                            {/* {usuariosDelArea.length === 0 && !loadingUsuarios && ( */}
+                            {usuariosDelArea.length === 0 && (
                                 <div className="p-3 bg-amber-500/5 rounded-lg border border-amber-500/20">
                                     <p className="text-xs text-amber-700 dark:text-amber-400">
                                         No hay usuarios activos registrados en el área{' '}
@@ -250,7 +246,7 @@ const GrupoUsuariosColapsable = ({ count, usuarios, register }: GrupoUsuariosCol
         <div>
             <button
                 type="button"
-                onClick={() => setExpandido((v) => !v)}
+                onClick={() => { setExpandido((v) => !v); }}
                 className="text-xs font-semibold text-text-placeholder uppercase tracking-wide mb-2 flex items-center gap-1.5 hover:text-text-muted transition-colors"
             >
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400 inline-block" />

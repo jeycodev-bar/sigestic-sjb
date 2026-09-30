@@ -24,7 +24,7 @@ export const useSocketNotificaciones = () => {
 
     // Efecto A: Carga inicial
     useEffect(() => {
-        sincronizarHistorial();
+        void sincronizarHistorial();
     }, [sincronizarHistorial]);
 
     // Efecto B: Sincronización en Tiempo Real
@@ -36,8 +36,8 @@ export const useSocketNotificaciones = () => {
         };
 
         const onReconnect = () => {
-            console.info('[Notificaciones] Socket reconectado. Resincronizando historial...');
-            sincronizarHistorial();
+            console.warn('[Notificaciones] Socket reconectado. Resincronizando historial...');
+            void sincronizarHistorial();
         };
 
         socket.on(EVENTOS_SERVIDOR.NOTIFICACION, onNuevaNotificacion);

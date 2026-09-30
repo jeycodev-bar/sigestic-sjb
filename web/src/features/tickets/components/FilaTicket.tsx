@@ -6,7 +6,7 @@ import {
 import { ContextDropdown, type DropdownItem } from '../../../components/ui/ContextDropdown';
 import { obtenerAccionesTicket } from '../utils/ticketAcciones';
 import type { AccionTicket, RolFrontend, TipoAccionTicket } from '../utils/ticketAcciones';
-import type { Ticket, EstadoTicket, Prioridad } from '../../../types';
+import type { Ticket, EstadoTicket, Prioridad } from '../api/tickets.api';
 
 const ESTADO_CONFIG: Record<EstadoTicket, { label: string; className: string }> = {
     PENDIENTE: { label: 'Pendiente', className: 'bg-surface-muted text-text-muted border-ui-border' },
@@ -82,7 +82,7 @@ export const FilaTicket = ({ ticket, userId, rol, onVerDetalle, onAccion, isMuta
         label: a.label,
         icon: ICONO_ACCION[a.tipo],
         danger: a.variante === 'danger',
-        onClick: () => onAccion(ticket, a),
+        onClick: () => { onAccion(ticket, a); },
     }));
 
     return (
@@ -146,7 +146,7 @@ export const FilaTicket = ({ ticket, userId, rol, onVerDetalle, onAccion, isMuta
                     <div className="flex items-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
                         {primaria && (
                             <ActionBtn
-                                onClick={() => onAccion(ticket, primaria)}
+                                onClick={() => { onAccion(ticket, primaria); }}
                                 disabled={isMutating}
                                 icon={ICONO_ACCION[primaria.tipo]}
                                 label={primaria.label}

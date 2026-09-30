@@ -58,7 +58,7 @@ export const InputBusqueda = ({
                 ref={inputRef}
                 type="text"
                 value={value}
-                onChange={(e) => onChange(e.target.value)}
+                onChange={(e) => { onChange(e.target.value); }}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 className="flex-1 bg-transparent text-sm text-text-main outline-none placeholder:text-text-placeholder"

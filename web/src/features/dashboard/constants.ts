@@ -1,8 +1,8 @@
 // web/src/features/dashboard/constants.ts
+import type { EstadoTicket, Prioridad } from '../tickets/api/tickets.api';
+import type { EstadoActivo } from '../inventario/api/inventario.api';
 
-// Colores categóricos con significado de dominio — no son colores de
-// chrome de la UI, así que se mantienen literales (no atados a tokens).
-export const COLORES_ESTADO: Record<string, string> = {
+export const COLORES_ESTADO: Record<EstadoTicket, string> = {
     PENDIENTE: '#94a3b8',
     ASIGNADO: '#60a5fa',
     EN_PROGRESO: '#3b82f6',
@@ -12,7 +12,7 @@ export const COLORES_ESTADO: Record<string, string> = {
     CANCELADO: '#ef4444',
 };
 
-export const ETIQUETA_ESTADO: Record<string, string> = {
+export const ETIQUETA_ESTADO: Record<EstadoTicket, string> = {
     PENDIENTE: 'Pendiente',
     ASIGNADO: 'Asignado',
     EN_PROGRESO: 'En progreso',
@@ -22,21 +22,21 @@ export const ETIQUETA_ESTADO: Record<string, string> = {
     CANCELADO: 'Cancelado',
 };
 
-export const COLORES_PRIORIDAD: Record<string, string> = {
+export const COLORES_PRIORIDAD: Record<Prioridad, string> = {
     BAJA: '#22c55e',
     MEDIA: '#f59e0b',
     ALTA: '#f97316',
     CRITICA: '#ef4444',
 };
 
-export const COLORES_ACTIVO: Record<string, string> = {
+export const COLORES_ACTIVO: Record<EstadoActivo, string> = {
     OPERATIVO: '#22c55e',
     EN_MANTENIMIENTO: '#f59e0b',
     EN_ALMACEN: '#94a3b8',
     DE_BAJA: '#ef4444',
 };
 
-export const ETIQUETA_ACTIVO: Record<string, string> = {
+export const ETIQUETA_ACTIVO: Record<EstadoActivo, string> = {
     OPERATIVO: 'Operativo',
     EN_MANTENIMIENTO: 'En mantenimiento',
     EN_ALMACEN: 'En almacén',

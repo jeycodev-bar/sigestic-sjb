@@ -7,8 +7,10 @@ import { Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCambiarEstadoMantenimiento } from '../hooks/useMantenimientos';
 import { ModalShell } from '../../../components/ui/ModalShell';
-import type { Mantenimiento } from '../../../types';
+// import type { Mantenimiento } from '../../../types';
+import type { Mantenimiento } from '../api/mantenimiento.api';
 import { aInputDatetimeLocal } from '../../../utils/formato.util';
+import { vacioANulo } from '../../../utils/formulario.util';
 
 const schema = z.object({
     fecha_realizada: z.string().min(1, 'La fecha de realización es obligatoria'),
@@ -48,7 +50,8 @@ export const FinalizarMantenimientoModal = ({ isOpen, onClose, mantenimiento }: 
                 data: {
                     estado: 'FINALIZADO',
                     fecha_realizada: new Date(data.fecha_realizada).toISOString(),
-                    observaciones: data.observaciones || null,
+                    // observaciones: data.observaciones || null,
+                    observaciones: vacioANulo(data.observaciones),
                 },
             },
             {
@@ -74,10 +77,11 @@ export const FinalizarMantenimientoModal = ({ isOpen, onClose, mantenimiento }: 
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="mantenimiento-fecha-realizada" className="block text-sm font-medium text-text-muted">
                             Fecha y hora de realización <span className="text-red-500">*</span>
                         </label>
                         <input
+                            id="mantenimiento-fecha-realizada"
                             type="datetime-local"
                             {...register('fecha_realizada')}
                             className={`mt-1 block w-full rounded-md border ${errors.fecha_realizada ? 'border-red-500' : 'border-ui-border'
@@ -86,8 +90,9 @@ export const FinalizarMantenimientoModal = ({ isOpen, onClose, mantenimiento }: 
                         {errors.fecha_realizada && <p className="mt-1 text-xs text-red-500">{errors.fecha_realizada.message}</p>}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Observaciones post-ejecución</label>
+                        <label htmlFor="mantenimiento-observaciones" className="block text-sm font-medium text-text-muted">Observaciones post-ejecución</label>
                         <textarea
+                            id="mantenimiento-observaciones"
                             {...register('observaciones')}
                             rows={3}
                             placeholder="Describe el trabajo realizado, piezas cambiadas, etc."

@@ -2,7 +2,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Loader2 } from 'lucide-react';
-import type { RolUsuario } from '../types'; // <-- Importamos nuestro tipo global
+import type { RolUsuario } from '../types';
 
 interface ProtectedRouteProps {
     allowedRoles?: RolUsuario[]; // <-- Adiós a los strings manuales, hola tipado estricto

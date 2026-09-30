@@ -1,4 +1,4 @@
-// web/src/utils/notificacionVisual.ts
+// web/src/utils/notificacionVisual.tsx
 import type { ReactNode } from 'react';
 import { Mails, CheckCircle2, AlertTriangle, XCircle, UserCheck, Clock, Wrench } from 'lucide-react';
 import type { TipoNotificacion } from '../config/socketEvents';
@@ -62,6 +62,10 @@ const CONFIG_DESCONOCIDA: ConfigVisual = {
     icono: <XCircle className="h-4 w-4 text-gray-400 shrink-0" />,
 };
 
+function esTipoNotificacionValido(tipo: string): tipo is TipoNotificacion {
+    return tipo in CONFIG_POR_TIPO;
+}
+
 export function obtenerConfigVisual(tipo: string): ConfigVisual {
-    return CONFIG_POR_TIPO[tipo as TipoNotificacion] ?? CONFIG_DESCONOCIDA;
+    return esTipoNotificacionValido(tipo) ? CONFIG_POR_TIPO[tipo] : CONFIG_DESCONOCIDA;
 }

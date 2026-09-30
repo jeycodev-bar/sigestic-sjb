@@ -72,11 +72,11 @@ export const ImagenActivoUploader = ({ activoId, imagenUrl, soloLectura = false 
         setPreviewSeguro(URL.createObjectURL(file));
 
         subir.mutate(file, {
-            onSuccess: () => { 
+            onSuccess: () => {
                 setPreviewSeguro(null);
                 toast.success('Imagen actualizada');
             },
-            onError: (e) => setError(e.message),
+            onError: (e) => { setError(e.message); },
         });
     }, [subir, setPreviewSeguro]);
 
@@ -94,7 +94,7 @@ export const ImagenActivoUploader = ({ activoId, imagenUrl, soloLectura = false 
                 setPreviewSeguro(null);
                 toast.success('Imagen eliminada');
             },
-            onError: (err) => setError(err.message),
+            onError: (err) => { setError(err.message); },
         });
     };
 
@@ -126,8 +126,8 @@ export const ImagenActivoUploader = ({ activoId, imagenUrl, soloLectura = false 
         e.stopPropagation();
         setIsDragging(false);
         if (soloLectura) return;
-        const file = e.dataTransfer.files[0];
-        if (file) procesarArchivo(file);
+        if (e.dataTransfer.files.length === 0) return;
+        procesarArchivo(e.dataTransfer.files[0]);
     }, [soloLectura, procesarArchivo]);
 
     return (
@@ -244,7 +244,7 @@ export const ImagenActivoUploader = ({ activoId, imagenUrl, soloLectura = false 
                 )}
             </div>
 
-            <Lightbox isOpen={isLightboxOpen} src={imagenMostrar} onClose={() => setIsLightboxOpen(false)} />
+            <Lightbox isOpen={isLightboxOpen} src={imagenMostrar} onClose={() => { setIsLightboxOpen(false); }} />
         </>
     );
 };

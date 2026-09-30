@@ -1,10 +1,9 @@
 // web/src/features/reportes/ReportesPage.tsx
 import { useState } from 'react';
 import {
-    FileText, Download, Loader2, AlertCircle,
+    FileText, Download,
     Ticket, Monitor, Wrench, Users,
     FileSpreadsheet, FileDown, Eye, Filter,
-    CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
@@ -21,21 +20,23 @@ import type {
 } from './types/reporte.types';
 
 import { aFechaLocalISO, obtenerFechaHoyLocal, obtenerPrimerDiaMesLocal } from '../../utils/formato.util';
+import { PageHeader, Button, ErrorState, EmptyState, SelectableStatCard } from '../../components/ui';
 
 type TipoReporte = 'tickets' | 'inventario' | 'mantenimientos' | 'tecnicos';
 
-const TIPOS_REPORTE: {
-    id: TipoReporte;
+const TIPOS_REPORTE: Record<TipoReporte, {
     label: string;
     descripcion: string;
     icon: React.ElementType;
     tieneFechas: boolean;
-}[] = [
-        { id: 'tickets', label: 'Tickets de soporte', descripcion: 'Todas las incidencias con estado, tiempos y evaluaciones', icon: Ticket, tieneFechas: true },
-        { id: 'inventario', label: 'Inventario TIC', descripcion: 'Estado actual del parque tecnológico y valor patrimonial', icon: Monitor, tieneFechas: false },
-        { id: 'mantenimientos', label: 'Mantenimientos', descripcion: 'Intervenciones técnicas preventivas y correctivas', icon: Wrench, tieneFechas: true },
-        { id: 'tecnicos', label: 'Rendimiento', descripcion: 'Métricas de productividad y satisfacción por técnico', icon: Users, tieneFechas: true },
-    ];
+}> = {
+    tickets: { label: 'Tickets de soporte', descripcion: 'Todas las incidencias con estado, tiempos y evaluaciones', icon: Ticket, tieneFechas: true },
+    inventario: { label: 'Inventario TIC', descripcion: 'Estado actual del parque tecnológico y valor patrimonial', icon: Monitor, tieneFechas: false },
+    mantenimientos: { label: 'Mantenimientos', descripcion: 'Intervenciones técnicas preventivas y correctivas', icon: Wrench, tieneFechas: true },
+    tecnicos: { label: 'Rendimiento', descripcion: 'Métricas de productividad y satisfacción por técnico', icon: Users, tieneFechas: true },
+};
+
+const ORDEN_TIPOS_REPORTE: TipoReporte[] = ['tickets', 'inventario', 'mantenimientos', 'tecnicos'];
 
 const COLUMNAS: Record<TipoReporte, { header: string; dataKey: string }[]> = {
     tickets: [
@@ -116,7 +117,7 @@ export const ReportesPage = () => {
     const { data: areas = [] } = useAreas();
     const { data: tecnicos = [] } = useTecnicos();
 
-    const tipo = TIPOS_REPORTE.find((t) => t.id === tipoSeleccionado)!;
+    const tipo = TIPOS_REPORTE[tipoSeleccionado];
 
     const filtrosTickets: FiltrosReporteTickets = {
         fecha_desde: aFechaLocalISO(fechaDesde),
@@ -160,9 +161,13 @@ export const ReportesPage = () => {
         retry: false,
     });
 
+    // const handleGenerar = () => {
+    //     setConsultarAhora(true);
+    //     if (consultarAhora) refetch();
+    // };
     const handleGenerar = () => {
         setConsultarAhora(true);
-        if (consultarAhora) refetch();
+        if (consultarAhora) void refetch();
     };
 
     const handleCambioTipo = (tipoId: TipoReporte) => {
@@ -197,48 +202,38 @@ export const ReportesPage = () => {
 
     return (
         <div className="mx-auto max-w-7xl space-y-8 pb-12 animate-fadeIn">
-
-            <div className="flex flex-col gap-1.5">
-                <h1 className="text-3xl font-extrabold text-text-main tracking-tight flex items-center gap-3">
-                    <div className="p-2.5 bg-brand-primary/10 rounded-xl">
-                        <FileText className="h-7 w-7 text-brand-primary" />
-                    </div>
-                    Centro de Reportes
-                </h1>
-                <p className="text-base text-text-muted max-w-2xl ml-1">
-                    Genera reportes operativos y estratégicos con opciones avanzadas de filtrado y exportación.
-                </p>
-            </div>
+            <PageHeader
+                icon={FileText}
+                title="Centro de Reportes"
+                description="Genera reportes operativos y estratégicos con opciones avanzadas de filtrado y exportación."
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {TIPOS_REPORTE.map((t) => {
-                    const Icon = t.icon;
-                    const activo = tipoSeleccionado === t.id;
+                {/* {TIPOS_REPORTE.map((t) => (
+                    <SelectableStatCard
+                        key={t.id}
+                        variant="descriptive"
+                        icon={t.icon}
+                        tone={tipoSeleccionado === t.id ? 'brand' : 'neutral'}
+                        label={t.label}
+                        description={t.descripcion}
+                        selected={tipoSeleccionado === t.id}
+                        onClick={() => { handleCambioTipo(t.id); }}
+                    />
+                ))} */}
+                {ORDEN_TIPOS_REPORTE.map((id) => {
+                    const t = TIPOS_REPORTE[id];
                     return (
-                        <button
-                            key={t.id}
-                            onClick={() => handleCambioTipo(t.id)}
-                            className={`
-                                group relative flex flex-col items-start gap-3 p-5 rounded-2xl text-left transition-all duration-200 outline-none
-                                ${activo
-                                    ? 'bg-surface-main border-2 border-brand-primary shadow-md ring-4 ring-brand-primary/10'
-                                    : 'bg-surface-main border-2 border-transparent shadow-sm hover:border-ui-border hover:shadow-md hover:bg-surface-muted/50'
-                                }
-                            `}
-                        >
-                            {activo && (
-                                <div className="absolute top-4 right-4 text-brand-primary">
-                                    <CheckCircle2 className="h-5 w-5" />
-                                </div>
-                            )}
-                            <div className={`h-12 w-12 rounded-xl flex items-center justify-center transition-colors ${activo ? 'bg-brand-primary text-white shadow-inner' : 'bg-surface-muted text-text-muted group-hover:bg-surface-hover group-hover:text-text-main'}`}>
-                                <Icon className="h-6 w-6" />
-                            </div>
-                            <div>
-                                <p className={`text-base font-bold mb-1 ${activo ? 'text-text-main' : 'text-text-main/90'}`}>{t.label}</p>
-                                <p className="text-xs text-text-muted leading-relaxed pr-2">{t.descripcion}</p>
-                            </div>
-                        </button>
+                        <SelectableStatCard
+                            key={id}
+                            variant="descriptive"
+                            icon={t.icon}
+                            tone={tipoSeleccionado === id ? 'brand' : 'neutral'}
+                            label={t.label}
+                            description={t.descripcion}
+                            selected={tipoSeleccionado === id}
+                            onClick={() => { handleCambioTipo(id); }}
+                        />
                     );
                 })}
             </div>
@@ -254,8 +249,9 @@ export const ReportesPage = () => {
                         {tipo.tieneFechas && (
                             <>
                                 <div>
-                                    <label className={labelStyles}>Fecha desde <span className="text-red-500">*</span></label>
+                                    <label htmlFor="reporte-fecha-desde" className={labelStyles}>Fecha desde <span className="text-red-500">*</span></label>
                                     <input
+                                        id="reporte-fecha-desde"
                                         type="date"
                                         value={fechaDesde}
                                         max={fechaHasta}
@@ -264,8 +260,9 @@ export const ReportesPage = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className={labelStyles}>Fecha hasta <span className="text-red-500">*</span></label>
+                                    <label htmlFor="reporte-fecha-hasta" className={labelStyles}>Fecha hasta <span className="text-red-500">*</span></label>
                                     <input
+                                        id="reporte-fecha-hasta"
                                         type="date"
                                         value={fechaHasta}
                                         min={fechaDesde}
@@ -279,8 +276,8 @@ export const ReportesPage = () => {
 
                         {tipoSeleccionado !== 'tecnicos' && (
                             <div>
-                                <label className={labelStyles}>Área</label>
-                                <select value={areaId} onChange={(e) => { setAreaId(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
+                                <label htmlFor="reporte-area" className={labelStyles}>Área</label>
+                                <select id="reporte-area" value={areaId} onChange={(e) => { setAreaId(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
                                     <option value="">Todas las áreas</option>
                                     {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                                 </select>
@@ -289,8 +286,8 @@ export const ReportesPage = () => {
 
                         {(tipoSeleccionado === 'tickets' || tipoSeleccionado === 'mantenimientos' || tipoSeleccionado === 'tecnicos') && (
                             <div>
-                                <label className={labelStyles}>Técnico</label>
-                                <select value={tecnicoId} onChange={(e) => { setTecnicoId(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
+                                <label htmlFor="reporte-tecnico" className={labelStyles}>Técnico</label>
+                                <select id="reporte-tecnico" value={tecnicoId} onChange={(e) => { setTecnicoId(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
                                     <option value="">Todos los técnicos</option>
                                     {tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                                 </select>
@@ -299,8 +296,8 @@ export const ReportesPage = () => {
 
                         {tipoSeleccionado === 'tickets' && (
                             <div>
-                                <label className={labelStyles}>Estado</label>
-                                <select value={estadoFiltro} onChange={(e) => { setEstadoFiltro(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
+                                <label htmlFor="reporte-tickets-estado" className={labelStyles}>Estado</label>
+                                <select id="reporte-tickets-estado" value={estadoFiltro} onChange={(e) => { setEstadoFiltro(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
                                     <option value="">Todos</option>
                                     {['PENDIENTE', 'ASIGNADO', 'EN_PROGRESO', 'EN_ESPERA', 'RESUELTO', 'CERRADO', 'CANCELADO'].map((e) => (
                                         <option key={e} value={e}>{e.replace('_', ' ')}</option>
@@ -311,8 +308,8 @@ export const ReportesPage = () => {
 
                         {tipoSeleccionado === 'tickets' && (
                             <div>
-                                <label className={labelStyles}>Prioridad</label>
-                                <select value={prioridad} onChange={(e) => { setPrioridad(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
+                                <label htmlFor="reporte-tickets-prioridad" className={labelStyles}>Prioridad</label>
+                                <select id="reporte-tickets-prioridad" value={prioridad} onChange={(e) => { setPrioridad(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
                                     <option value="">Todas</option>
                                     {['BAJA', 'MEDIA', 'ALTA', 'CRITICA'].map((p) => <option key={p} value={p}>{p}</option>)}
                                 </select>
@@ -321,8 +318,8 @@ export const ReportesPage = () => {
 
                         {tipoSeleccionado === 'inventario' && (
                             <div>
-                                <label className={labelStyles}>Estado</label>
-                                <select value={estadoFiltro} onChange={(e) => { setEstadoFiltro(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
+                                <label htmlFor="reporte-inventario-estado" className={labelStyles}>Estado</label>
+                                <select id="reporte-inventario-estado" value={estadoFiltro} onChange={(e) => { setEstadoFiltro(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
                                     <option value="">Todos</option>
                                     {['OPERATIVO', 'EN_MANTENIMIENTO', 'EN_ALMACEN', 'DE_BAJA'].map((e) => (
                                         <option key={e} value={e}>{e.replace('_', ' ')}</option>
@@ -333,8 +330,8 @@ export const ReportesPage = () => {
 
                         {tipoSeleccionado === 'mantenimientos' && (
                             <div>
-                                <label className={labelStyles}>Estado</label>
-                                <select value={estadoFiltro} onChange={(e) => { setEstadoFiltro(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
+                                <label htmlFor="reporte-mantenimientos-estado" className={labelStyles}>Estado</label>
+                                <select id="reporte-mantenimientos-estado" value={estadoFiltro} onChange={(e) => { setEstadoFiltro(e.target.value); setConsultarAhora(false); }} className={inputStyles}>
                                     <option value="">Todos</option>
                                     {['PROGRAMADO', 'EN_EJECUCION', 'FINALIZADO', 'CANCELADO'].map((e) => (
                                         <option key={e} value={e}>{e.replace('_', ' ')}</option>
@@ -346,7 +343,7 @@ export const ReportesPage = () => {
 
                     {tipo.tieneFechas && (
                         <div className="mt-5 flex items-start gap-2 text-text-muted bg-surface-muted/50 p-3 rounded-lg border border-ui-divider">
-                            <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5 text-text-placeholder" />
+                            <Filter className="h-4 w-4 flex-shrink-0 mt-0.5 text-text-placeholder" />
                             <p className="text-xs leading-relaxed">
                                 El rango máximo de consulta recomendado es de 12 meses. Para extraer históricos completos por períodos más largos, genera reportes fragmentados por año para asegurar un rendimiento óptimo.
                             </p>
@@ -354,37 +351,24 @@ export const ReportesPage = () => {
                     )}
 
                     <div className="mt-6 pt-6 border-t border-ui-divider flex justify-end">
-                        <button
-                            onClick={handleGenerar}
-                            disabled={isLoading}
-                            // className="group relative flex items-center justify-center gap-2.5 px-7 py-3
-                            // text-sm font-bold text-white bg-brand-primary rounded-xl hover:shadow-glow
-                            // hover:brightness-105 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100
-                            // shadow-sm transition-all duration-300 w-full sm:w-auto"
-                            className="btn flex items-center justify-center gap-2 px-5 py-2.5 font-medium 
-                            hover:scale-105 text-sm w-full sm:w-auto"
-                        >
-                            {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> :
-                                <Eye className="h-5 w-5 group-hover:scale-110 transition-transform" />}
+                        <Button icon={Eye} isLoading={isLoading} responsiveWidth onClick={handleGenerar}>
                             {isLoading ? 'Generando datos...' : 'Generar reporte'}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
 
             {isError && (
-                <div className="flex items-start gap-4 p-5 bg-rose-500/5 rounded-2xl border border-rose-500/20 text-rose-800 dark:text-rose-400 shadow-sm animate-fadeInScale">
-                    <AlertCircle className="h-6 w-6 flex-shrink-0 text-rose-600 dark:text-rose-400" />
-                    <div>
-                        <p className="text-sm font-bold">Error al procesar la solicitud</p>
-                        <p className="text-sm mt-1 text-rose-700/90 dark:text-rose-400/90">
-                            {(error as Error)?.message ?? 'Ocurrió un problema de conectividad o validación. Verifica tus filtros e intenta nuevamente.'}
-                        </p>
-                    </div>
-                </div>
+                <ErrorState
+                    title="Error al procesar la solicitud"
+                    // message={(error)?.message ?? 'Ocurrió un problema de conectividad o validación. Verifica tus filtros e intenta nuevamente.'}
+                    message={error.message || 'Ocurrió un problema de conectividad o validación. Verifica tus filtros e intenta nuevamente.'}
+
+                />
             )}
 
-            {hayDatos && data && (
+            {/* {hayDatos && data && ( */}
+            {hayDatos && (
                 <div className="bg-surface-main rounded-2xl border border-ui-border shadow-md overflow-hidden animate-fadeIn">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 border-b border-ui-divider bg-surface-main">
                         <div>
@@ -398,20 +382,12 @@ export const ReportesPage = () => {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <button
-                                onClick={() => handleExportar('excel')}
-                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl hover:bg-emerald-500/20 transition-colors shadow-sm"
-                            >
-                                <FileSpreadsheet className="h-4 w-4" />
+                            <Button variant="subtle" tone="emerald" icon={FileSpreadsheet} onClick={() => { handleExportar('excel'); }} className="flex-1 sm:flex-none">
                                 <span className="hidden sm:inline">Exportar</span> Excel
-                            </button>
-                            <button
-                                onClick={() => handleExportar('pdf')}
-                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl hover:bg-rose-500/20 transition-colors shadow-sm"
-                            >
-                                <FileDown className="h-4 w-4" />
+                            </Button>
+                            <Button variant="subtle" tone="rose" icon={FileDown} onClick={() => { handleExportar('pdf'); }} className="flex-1 sm:flex-none">
                                 <span className="hidden sm:inline">Exportar</span> PDF
-                            </button>
+                            </Button>
                         </div>
                     </div>
 
@@ -437,7 +413,8 @@ export const ReportesPage = () => {
                                             const val = fila[col.dataKey];
                                             return (
                                                 <td key={col.dataKey} className="px-4 py-3 text-text-main whitespace-nowrap max-w-[250px] truncate" title={String(val ?? '')}>
-                                                    {val === null || val === undefined ? <span className="text-text-placeholder">—</span> : String(val)}
+                                                    {/* {val === null || val === undefined ? <span className="text-text-placeholder">—</span> : String(val)} */}
+                                                    {val === null ? <span className="text-text-placeholder">—</span> : String(val)}
                                                 </td>
                                             );
                                         })}
@@ -460,15 +437,13 @@ export const ReportesPage = () => {
                 </div>
             )}
 
-            {consultarAhora && !isLoading && !isError && data && data.datos.length === 0 && (
-                <div className="flex flex-col items-center justify-center p-12 bg-surface-muted/50 rounded-2xl border-2 border-dashed border-ui-border animate-fadeIn">
-                    <div className="h-16 w-16 bg-surface-main shadow-sm rounded-full flex items-center justify-center mb-4">
-                        <FileText className="h-8 w-8 text-text-placeholder" />
-                    </div>
-                    <h3 className="text-lg font-bold text-text-main mb-1">Sin resultados</h3>
-                    <p className="text-sm text-text-muted max-w-md text-center">
-                        No se encontraron registros que coincidan con los filtros aplicados. Intenta ampliar el rango de fechas o limpiar algunas condiciones.
-                    </p>
+            {consultarAhora && !isLoading && !isError && data?.datos.length === 0 && (
+                <div className="rounded-2xl border-2 border-dashed border-ui-border bg-surface-muted/50 animate-fadeIn">
+                    <EmptyState
+                        icon={FileText}
+                        title="Sin resultados"
+                        description="No se encontraron registros que coincidan con los filtros aplicados. Intenta ampliar el rango de fechas o limpiar algunas condiciones."
+                    />
                 </div>
             )}
         </div>

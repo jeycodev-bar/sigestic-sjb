@@ -18,8 +18,8 @@ export const useCrearUsuario = () => {
     return useMutation({
         mutationFn: (data: CrearUsuarioDTO) => UsuariosAPI.crear(data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
-            queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
+            void queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
         },
     });
 };
@@ -30,8 +30,8 @@ export const useCambiarEstadoUsuario = () => {
         mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
             UsuariosAPI.cambiarEstado(id, activo),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
-            queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
+            void queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
         },
     });
 };
@@ -45,8 +45,8 @@ export const useActualizarUsuario = () => {
             // El componente que llama .mutate() ya recibe ActualizarUsuarioResponse
             // completo (con advertencia y activosAfectados) en su propio onSuccess —
             // no hace falta reenviarlo desde acá.
-            queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
-            queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
+            void queryClient.invalidateQueries({ queryKey: [USUARIOS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: ['tecnicos'] });
         },
     });
 };

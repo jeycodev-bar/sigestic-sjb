@@ -1,5 +1,4 @@
 // web/src/features/configuracion/components/CategoriaFormModal.tsx
-// import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -61,30 +60,19 @@ export const CategoriaFormModal = ({
 
     return (
         <ModalShell isOpen={isOpen} onClose={onClose} titulo={titulo}>
-            <form onSubmit={handleSubmit((data) => onSubmit(data))} className="p-5 space-y-4">
+            <form onSubmit={handleSubmit((data) => { onSubmit(data); })} className="p-5 space-y-4">
                 <div>
-                    <label className="block text-sm font-medium text-text-muted">
+                    <label htmlFor={`categoria-${variante}-nombre`} className="block text-sm font-medium text-text-muted">
                         Nombre <span className="text-red-500">*</span>
                     </label>
                     <input
+                        id={`categoria-${variante}-nombre`}
                         {...register('nombre')}
                         placeholder="Ej. Computadoras de escritorio"
                         className={inputClass(!!errors.nombre)}
                     />
                     {errors.nombre && <p className="mt-1 text-xs text-red-500">{errors.nombre.message}</p>}
                 </div>
-
-                {/* <div>
-                    <label className="block text-sm font-medium text-text-muted">
-                        Descripción <span className="text-text-placeholder font-normal">(opcional)</span>
-                    </label>
-                    <textarea
-                        {...register('descripcion')}
-                        rows={2}
-                        placeholder="Descripción breve..."
-                        className={inputClass(false)}
-                    />
-                </div> */}
 
                 <CampoTextoConContador
                     id="descripcion"
@@ -99,10 +87,10 @@ export const CategoriaFormModal = ({
 
                 {variante === 'problema' && (
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor={`categoria-${variante}-prioridad`} className="block text-sm font-medium text-text-muted">
                             Prioridad sugerida <span className="text-text-placeholder font-normal">(opcional)</span>
                         </label>
-                        <select {...register('prioridad_sugerida')} className={inputClass(false)}>
+                        <select id={`categoria-${variante}-prioridad`} {...register('prioridad_sugerida')} className={inputClass(false)}>
                             <option value="">Sin sugerencia</option>
                             <option value="BAJA">Baja</option>
                             <option value="MEDIA">Media</option>

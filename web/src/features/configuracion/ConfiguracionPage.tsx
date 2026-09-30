@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import {
     Settings, MapPin, Monitor, Tag,
     Plus, Pencil, CheckCircle2, XCircle,
-    Loader2, AlertCircle, Users, Ticket,
+    Users, Ticket,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -16,6 +16,7 @@ import { CategoriaFormModal } from './components/CategoriaFormModal';
 import type { Area, CategoriaActivo, CategoriaProblema } from './api/configuracion.api';
 
 import { ConfirmActionModal } from '../../components/ui/ConfirmActionModal';
+import { PageHeader, Button, Badge, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 
 type Tab = 'areas' | 'categorias-activo' | 'categorias-problema';
 
@@ -30,7 +31,7 @@ export const ConfiguracionPage = () => {
 
     return (
         <div className="space-y-6">
-            <div>
+            {/* <div>
                 <h1 className="text-2xl font-bold text-text-main flex items-center gap-2">
                     <Settings className="h-6 w-6 text-brand-primary" />
                     Configuración del sistema
@@ -38,14 +39,19 @@ export const ConfiguracionPage = () => {
                 <p className="text-sm text-text-muted mt-0.5">
                     Gestiona los catálogos maestros del sistema
                 </p>
-            </div>
+            </div> */}
+            <PageHeader
+                icon={Settings}
+                title="Configuración del sistema"
+                description="Gestiona los catálogos maestros del sistema"
+            />
 
             <div className="border-b border-ui-divider">
                 <nav className="flex gap-1" aria-label="Tabs de configuración">
                     {TABS.map(({ id, label, icon: Icon }) => (
                         <button
                             key={id}
-                            onClick={() => setTabActiva(id)}
+                            onClick={() => { setTabActiva(id); }}
                             className={`
                                 flex items-center gap-2 px-4 py-3 text-sm font-medium
                                 border-b-2 transition-colors whitespace-nowrap
@@ -75,7 +81,6 @@ const TabAreas = () => {
 
     const [modalAbierto, setModalAbierto] = useState(false);
     const [areaEditar, setAreaEditar] = useState<Area | null>(null);
-
     const [areaConfirmar, setAreaConfirmar] = useState<Area | null>(null);
 
     const abrirCrear = () => { setAreaEditar(null); setModalAbierto(true); };
@@ -90,10 +95,16 @@ const TabAreas = () => {
         for (const area of areas) {
             if (!area.area_padre) {
                 raiz.push(area);
+                // } else {
+                //     const padreId = area.area_padre.id;
+                //     if (!mapa.has(padreId)) mapa.set(padreId, []);
+                //     mapa.get(padreId)!.push(area);
+                // }
             } else {
                 const padreId = area.area_padre.id;
-                if (!mapa.has(padreId)) mapa.set(padreId, []);
-                mapa.get(padreId)!.push(area);
+                const hijos = mapa.get(padreId) ?? [];
+                hijos.push(area);
+                mapa.set(padreId, hijos);
             }
         }
 
@@ -110,7 +121,7 @@ const TabAreas = () => {
             isError={isError}
         >
             {areas.length === 0 ? (
-                <EmptyState mensaje="No hay áreas registradas" />
+                <EmptyState icon={MapPin} title="No hay áreas registradas" />
             ) : (
                 <div className="divide-y divide-ui-divider">
                     {areasRaiz.map((area) => (
@@ -120,19 +131,13 @@ const TabAreas = () => {
                             nivel={0}
                             hijosPorPadre={hijosPorPadre}
                             onEditar={abrirEditar}
-                            // onToggleEstado={(area) => cambiarEstado.mutate(
-                            //     { id: area.id, activo: !area.activo },
-                            //     { onSuccess: () => toast.success(`Área ${!area.activo ? 'activada' : 'desactivada'}`, { description: area.nombre }) }
-                            // )}
-                            onToggleEstado={(area) => setAreaConfirmar(area)}
-
+                            onToggleEstado={(area) => { setAreaConfirmar(area); }}
                             isMutating={cambiarEstado.isPending}
                         />
                     ))}
                 </div>
             )}
 
-            {/* <AreaFormModal isOpen={modalAbierto} onClose={cerrar} areaEditar={areaEditar} /> */}
             <AreaFormModal
                 key={modalAbierto ? (areaEditar?.id ?? 'nueva') : 'cerrada'}
                 isOpen={modalAbierto}
@@ -142,7 +147,7 @@ const TabAreas = () => {
 
             <ConfirmActionModal
                 isOpen={!!areaConfirmar}
-                onClose={() => setAreaConfirmar(null)}
+                onClose={() => { setAreaConfirmar(null); }}
                 onConfirm={() => {
                     if (!areaConfirmar) return;
                     cambiarEstado.mutate(
@@ -158,14 +163,13 @@ const TabAreas = () => {
                 titulo={areaConfirmar?.activo ? 'Desactivar área' : 'Activar área'}
                 mensaje={
                     areaConfirmar?.activo
-                        ? `¿Desactivar "${areaConfirmar?.nombre}"? Los usuarios de esta área seguirán activos, pero el área dejará de estar disponible para nuevas asignaciones.`
+                        ? `¿Desactivar "${areaConfirmar.nombre}"? Los usuarios de esta área seguirán activos, pero el área dejará de estar disponible para nuevas asignaciones.`
                         : `¿Activar "${areaConfirmar?.nombre}" nuevamente?`
                 }
                 isPending={cambiarEstado.isPending}
                 variante={areaConfirmar?.activo ? 'danger' : 'default'}
                 labelConfirmar={areaConfirmar?.activo ? 'Desactivar' : 'Activar'}
             />
-
         </TabContainer>
     );
 };
@@ -213,16 +217,10 @@ const NodoArea = ({ area, nivel, hijosPorPadre, onEditar, onToggleEstado, isMuta
                             )}
 
                             {nivel === 0 && tieneHijos && (
-                                <span className="text-xs text-brand-primary bg-brand-primary/10 px-1.5 py-0.5 rounded flex-shrink-0">
-                                    {hijos.length} sub{hijos.length === 1 ? 'área' : 'áreas'}
-                                </span>
+                                <Badge tone="brand">{hijos.length} sub{hijos.length === 1 ? 'área' : 'áreas'}</Badge>
                             )}
 
-                            {!area.activo && (
-                                <span className="text-xs text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded flex-shrink-0">
-                                    Inactiva
-                                </span>
-                            )}
+                            {!area.activo && <Badge tone="rose">Inactiva</Badge>}
                         </div>
 
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
@@ -245,24 +243,17 @@ const NodoArea = ({ area, nivel, hijosPorPadre, onEditar, onToggleEstado, isMuta
                 </div>
 
                 <div className="flex items-center gap-2 flex-shrink-0 ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                        onClick={() => onEditar(area)}
-                        className="p-1.5 text-text-muted hover:text-brand-primary hover:bg-brand-primary/10 rounded-md transition-colors"
-                        title="Editar área"
-                    >
-                        <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                        onClick={() => onToggleEstado(area)}
+                    <Button variant="ghost" tone="neutral" size="icon" icon={Pencil} onClick={() => { onEditar(area); }} title="Editar área" aria-label="Editar área" />
+                    <Button
+                        variant="ghost"
+                        tone={area.activo ? 'rose' : 'emerald'}
+                        size="icon"
+                        icon={area.activo ? XCircle : CheckCircle2}
                         disabled={isMutating}
-                        className={`p-1.5 rounded-md transition-colors disabled:opacity-40 ${area.activo
-                            ? 'text-text-muted hover:text-rose-500 hover:bg-rose-500/10'
-                            : 'text-text-muted hover:text-emerald-600 hover:bg-emerald-500/10'
-                            }`}
+                        onClick={() => { onToggleEstado(area); }}
                         title={area.activo ? 'Desactivar área' : 'Activar área'}
-                    >
-                        {area.activo ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                    </button>
+                        aria-label={area.activo ? 'Desactivar área' : 'Activar área'}
+                    />
                 </div>
             </div>
 
@@ -289,7 +280,6 @@ const TabCategoriasActivo = () => {
 
     const [modalAbierto, setModalAbierto] = useState(false);
     const [catEditar, setCatEditar] = useState<CategoriaActivo | null>(null);
-
     const [catConfirmar, setCatConfirmar] = useState<CategoriaActivo | null>(null);
 
     const cerrar = () => { setModalAbierto(false); setCatEditar(null); };
@@ -298,9 +288,8 @@ const TabCategoriasActivo = () => {
         if (catEditar) {
             actualizar.mutate(
                 { id: catEditar.id, data },
-                {
-                    onSuccess: () => { toast.success('Categoría actualizada', { description: data.nombre }); cerrar(); },
-                });
+                { onSuccess: () => { toast.success('Categoría actualizada', { description: data.nombre }); cerrar(); } }
+            );
         } else {
             crear.mutate(data, {
                 onSuccess: () => { toast.success('Categoría creada', { description: data.nombre }); cerrar(); },
@@ -318,7 +307,7 @@ const TabCategoriasActivo = () => {
             isError={isError}
         >
             {categorias.length === 0 ? (
-                <EmptyState mensaje="No hay categorías registradas" />
+                <EmptyState icon={Monitor} title="No hay categorías registradas" />
             ) : (
                 <div className="divide-y divide-ui-divider">
                     {categorias.map((cat) => (
@@ -329,25 +318,13 @@ const TabCategoriasActivo = () => {
                             activo={cat.activo}
                             badge={`${cat._count.activos} activos`}
                             onEditar={() => { setCatEditar(cat); setModalAbierto(true); }}
-                            // onToggleEstado={() => cambiarEstado.mutate(
-                            //     { id: cat.id, activo: !cat.activo },
-                            //     { onSuccess: () => toast.success(`Categoría ${!cat.activo ? 'activada' : 'desactivada'}`, { description: cat.nombre }) }
-                            // )}
-                            onToggleEstado={() => setCatConfirmar(cat)}
+                            onToggleEstado={() => { setCatConfirmar(cat); }}
                             isMutating={cambiarEstado.isPending}
                         />
                     ))}
                 </div>
             )}
 
-            {/* <CategoriaFormModal
-                isOpen={modalAbierto}
-                onClose={cerrar}
-                variante="activo"
-                categoriaEditar={catEditar}
-                onSubmit={handleSubmit}
-                isPending={crear.isPending || actualizar.isPending}
-            /> */}
             <CategoriaFormModal
                 key={modalAbierto ? (catEditar?.id ?? 'nueva') : 'cerrada'}
                 isOpen={modalAbierto}
@@ -360,7 +337,7 @@ const TabCategoriasActivo = () => {
 
             <ConfirmActionModal
                 isOpen={!!catConfirmar}
-                onClose={() => setCatConfirmar(null)}
+                onClose={() => { setCatConfirmar(null); }}
                 onConfirm={() => {
                     if (!catConfirmar) return;
                     cambiarEstado.mutate(
@@ -376,14 +353,13 @@ const TabCategoriasActivo = () => {
                 titulo={catConfirmar?.activo ? 'Desactivar categoría' : 'Activar categoría'}
                 mensaje={
                     catConfirmar?.activo
-                        ? `¿Desactivar "${catConfirmar?.nombre}"? Dejará de estar disponible para clasificar nuevos activos, pero los existentes no se verán afectados.`
+                        ? `¿Desactivar "${catConfirmar.nombre}"? Dejará de estar disponible para clasificar nuevos activos, pero los existentes no se verán afectados.`
                         : `¿Activar "${catConfirmar?.nombre}" nuevamente?`
                 }
                 isPending={cambiarEstado.isPending}
                 variante={catConfirmar?.activo ? 'danger' : 'default'}
                 labelConfirmar={catConfirmar?.activo ? 'Desactivar' : 'Activar'}
             />
-
         </TabContainer>
     );
 };
@@ -396,7 +372,6 @@ const TabCategoriasProblema = () => {
 
     const [modalAbierto, setModalAbierto] = useState(false);
     const [catEditar, setCatEditar] = useState<CategoriaProblema | null>(null);
-
     const [catConfirmar, setCatConfirmar] = useState<CategoriaProblema | null>(null);
 
     const cerrar = () => { setModalAbierto(false); setCatEditar(null); };
@@ -409,10 +384,8 @@ const TabCategoriasProblema = () => {
         if (catEditar) {
             actualizar.mutate(
                 { id: catEditar.id, data },
-                {
-                    onSuccess: () => { toast.success('Categoría actualizada', { description: data.nombre }); cerrar(); },
-                });
-
+                { onSuccess: () => { toast.success('Categoría actualizada', { description: data.nombre }); cerrar(); } }
+            );
         } else {
             crear.mutate(data, {
                 onSuccess: () => { toast.success('Categoría creada', { description: data.nombre }); cerrar(); },
@@ -420,11 +393,11 @@ const TabCategoriasProblema = () => {
         }
     };
 
-    const PRIORIDAD_COLOR: Record<string, string> = {
-        BAJA: 'bg-emerald-500/10 text-emerald-700',
-        MEDIA: 'bg-yellow-500/10 text-yellow-700',
-        ALTA: 'bg-orange-500/10 text-orange-700',
-        CRITICA: 'bg-rose-500/10 text-rose-700',
+    const PRIORIDAD_TONE: Record<string, 'emerald' | 'amber' | 'orange' | 'rose'> = {
+        BAJA: 'emerald',
+        MEDIA: 'amber',
+        ALTA: 'orange',
+        CRITICA: 'rose',
     };
 
     return (
@@ -437,7 +410,7 @@ const TabCategoriasProblema = () => {
             isError={isError}
         >
             {categorias.length === 0 ? (
-                <EmptyState mensaje="No hay categorías registradas" />
+                <EmptyState icon={Tag} title="No hay categorías registradas" />
             ) : (
                 <div className="divide-y divide-ui-divider">
                     {categorias.map((cat) => (
@@ -449,31 +422,17 @@ const TabCategoriasProblema = () => {
                             badge={`${cat._count.tickets} tickets`}
                             extraBadge={
                                 cat.prioridad_sugerida ? (
-                                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${PRIORIDAD_COLOR[cat.prioridad_sugerida] ?? ''}`}>
-                                        {cat.prioridad_sugerida}
-                                    </span>
+                                    <Badge tone={PRIORIDAD_TONE[cat.prioridad_sugerida] ?? 'neutral'}>{cat.prioridad_sugerida}</Badge>
                                 ) : undefined
                             }
                             onEditar={() => { setCatEditar(cat); setModalAbierto(true); }}
-                            // onToggleEstado={() => cambiarEstado.mutate(
-                            //     { id: cat.id, activo: !cat.activo },
-                            //     { onSuccess: () => toast.success(`Categoría ${!cat.activo ? 'activada' : 'desactivada'}`, { description: cat.nombre }) }
-                            // )}
-                            onToggleEstado={() => setCatConfirmar(cat)}
+                            onToggleEstado={() => { setCatConfirmar(cat); }}
                             isMutating={cambiarEstado.isPending}
                         />
                     ))}
                 </div>
             )}
 
-            {/* <CategoriaFormModal
-                isOpen={modalAbierto}
-                onClose={cerrar}
-                variante="problema"
-                categoriaEditar={catEditar}
-                onSubmit={handleSubmit}
-                isPending={crear.isPending || actualizar.isPending}
-            /> */}
             <CategoriaFormModal
                 key={modalAbierto ? (catEditar?.id ?? 'nueva') : 'cerrada'}
                 isOpen={modalAbierto}
@@ -486,7 +445,7 @@ const TabCategoriasProblema = () => {
 
             <ConfirmActionModal
                 isOpen={!!catConfirmar}
-                onClose={() => setCatConfirmar(null)}
+                onClose={() => { setCatConfirmar(null); }}
                 onConfirm={() => {
                     if (!catConfirmar) return;
                     cambiarEstado.mutate(
@@ -502,14 +461,13 @@ const TabCategoriasProblema = () => {
                 titulo={catConfirmar?.activo ? 'Desactivar categoría' : 'Activar categoría'}
                 mensaje={
                     catConfirmar?.activo
-                        ? `¿Desactivar "${catConfirmar?.nombre}"? Dejará de estar disponible para la creación de nuevos tickets y solicitudes.`
+                        ? `¿Desactivar "${catConfirmar.nombre}"? Dejará de estar disponible para la creación de nuevos tickets y solicitudes.`
                         : `¿Activar "${catConfirmar?.nombre}" nuevamente?`
                 }
                 isPending={cambiarEstado.isPending}
                 variante={catConfirmar?.activo ? 'danger' : 'default'}
                 labelConfirmar={catConfirmar?.activo ? 'Desactivar' : 'Activar'}
             />
-
         </TabContainer>
     );
 };
@@ -531,29 +489,13 @@ const TabContainer = ({ titulo, descripcion, onNuevo, labelNuevo, isLoading, isE
                 <h2 className="text-base font-semibold text-text-main">{titulo}</h2>
                 <p className="text-xs text-text-muted mt-0.5">{descripcion}</p>
             </div>
-            <button
-                onClick={onNuevo}
-                // className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-brand-primary rounded-md hover:opacity-90 transition-opacity"
-
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white 
-                bg-brand-primary shadow-sm hover:shadow-glow hover:brightness-105 transition-all duration-300 rounded-md
-                transition-opacity"
-
-            >
-                <Plus className="h-4 w-4" />
-                {labelNuevo}
-            </button>
+            <Button size="md" icon={Plus} onClick={onNuevo}>{labelNuevo}</Button>
         </div>
 
         {isLoading ? (
-            <div className="flex justify-center items-center h-32">
-                <Loader2 className="h-6 w-6 text-brand-primary animate-spin" />
-            </div>
+            <LoadingState heightClassName="h-32" />
         ) : isError ? (
-            <div className="flex items-center justify-center h-32 gap-2 text-rose-500">
-                <AlertCircle className="h-5 w-5" />
-                <p className="text-sm">Error al cargar los datos</p>
-            </div>
+            <ErrorState heightClassName="h-32" title="Error al cargar los datos" message="Verifica tu conexión e intenta nuevamente." />
         ) : children}
     </div>
 );
@@ -575,37 +517,24 @@ const FilaCategoria = ({ nombre, descripcion, activo, badge, extraBadge, onEdita
             <div className="flex items-center gap-2">
                 <p className="text-sm font-medium text-text-main">{nombre}</p>
                 {extraBadge}
-                <span className="text-xs text-text-muted bg-surface-muted px-1.5 py-0.5 rounded">{badge}</span>
-                {!activo && (
-                    <span className="text-xs text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded">Inactiva</span>
-                )}
+                <Badge tone="neutral">{badge}</Badge>
+                {!activo && <Badge tone="rose">Inactiva</Badge>}
             </div>
             {descripcion && <p className="text-xs text-text-placeholder mt-0.5 truncate">{descripcion}</p>}
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0 ml-4">
-            <button
-                onClick={onEditar}
-                className="p-1.5 text-text-muted hover:text-brand-primary hover:bg-brand-primary/10 rounded-md transition-colors"
-                title="Editar"
-            >
-                <Pencil className="h-4 w-4" />
-            </button>
-            <button
-                onClick={onToggleEstado}
+            <Button variant="ghost" tone="neutral" size="icon" icon={Pencil} onClick={onEditar} title="Editar" aria-label="Editar categoría" />
+            <Button
+                variant="ghost"
+                tone={activo ? 'rose' : 'emerald'}
+                size="icon"
+                icon={activo ? XCircle : CheckCircle2}
                 disabled={isMutating}
-                className={`p-1.5 rounded-md transition-colors disabled:opacity-40 ${activo
-                    ? 'text-text-muted hover:text-rose-500 hover:bg-rose-500/10'
-                    : 'text-text-muted hover:text-emerald-600 hover:bg-emerald-500/10'
-                    }`}
+                onClick={onToggleEstado}
                 title={activo ? 'Desactivar' : 'Activar'}
-            >
-                {activo ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-            </button>
+                aria-label={activo ? 'Desactivar categoría' : 'Activar categoría'}
+            />
         </div>
     </div>
-);
-
-const EmptyState = ({ mensaje }: { mensaje: string }) => (
-    <div className="px-5 py-10 text-center text-sm text-text-placeholder">{mensaje}</div>
 );

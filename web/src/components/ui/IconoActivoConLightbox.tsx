@@ -32,7 +32,7 @@ export const IconoActivoConLightbox = ({
     // `activo?.imagen_url`) — esto es lo que permite a TypeScript angostar
     // el tipo de `activo` a `ActivoIconoMinimo` (sin null/undefined) en todo
     // el resto del componente, eliminando los errores de "posiblemente null".
-    if (!activo || !activo.imagen_url) {
+    if (!activo?.imagen_url) {
         return (
             <div className={`flex items-center justify-center flex-shrink-0 ${containerClassName}`}>
                 <IconoFallback className={iconoClassName} />
@@ -75,7 +75,7 @@ export const IconoActivoConLightbox = ({
                 isOpen={lightboxAbierto}
                 src={imagenUrl}
                 alt={`${activo.marca} ${activo.modelo} — ${activo.codigo_patrimonial}`}
-                onClose={() => setLightboxAbierto(false)}
+                onClose={() => { setLightboxAbierto(false); }}
             />
         </>
     );

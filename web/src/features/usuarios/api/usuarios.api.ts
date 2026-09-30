@@ -4,14 +4,21 @@ import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.
 import type { PaginatedResult } from '../../../utils/api-pagination.util';
 import type { ApiResponse, RolUsuario } from '../../../types';
 
-export interface UsuarioAdmin {
+// Entidad raíz — usuarios es el dueño. AuthContext y cualquier otro
+// consumidor transversal importan Usuario desde aquí, no desde types/.
+export interface Usuario {
     id: string;
     nombre: string;
     email: string;
     rol: RolUsuario;
     activo: boolean;
     area: { id: string; nombre: string } | null;
+    area_id?: string | null; // presente en el payload de /auth/me (ver AuthController.getMe)
 }
+
+// UsuarioAdmin es la misma forma — se mantiene como alias por claridad
+// semántica en el contexto de administración, sin duplicar campos.
+export type UsuarioAdmin = Usuario;
 
 export interface FiltrosUsuario {
     rol?: RolUsuario;
@@ -49,7 +56,7 @@ export const UsuariosAPI = {
 
     crear: async (data: CrearUsuarioDTO): Promise<UsuarioAdmin> => {
         const response = await api.post<ApiResponse<UsuarioAdmin>>('/usuarios', data);
-        if (!response.data.data) throw new Error('Error al crear el usuario');
+        if (!response.data.data) throw new Error(response.data.error ?? 'Error al crear el usuario');
         return response.data.data;
     },
 
@@ -58,7 +65,7 @@ export const UsuariosAPI = {
             `/usuarios/${id}/estado`,
             { activo }
         );
-        if (!response.data.data) throw new Error('Error al cambiar el estado');
+        if (!response.data.data) throw new Error(response.data.error ?? 'Error al cambiar el estado');
         return response.data.data;
     },
 
@@ -70,7 +77,7 @@ export const UsuariosAPI = {
             `/usuarios/${id}`,
             data
         );
-        if (!r.data.data) throw new Error('Error al actualizar el usuario');
+        if (!r.data.data) throw new Error(r.data.error ?? 'Error al actualizar el usuario');
         return r.data.data;
     },
 };

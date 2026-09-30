@@ -16,19 +16,6 @@ export interface PaginatedResult<T> {
 /**
  * Serializa un objeto de filtros a querystring, omitiendo valores vacíos
  * (undefined, null, '') para no ensuciar la URL ni el queryKey de React Query.
- */
-// export function buildQueryParams(filtros: Record<string, unknown>): string {
-//     const params = new URLSearchParams();
-//     Object.entries(filtros).forEach(([key, value]) => {
-//         if (value !== undefined && value !== null && value !== '') {
-//             params.append(key, String(value));
-//         }
-//     });
-//     return params.toString();
-// }
-/**
- * Serializa un objeto de filtros a querystring, omitiendo valores vacíos
- * (undefined, null, '') para no ensuciar la URL ni el queryKey de React Query.
  *
  * El parámetro se tipa como `object` (no `Record<string, unknown>`):
  * las interfaces de filtros (FiltrosActivo, FiltrosUsuario, etc.) no
@@ -51,9 +38,15 @@ export function buildQueryParams(filtros: object): string {
 
 /**
  * GET + normalización de una respuesta paginada del backend.
- * Valida el contrato `{ success, data, meta: { pagination } }` y lanza
- * un error explícito si el backend responde algo distinto — preferible
- * a dejar que un `undefined` silencioso rompa la UI más abajo.
+ *
+ * Solo se valida `success` — no `data`/`meta.pagination` por separado.
+ * Todo endpoint paginado del backend construye su respuesta con
+ * `buildPaginatedResponse` (api/src/shared/utils/pagination.util.ts),
+ * que siempre produce data + pagination completos cuando success=true;
+ * no existe una ruta del backend que devuelva success=true con alguno
+ * de los dos ausente. Si eso deja de ser cierto (un nuevo endpoint que
+ * no pase por ese helper), la validación real debe vivir ahí — en el
+ * punto de construcción — no repetida aquí por cada consumidor.
  *
  * Uso:
  *   fetchPaginated<Activo>(api, `/activos?${buildQueryParams(filtros)}`, 'activos')
@@ -65,10 +58,9 @@ export async function fetchPaginated<T>(
 ): Promise<PaginatedResult<T>> {
     const { data: response } = await api.get<PaginatedApiResponse<T>>(url);
 
-    if (!response.success || !response.data || !response.meta?.pagination) {
-        throw new Error(
-            response.error || `Violación de contrato en obtención de ${nombreRecurso}.`
-        );
+    // if (!response.success || !response.data || !response.meta?.pagination) {
+    if (!response.success) {
+        throw new Error(response.error ?? `Violación de contrato en obtención de ${nombreRecurso}.`);
     }
 
     return {

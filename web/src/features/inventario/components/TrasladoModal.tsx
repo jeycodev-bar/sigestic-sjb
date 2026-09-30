@@ -6,7 +6,7 @@ import { Loader2, ArrowRightLeft } from 'lucide-react';
 import { useRegistrarTraslado } from '../hooks/useInventario';
 import { useAreas } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
-import type { Activo } from '../../../types';
+import type { Activo } from '../api/inventario.api';
 import { toast } from 'sonner';
 
 const trasladoSchema = z.object({
@@ -62,10 +62,11 @@ export const TrasladoModal = ({ isOpen, onClose, activo }: Props) => {
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-muted mb-1">
+                        <label htmlFor="traslado-destino-area" className="block text-sm font-medium text-text-muted mb-1">
                             Área destino <span className="text-red-500">*</span>
                         </label>
                         <select
+                            id="traslado-destino-area"
                             {...register('destino_area_id')}
                             className={`block w-full rounded-md border ${errors.destino_area_id ? 'border-red-500' : 'border-ui-border'
                                 } bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary focus:border-brand-primary`}
@@ -77,10 +78,11 @@ export const TrasladoModal = ({ isOpen, onClose, activo }: Props) => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-text-muted mb-1">
+                        <label htmlFor="traslado-motivo" className="block text-sm font-medium text-text-muted mb-1">
                             Motivo del traslado <span className="text-red-500">*</span>
                         </label>
                         <textarea
+                            id="traslado-motivo"
                             {...register('motivo')}
                             rows={3}
                             placeholder="Justificación del traslado..."

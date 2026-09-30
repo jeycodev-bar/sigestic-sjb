@@ -8,17 +8,17 @@
 // =============================================================================
 
 import bcrypt from 'bcrypt';
-import prisma from '../src/config/prisma.js';
+import prisma from '#shared/config/prisma.js';
 import {
     RolUsuario,
     Prioridad,
     EstadoActivo,
-    EstadoTicket,
-    TipoAccion,
-    TipoMantenimiento,
-    EstadoMantenimiento,
-    TipoNotificacion,
-    EstadoNotificacion,
+    // EstadoTicket,
+    // TipoAccion,
+    // TipoMantenimiento,
+    // EstadoMantenimiento,
+    // TipoNotificacion,
+    // EstadoNotificacion,
 } from '../src/generated/prisma/index.js';
 
 async function main() {
@@ -476,7 +476,7 @@ async function main() {
     // 4. CATEGORÍAS DE PROBLEMA
     //    Cada categoría lleva la prioridad sugerida tipada con el enum Prioridad.
     // ===========================================================================
-    console.log('🗂️  Creando categorías de problema...');
+    console.log('Creando categorías de problema...');
 
     const catConectividad = await prisma.categoriaProblema.create({
         data: {
@@ -1149,7 +1149,7 @@ async function main() {
 }
 
 main()
-    .catch((e) => {
+    .catch((e: unknown) => {
         console.error('❌ Error fatal en el seeder:', e);
         process.exit(1);
     })

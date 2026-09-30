@@ -53,7 +53,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
         };
 
         mq.addEventListener('change', handler);
-        return () => mq.removeEventListener('change', handler);
+        return () => { mq.removeEventListener('change', handler); };
     }, []);
 
     const toggleTema = useCallback(() => {

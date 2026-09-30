@@ -22,9 +22,9 @@ export const useCrearArea = () => {
     return useMutation({
         mutationFn: (data: CrearAreaDTO) => ConfiguracionAPI.crearArea(data),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.areas });
+            void qc.invalidateQueries({ queryKey: KEYS.areas });
             // Invalidar el selector de áreas en formularios
-            qc.invalidateQueries({ queryKey: ['areas'] });
+            void qc.invalidateQueries({ queryKey: ['areas'] });
         },
     });
 };
@@ -35,8 +35,8 @@ export const useActualizarArea = () => {
         mutationFn: ({ id, data }: { id: string; data: Partial<CrearAreaDTO> }) =>
             ConfiguracionAPI.actualizarArea(id, data),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.areas });
-            qc.invalidateQueries({ queryKey: ['areas'] });
+            void qc.invalidateQueries({ queryKey: KEYS.areas });
+            void qc.invalidateQueries({ queryKey: ['areas'] });
         },
     });
 };
@@ -47,8 +47,8 @@ export const useCambiarEstadoArea = () => {
         mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
             ConfiguracionAPI.cambiarEstadoArea(id, activo),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.areas });
-            qc.invalidateQueries({ queryKey: ['areas'] });
+            void qc.invalidateQueries({ queryKey: KEYS.areas });
+            void qc.invalidateQueries({ queryKey: ['areas'] });
         },
     });
 };
@@ -66,8 +66,8 @@ export const useCrearCategoriaActivo = () => {
         mutationFn: (data: CrearCategoriaActivoDTO) =>
             ConfiguracionAPI.crearCategoriaActivo(data),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.categoriasActivo });
-            qc.invalidateQueries({ queryKey: ['categorias-activo'] });
+            void qc.invalidateQueries({ queryKey: KEYS.categoriasActivo });
+            void qc.invalidateQueries({ queryKey: ['categorias-activo'] });
         },
     });
 };
@@ -80,8 +80,8 @@ export const useActualizarCategoriaActivo = () => {
         }: { id: string; data: Partial<CrearCategoriaActivoDTO> }) =>
             ConfiguracionAPI.actualizarCategoriaActivo(id, data),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.categoriasActivo });
-            qc.invalidateQueries({ queryKey: ['categorias-activo'] });
+            void qc.invalidateQueries({ queryKey: KEYS.categoriasActivo });
+            void qc.invalidateQueries({ queryKey: ['categorias-activo'] });
         },
     });
 };
@@ -92,8 +92,8 @@ export const useCambiarEstadoCategoriaActivo = () => {
         mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
             ConfiguracionAPI.cambiarEstadoCategoriaActivo(id, activo),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.categoriasActivo });
-            qc.invalidateQueries({ queryKey: ['categorias-activo'] });
+            void qc.invalidateQueries({ queryKey: KEYS.categoriasActivo });
+            void qc.invalidateQueries({ queryKey: ['categorias-activo'] });
         },
     });
 };
@@ -111,8 +111,8 @@ export const useCrearCategoriaProblema = () => {
         mutationFn: (data: CrearCategoriaProblemaDTO) =>
             ConfiguracionAPI.crearCategoriaProblema(data),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
-            qc.invalidateQueries({ queryKey: ['categorias-problema'] });
+            void qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
+            void qc.invalidateQueries({ queryKey: ['categorias-problema'] });
         },
     });
 };
@@ -125,8 +125,8 @@ export const useActualizarCategoriaProblema = () => {
         }: { id: string; data: Partial<CrearCategoriaProblemaDTO> }) =>
             ConfiguracionAPI.actualizarCategoriaProblema(id, data),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
-            qc.invalidateQueries({ queryKey: ['categorias-problema'] });
+            void qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
+            void qc.invalidateQueries({ queryKey: ['categorias-problema'] });
         },
     });
 };
@@ -137,8 +137,8 @@ export const useCambiarEstadoCategoriaProblema = () => {
         mutationFn: ({ id, activo }: { id: string; activo: boolean }) =>
             ConfiguracionAPI.cambiarEstadoCategoriaProblema(id, activo),
         onSuccess: () => {
-            qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
-            qc.invalidateQueries({ queryKey: ['categorias-problema'] });
+            void qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
+            void qc.invalidateQueries({ queryKey: ['categorias-problema'] });
         },
     });
 };

@@ -6,7 +6,7 @@ import type {
     FiltrosTicketFrontend,
     PaginatedTicketsResult
 } from '../api/tickets.api';
-import type { Ticket } from '../../../types';
+import type { Ticket } from '../api/tickets.api';
 
 const TICKETS_KEY = 'tickets' as const;
 
@@ -15,13 +15,8 @@ export const useTickets = (filtros: FiltrosTicketFrontend = {}) => {
     const queryClient = useQueryClient();
 
     const query = useQuery<PaginatedTicketsResult>({
-        // Ahora todas las listas cuelgan de ['tickets', 'lista']
         queryKey: [TICKETS_KEY, 'lista', filtros],
         queryFn: () => TicketsAPI.obtenerTodos(filtros),
-        // Sin refetchInterval: el tiempo real lo cubren los websockets
-        // (emitirTicketNuevo / emitirTicketActualizado invalidan este queryKey
-        // desde el listener de sockets). El polling quedó obsoleto y solo
-        // generaba tráfico redundante contra el servidor.
         placeholderData: (prev) => prev,
         staleTime: 1000 * 30,
     });
@@ -38,8 +33,6 @@ export const useTicketDetalle = (id: string) =>
         queryKey: [TICKETS_KEY, 'detalle', id],
         queryFn: () => TicketsAPI.getById(id),
         enabled: !!id,
-        // Sin refetchInterval — el detalle se invalida vía websocket
-        // (emitirTicketActualizado) o al volver a esta vista (staleTime).
         staleTime: 1000 * 30,
     });
 
@@ -52,10 +45,10 @@ function useTicketMutation<TVariables extends string | { id: string }>(
         mutationFn,
         onSuccess: (_, variables) => {
             const id = typeof variables === 'string' ? variables : variables.id;
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', id] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', id] });
         },
         onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
         },
     });
 }
@@ -65,13 +58,19 @@ export const useCreateTicket = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: CreateTicketDTO) => TicketsAPI.create(data),
-
-        // TicketForm ya muestra su propio banner de error inline
-        // (createTicket.isError / createTicket.error) — sin toast duplicado.
-        // meta: { silentError: true },
-
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
+        },
+    });
+};
+
+export const useVincularActivo = (ticketId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (activoId: string | null) =>
+            TicketsAPI.vincularActivo({ ticketId, activoId }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', ticketId] });
         },
     });
 };
@@ -100,9 +99,8 @@ export const useResolverTicket = () => {
         mutationFn: (params: { id: string; solucion_aplicada: string }) =>
             TicketsAPI.resolverTicket(params),
         onSuccess: (_, variables) => {
-            // Invalidamos en lugar de setQueryData para evitar discrepancia Ticket vs TicketDetalle
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', variables.id] });
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', variables.id] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
         },
     });
 };
@@ -113,8 +111,8 @@ export const useCerrarTicket = () => {
         mutationFn: (params: { id: string; calificacion: number; comentario?: string }) =>
             TicketsAPI.cerrarYEvaluar(params),
         onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', variables.id] });
-            queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'detalle', variables.id] });
+            void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'lista'] });
         },
     });
 };
@@ -125,7 +123,7 @@ export const useAgregarComentario = (ticketId: string) => {
         mutationFn: (data: { comentario: string; es_publico: boolean }) =>
             TicketsAPI.agregarComentario({ id: ticketId, ...data }),
         onSuccess: () => {
-            queryClient.invalidateQueries({
+            void queryClient.invalidateQueries({
                 queryKey: [TICKETS_KEY, 'detalle', ticketId],
             });
         },

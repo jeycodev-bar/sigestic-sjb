@@ -8,8 +8,9 @@ import { GraficaTendencia } from '../components/GraficaTendencia';
 import { GraficaEstado } from '../components/GraficaEstado';
 import { PanelAlertas } from '../components/PanelAlertas';
 import { PanelMantenimientos } from '../components/PanelMantenimientos';
+import { TrendBadge } from '../components/TrendBadge';
 import { formatearDuracion } from '../../../utils/formato.util';
-import type { DashboardTecnico } from '../../../types';
+import type { DashboardTecnico } from '../api/dashboard.api';
 
 export const VistaTecnico = ({ stats }: { stats: DashboardTecnico }) => (
     <div className="space-y-6">
@@ -17,13 +18,13 @@ export const VistaTecnico = ({ stats }: { stats: DashboardTecnico }) => (
 
         <section>
             <SectionHeader titulo="Mi carga de trabajo" descripcion="Tickets asignados a ti en este momento — se actualiza cada 2 minutos" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4">
-                <StatCard title="Activos míos" value={stats.misTicketsActivos} subtitle="Tickets en cualquier estado activo asignados a ti" periodo="Ahora mismo" icon={Ticket} iconColor="text-blue-600 dark:text-blue-400" iconBg="bg-blue-500/10" />
-                <StatCard title="Asignados" value={stats.ticketsAsignados} subtitle="Asignados a ti pero aún no iniciados" periodo="Ahora mismo" icon={Users} iconColor="text-indigo-600 dark:text-indigo-400" iconBg="bg-indigo-500/10" />
-                <StatCard title="En progreso" value={stats.ticketsEnProgreso} subtitle="Estás trabajando activamente en ellos" periodo="Ahora mismo" icon={Clock} iconColor="text-blue-600 dark:text-blue-400" iconBg="bg-blue-500/10" />
-                <StatCard title="Bloqueados" value={stats.ticketsEnEspera} subtitle="Esperando insumos o respuesta del solicitante" periodo="Ahora mismo" icon={AlertTriangle} iconColor="text-amber-600 dark:text-amber-400" iconBg="bg-amber-500/10" alerta={stats.ticketsEnEspera > 0} />
-                <StatCard title="Cerrados hoy" value={stats.ticketsCerradosHoy} subtitle="Tickets que cerraste desde las 00:00 de hoy" periodo="Hoy" icon={CheckCircle2} iconColor="text-emerald-600 dark:text-emerald-400" iconBg="bg-emerald-500/10" />
-                <StatCard title="Mi t. promedio" value={formatearDuracion(stats.miTiempoPromedio)} subtitle="Tiempo neto de trabajo, descontando períodos en espera" periodo="Total histórico" icon={TrendingUp} iconColor="text-text-muted" iconBg="bg-surface-muted" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <StatCard title="Activos míos" value={stats.misTicketsActivos} subtitle="Tickets en cualquier estado activo asignados a ti" periodo="Ahora mismo" icon={Ticket} tone="blue" />
+                <StatCard title="Asignados" value={stats.ticketsAsignados} subtitle="Asignados a ti pero aún no iniciados" periodo="Ahora mismo" icon={Users} tone="indigo" />
+                <StatCard title="En progreso" value={stats.ticketsEnProgreso} subtitle="Estás trabajando activamente en ellos" periodo="Ahora mismo" icon={Clock} tone="blue" />
+                <StatCard title="Bloqueados" value={stats.ticketsEnEspera} subtitle="Esperando insumos o respuesta del solicitante" periodo="Ahora mismo" icon={AlertTriangle} tone="amber" alerta={stats.ticketsEnEspera > 0} />
+                <StatCard title="Cerrados hoy" value={stats.ticketsCerradosHoy} subtitle="Tickets que cerraste desde las 00:00 de hoy" periodo="Hoy" icon={CheckCircle2} tone="emerald" />
+                <StatCard title="Mi t. promedio" value={formatearDuracion(stats.miTiempoPromedio)} subtitle="Tiempo neto de trabajo, descontando períodos en espera" periodo="Total histórico" icon={TrendingUp} tone="neutral" />
             </div>
         </section>
 
@@ -44,7 +45,12 @@ export const VistaTecnico = ({ stats }: { stats: DashboardTecnico }) => (
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <GraficaCard titulo="Tendencia del sistema" descripcion="Número de tickets creados por mes en los últimos 6 meses — útil para anticipar carga de trabajo" periodo="Últimos 6 meses">
+            <GraficaCard
+                titulo="Tendencia del sistema"
+                descripcion="Número de tickets creados por mes en los últimos 6 meses — útil para anticipar carga de trabajo"
+                periodo="Últimos 6 meses"
+                headerExtra={<TrendBadge data={stats.tendenciaMeses} />}
+            >
                 {stats.tendenciaMeses.length === 0 ? <EmptyChart mensaje="Sin datos aún" /> : <GraficaTendencia data={stats.tendenciaMeses} />}
             </GraficaCard>
             <GraficaCard titulo="Estado actual del sistema" descripcion="Distribución de todos los tickets del sistema por estado — no solo los tuyos" periodo="Ahora mismo">

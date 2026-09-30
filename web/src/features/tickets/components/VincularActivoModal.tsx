@@ -1,21 +1,10 @@
 // web/src/features/tickets/components/VincularActivoModal.tsx
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
-import { TicketsAPI } from '../api/tickets.api';
 import { useActivosSelector, useActivosPorArea } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
-
-const useVincularActivo = (ticketId: string) => {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: (activoId: string | null) => TicketsAPI.vincularActivo({ ticketId, activoId }),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['tickets', 'detalle', ticketId] });
-        },
-    });
-};
+import { useVincularActivo } from '../hooks/useTickets';
 
 interface Props {
     isOpen: boolean;
@@ -56,10 +45,12 @@ export const VincularActivoModal = ({ isOpen, onClose, ticketId, areaId }: Props
                     </div>
                 ) : (
                     <div>
-                        <label className="block text-sm font-medium text-text-muted mb-1">Equipo</label>
+                        <label htmlFor="vincular-activo-equipo" className="block text-sm font-medium text-text-muted mb-1">Equipo</label>
                         <select
+                            id="vincular-activo-equipo"
                             value={activoId}
-                            onChange={(e) => setActivoId(e.target.value)}
+                            // onChange={(e) => setActivoId(e.target.value)}
+                            onChange={(e) => { setActivoId(e.target.value); }}
                             className="block w-full rounded-md border border-ui-border bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary"
                         >
                             <option value="">Sin equipo específico</option>

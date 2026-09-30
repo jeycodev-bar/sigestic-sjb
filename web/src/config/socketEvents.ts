@@ -14,14 +14,12 @@ export const EVENTOS_SERVIDOR = {
 } as const;
 
 export const EVENTOS_CLIENTE = {
-    UNIRSE_SALA: 'sala:unirse',
-    SALIR_SALA: 'sala:salir',
+    // UNIRSE_SALA: 'sala:unirse',
+    // SALIR_SALA: 'sala:salir',
     MARCAR_LEIDA: 'notificacion:leida',
 } as const;
 
 // ── Tipos de Dominio ──────────────────────────────────────────────────────────
-
-// export type TipoNotificacion = 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR' | string;
 
 // Debe reflejar EXACTAMENTE el enum TipoNotificacion de api/prisma/schema.prisma.
 // Sin fallback a `string` — así TypeScript fuerza a actualizar esto si el
@@ -82,7 +80,7 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-    [EVENTOS_CLIENTE.UNIRSE_SALA]: (sala: string) => void;
-    [EVENTOS_CLIENTE.SALIR_SALA]: (sala: string) => void;
+    // [EVENTOS_CLIENTE.UNIRSE_SALA]: (sala: string) => void;
+    // [EVENTOS_CLIENTE.SALIR_SALA]: (sala: string) => void;
     [EVENTOS_CLIENTE.MARCAR_LEIDA]: (id: string) => void;
 }

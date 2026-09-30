@@ -1,5 +1,4 @@
 // web/src/features/configuracion/components/AreaFormModal.tsx
-// import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,6 +11,7 @@ import type { Area } from '../api/configuracion.api';
 
 import { useWatch } from 'react-hook-form';
 import { CampoTextoConContador } from '../../../components/ui/CampoTextoConContador';
+import { vacioAIndefinido } from '../../../utils/formulario.util';
 
 const MAX_DESCRIPCION = 500;
 
@@ -59,8 +59,7 @@ export const AreaFormModal = ({ isOpen, onClose, areaEditar }: Props) => {
     const esEdicion = !!areaEditar;
     const isPending = esEdicion ? actualizar.isPending : crear.isPending;
 
-    // const { register, handleSubmit, formState: { errors }, reset } =
-    const { register, handleSubmit, formState: { errors }, control } = //la limpieza de estado corre por cuenta de la key en el call site, no por un reset() manual
+    const { register, handleSubmit, formState: { errors }, control } =
         useForm<FormValues>({
             resolver: zodResolver(schema),
             defaultValues: areaEditar
@@ -79,19 +78,18 @@ export const AreaFormModal = ({ isOpen, onClose, areaEditar }: Props) => {
     const onSubmit = (data: FormValues) => {
         const payload = {
             nombre: data.nombre,
-            codigo: data.codigo || undefined,
-            descripcion: data.descripcion || undefined,
-            ubicacion: data.ubicacion || undefined,
-            area_padre_id: data.area_padre_id || undefined,
+            codigo: vacioAIndefinido(data.codigo),
+            descripcion: vacioAIndefinido(data.descripcion),
+            ubicacion: vacioAIndefinido(data.ubicacion),
+            area_padre_id: vacioAIndefinido(data.area_padre_id),
         };
 
-        if (esEdicion && areaEditar) {
+        if (esEdicion) {
             actualizar.mutate(
                 { id: areaEditar.id, data: payload },
                 {
                     onSuccess: () => {
                         toast.success('Área actualizada', { description: payload.nombre });
-                        // reset(); //la limpieza de estado corre por cuenta de la key en el call site, no por un reset() manual
                         onClose();
                     },
                 }
@@ -100,7 +98,6 @@ export const AreaFormModal = ({ isOpen, onClose, areaEditar }: Props) => {
             crear.mutate(payload, {
                 onSuccess: () => {
                     toast.success('Área creada', { description: payload.nombre });
-                    // reset();  //la limpieza de estado corre por cuenta de la key en el call site, no por un reset() manual
                     onClose();
                 },
             });
@@ -125,10 +122,11 @@ export const AreaFormModal = ({ isOpen, onClose, areaEditar }: Props) => {
             <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="area-nombre" className="block text-sm font-medium text-text-muted">
                             Nombre <span className="text-red-500">*</span>
                         </label>
                         <input
+                            id="area-nombre"
                             {...register('nombre')}
                             placeholder="Ej. Gerencia Municipal"
                             className={inputClass(!!errors.nombre)}
@@ -139,20 +137,20 @@ export const AreaFormModal = ({ isOpen, onClose, areaEditar }: Props) => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Código</label>
-                        <input {...register('codigo')} placeholder="Ej. GM-001" className={inputClass(false)} />
+                        <label htmlFor="area-codigo" className="block text-sm font-medium text-text-muted">Código</label>
+                        <input id="area-codigo" {...register('codigo')} placeholder="Ej. GM-001" className={inputClass(false)} />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-text-muted">Ubicación</label>
-                        <input {...register('ubicacion')} placeholder="Ej. Piso 2, Oficina 204" className={inputClass(false)} />
+                        <label htmlFor="area-ubicacion" className="block text-sm font-medium text-text-muted">Ubicación</label>
+                        <input id="area-ubicacion" {...register('ubicacion')} placeholder="Ej. Piso 2, Oficina 204" className={inputClass(false)} />
                     </div>
 
                     <div className="col-span-2">
-                        <label className="block text-sm font-medium text-text-muted">
+                        <label htmlFor="area-padre" className="block text-sm font-medium text-text-muted">
                             Área padre <span className="text-text-placeholder font-normal">(jerarquía)</span>
                         </label>
-                        <select {...register('area_padre_id')} className={inputClass(false)}>
+                        <select id="area-padre" {...register('area_padre_id')} className={inputClass(false)}>
                             <option value="">Ninguna (área raíz)</option>
                             {areasDisponibles.map((a) => (
                                 <option key={a.id} value={a.id}>{a.nombre}</option>
@@ -163,15 +161,6 @@ export const AreaFormModal = ({ isOpen, onClose, areaEditar }: Props) => {
                         </p>
                     </div>
 
-                    {/* <div className="col-span-2">
-                        <label className="block text-sm font-medium text-text-muted">Descripción</label>
-                        <textarea
-                            {...register('descripcion')}
-                            rows={2}
-                            placeholder="Funciones o descripción del área..."
-                            className={inputClass(false)}
-                        />
-                    </div> */}
                     <div className="col-span-2">
                         <CampoTextoConContador
                             id="descripcion"

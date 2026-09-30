@@ -6,9 +6,10 @@ import { Loader2, AlertTriangle } from 'lucide-react';
 import { useCambiarEstadoActivo } from '../hooks/useInventario';
 import { useAuth } from '../../../hooks/useAuth';
 import { ModalShell } from '../../../components/ui/ModalShell';
-import type { EstadoActivo } from '../../../types';
+import type { EstadoActivo } from '../api/inventario.api';
 import { toast } from 'sonner';
 import { CampoTextoConContador } from '../../../components/ui/CampoTextoConContador';
+import { vacioAIndefinido } from '../../../utils/formulario.util';
 
 const MAX_OBSERVACIONES = 500;
 
@@ -20,7 +21,7 @@ const schema = z.object({
     // Dar de baja es irreversible — exigimos que quede registrado el motivo.
     if (data.estado === 'DE_BAJA' && !data.observaciones?.trim()) {
         ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: ['observaciones'],
             message: 'Debes indicar el motivo de la baja',
         });
@@ -65,7 +66,7 @@ export const CambiarEstadoActivoModal = ({ isOpen, onClose, activoId, estadoActu
         defaultValues: { estado: estadoActual },
     });
 
-    const estadoSeleccionado = useWatch({ control, name: 'estado' }) as EstadoActivo;
+    const estadoSeleccionado = useWatch({ control, name: 'estado' });
 
     const observacionesActual = useWatch({ control, name: 'observaciones' }) ?? '';
 
@@ -74,7 +75,8 @@ export const CambiarEstadoActivoModal = ({ isOpen, onClose, activoId, estadoActu
 
     const onSubmit = (data: FormValues) => {
         cambiarEstado.mutate(
-            { activoId, estado: data.estado as EstadoActivo, observaciones: data.observaciones || undefined },
+            // { activoId, estado: data.estado, observaciones: data.observaciones || undefined },
+            { activoId, estado: data.estado, observaciones: vacioAIndefinido(data.observaciones) },
             {
                 onSuccess: () => {
                     toast.success(
@@ -101,7 +103,7 @@ export const CambiarEstadoActivoModal = ({ isOpen, onClose, activoId, estadoActu
                     </p>
                 </div>
 
-                <div>
+                {/* <div>
                     <label className="block text-sm font-medium text-text-muted mb-2">
                         Nuevo estado <span className="text-red-500">*</span>
                     </label>
@@ -133,7 +135,40 @@ export const CambiarEstadoActivoModal = ({ isOpen, onClose, activoId, estadoActu
                         ))}
                     </div>
                     {errors.estado && <p className="mt-1 text-xs text-red-500">{errors.estado.message}</p>}
-                </div>
+                </div> */}
+                <fieldset>
+                    <legend className="block text-sm font-medium text-text-muted mb-2">
+                        Nuevo estado <span className="text-red-500">*</span>
+                    </legend>
+                    <div className="space-y-2">
+                        {opcionesDisponibles.map((opcion) => (
+                            <label
+                                key={opcion.value}
+                                className={`
+                                flex items-start gap-3 p-3 rounded-lg border cursor-pointer
+                                transition-colors hover:bg-surface-muted
+                                has-[:checked]:border-brand-primary/40 has-[:checked]:bg-brand-primary/5
+                                ${opcion.value === estadoActual ? 'opacity-50 cursor-not-allowed' : ''}
+                                ${opcion.value === 'DE_BAJA' ? 'hover:border-rose-500/40 has-[:checked]:border-rose-500/40 has-[:checked]:bg-rose-500/5' : ''}
+                                border-ui-border
+                                `}
+                            >
+                                <input
+                                    type="radio"
+                                    value={opcion.value}
+                                    disabled={opcion.value === estadoActual}
+                                    {...register('estado')}
+                                    className="mt-0.5 accent-brand-primary focus:ring-brand-primary flex-shrink-0"
+                                />
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium text-text-main">{opcion.label}</p>
+                                    <p className="text-xs text-text-muted mt-0.5">{opcion.descripcion}</p>
+                                </div>
+                            </label>
+                        ))}
+                    </div>
+                    {errors.estado && <p className="mt-1 text-xs text-red-500">{errors.estado.message}</p>}
+                </fieldset>
 
                 {esDeBaja && (
                     <div className="flex items-start gap-2 p-3 bg-rose-500/5 rounded-lg border border-rose-500/20">
@@ -144,21 +179,6 @@ export const CambiarEstadoActivoModal = ({ isOpen, onClose, activoId, estadoActu
                         </p>
                     </div>
                 )}
-
-                {/* <div>
-                    <label className="block text-sm font-medium text-text-muted mb-1">
-                        Observaciones{' '}
-                        {esDeBaja ? <span className="text-red-500">*</span> : <span className="text-text-placeholder font-normal">(opcional)</span>}
-                    </label>
-                    <textarea
-                        {...register('observaciones')}
-                        rows={3}
-                        placeholder={esDeBaja ? 'Motivo de la baja (requerido)...' : 'Notas sobre el cambio de estado...'}
-                        className={`block w-full rounded-md border ${errors.observaciones ? 'border-red-500' : 'border-ui-border'
-                            } bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary focus:border-brand-primary resize-none transition-colors`}
-                    />
-                    {errors.observaciones && <p className="mt-1 text-xs text-red-500">{errors.observaciones.message}</p>}
-                </div> */}
 
                 <CampoTextoConContador
                     id="observaciones"

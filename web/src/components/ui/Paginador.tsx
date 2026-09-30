@@ -64,7 +64,7 @@ export const Paginador: React.FC<PaginadorProps> = ({
                     aria-label="Navegación de tabla"
                     className="flex items-center gap-1 order-1 sm:order-2 bg-surface-main rounded-lg border border-ui-border p-1 shadow-sm"                >
                     <BtnPagina
-                        onClick={() => onCambiarPagina(1)}
+                        onClick={() => { onCambiarPagina(1); }}
                         disabled={!hasPrevPage}
                         aria-label="Ir a la primera página"
                         title="Primera página"
@@ -73,7 +73,7 @@ export const Paginador: React.FC<PaginadorProps> = ({
                     </BtnPagina>
 
                     <BtnPagina
-                        onClick={() => onCambiarPagina(paginaActual - 1)}
+                        onClick={() => { onCambiarPagina(paginaActual - 1); }}
                         disabled={!hasPrevPage}
                         aria-label="Ir a la página anterior"
                         title="Página anterior"
@@ -100,7 +100,7 @@ export const Paginador: React.FC<PaginadorProps> = ({
                             return (
                                 <BtnPagina
                                     key={`page-${itemPagina}`}
-                                    onClick={() => onCambiarPagina(itemPagina as number)}
+                                    onClick={() => { onCambiarPagina(itemPagina); }}
                                     activa={esActiva}
                                     aria-current={esActiva ? 'page' : undefined}
                                     aria-label={esActiva ? `Página ${itemPagina} actual` : `Ir a la página ${itemPagina}`}
@@ -112,7 +112,7 @@ export const Paginador: React.FC<PaginadorProps> = ({
                     </div>
 
                     <BtnPagina
-                        onClick={() => onCambiarPagina(paginaActual + 1)}
+                        onClick={() => { onCambiarPagina(paginaActual + 1); }}
                         disabled={!hasNextPage}
                         aria-label="Ir a la página siguiente"
                         title="Página siguiente"
@@ -121,7 +121,7 @@ export const Paginador: React.FC<PaginadorProps> = ({
                     </BtnPagina>
 
                     <BtnPagina
-                        onClick={() => onCambiarPagina(paginasValidadas)}
+                        onClick={() => { onCambiarPagina(paginasValidadas); }}
                         disabled={!hasNextPage}
                         aria-label="Ir a la última página"
                         title="Última página"

@@ -68,22 +68,22 @@
 
 
         /* Paleta exclusiva de sonner — independiente*/
-        --sonner-success: 5 150 105;
+        --sonner-success: 16 185 129;
         /* Emerald 600 — texto/borde */
         --sonner-success-glow: 16 185 129;
         /* Emerald 500 — punto de luz del radial */
 
-        --sonner-error: 190 18 60;
+        --sonner-error: 239 68 68;
         /* Rose 700 */
         --sonner-error-glow: 244 63 94;
         /* Rose 500 */
 
-        --sonner-warning: 194 65 12;
+        --sonner-warning: 245 158 11;
         /* Orange 700 */
         --sonner-warning-glow: 249 115 22;
         /* Orange 500 */
 
-        --sonner-info: 79 70 229;
+        --sonner-info: 59 130 246;
         /* Indigo 600 */
         --sonner-info-glow: 129 140 248;
         /* Indigo 400 */
@@ -149,7 +149,7 @@
         /* Emerald 400 — más vívido sobre fondo oscuro */
         --sonner-success-glow: 16 185 129;
 
-        --sonner-error: 251 113 133;
+        --sonner-error: 248 113 113;
         /* Rose 400 */
         --sonner-error-glow: 190 18 60;
 
@@ -157,7 +157,7 @@
         /* Orange 400 */
         --sonner-warning-glow: 194 65 12;
 
-        --sonner-info: 165 180 252;
+        --sonner-info: 96 165 250;
         /* Indigo 300 */
         --sonner-info-glow: 79 70 229;
     }
@@ -294,7 +294,7 @@
     bug que teníamos. Se agrega !important como refuerzo, ya que además
     compite contra estilos inline que sonner aplica en algunos casos.
    ════════════════════════════════════════════════════════════════════════ */
-[data-sonner-toaster] {
+/* [data-sonner-toaster] {
     --normal-bg: rgb(var(--surface-main)) !important;
     --normal-text: rgb(var(--text-main)) !important;
     --normal-border: rgb(var(--ui-border)) !important;
@@ -360,4 +360,62 @@
         rgb(var(--surface-main)) !important;
     --info-text: rgb(var(--sonner-info)) !important;
     --info-border: rgb(var(--sonner-info) / 0.4) !important;
+} */
+
+/* ────────────────────────────────────────────────────────────────────────
+    SONNER - Enterprise Glassmorphism & Micro-Gradients
+    Ubicado fuera de @layer para ganar en la cascada contra el CSS inyectado.
+   ──────────────────────────────────────────────────────────────────────── */
+[data-sonner-toaster] [data-sonner-toast] {
+    backdrop-filter: blur(16px) saturate(180%) !important;
+    border-radius: 12px !important;
+    font-family: inherit !important;
+    box-shadow: var(--glow-accent), inset 0 1px 0 0 rgb(255 255 255 / 0.1) !important;
+}
+
+/* Toast Normal */
+[data-sonner-toaster] [data-sonner-toast][data-type="default"] {
+    background: rgb(var(--surface-main) / 0.85) !important;
+    color: rgb(var(--text-main)) !important;
+    border: 1px solid rgb(var(--ui-border) / 0.7) !important;
+}
+
+/* Toast Success */
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
+    background: radial-gradient(120% 120% at 0% 0%, rgb(var(--sonner-success) / 0.12) 0%, transparent 70%),
+                rgb(var(--surface-main) / 0.85) !important;
+    color: rgb(var(--text-main)) !important;
+    border: 1px solid rgb(var(--sonner-success) / 0.35) !important;
+}
+
+/* Toast Error */
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+    background: radial-gradient(120% 120% at 0% 0%, rgb(var(--sonner-error) / 0.12) 0%, transparent 70%),
+                rgb(var(--surface-main) / 0.85) !important;
+    color: rgb(var(--text-main)) !important;
+    border: 1px solid rgb(var(--sonner-error) / 0.35) !important;
+}
+
+/* Toast Warning */
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
+    background: radial-gradient(120% 120% at 0% 0%, rgb(var(--sonner-warning) / 0.12) 0%, transparent 70%),
+                rgb(var(--surface-main) / 0.85) !important;
+    color: rgb(var(--text-main)) !important;
+    border: 1px solid rgb(var(--sonner-warning) / 0.35) !important;
+}
+
+/* Toast Info */
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] {
+    background: radial-gradient(120% 120% at 0% 0%, rgb(var(--sonner-info) / 0.12) 0%, transparent 70%),
+                rgb(var(--surface-main) / 0.85) !important;
+    color: rgb(var(--text-main)) !important;
+    border: 1px solid rgb(var(--sonner-info) / 0.35) !important;
+}
+
+/* Botón de acción dentro de Sonner */
+[data-sonner-toaster] [data-sonner-toast] [data-button] {
+    background: rgb(var(--text-main)) !important;
+    color: rgb(var(--surface-main)) !important;
+    border-radius: 6px !important;
+    font-weight: 500 !important;
 }

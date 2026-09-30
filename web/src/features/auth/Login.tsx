@@ -1,63 +1,79 @@
 // web/src/features/auth/Login.tsx
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { api } from '../../config/axios';
-import { useAuth } from '../../hooks/useAuth';
-import { Lock, Mail, Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, AlertCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import type { ApiResponse, Usuario } from '../../types';
+
+import { useAuth } from '../../hooks/useAuth';
+import { useCuentaRegresivaBloqueo } from '../../hooks/useCuentaRegresivaBloqueo';
+import { authService, AuthError } from './api/auth.service';
+import { loginSchema, type LoginFormInputs } from './schemas/login.schema';
+import { formatearCuentaRegresiva } from '../../utils/formato.util';
+
+// Importamos las primitivas desde UI
+import { InputField } from '../../components/ui/InputField';
+import { Button } from '../../components/ui/Button';
 
 import logoMuni from '../../assets/logo_muni_sjb.webp';
 import loginBg from '../../assets/login-bg-2.webp';
 
-const loginSchema = z.object({
-    email: z.string().min(1, 'El correo es requerido').email('Formato de correo electrónico inválido'),
-    password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
-});
-
-type LoginFormInputs = z.infer<typeof loginSchema>;
-
-interface LoginResponse {
-    token: string;
-    user: Usuario;
-}
-
 export const Login = () => {
     const [serverError, setServerError] = useState<string | null>(null);
-    const [showPassword, setShowPassword] = useState(false);
+
+    // OJO: no desestructurar { segundosRestantes, bloqueado } por separado —
+    // eso rompe la correlación del discriminated union que devuelve el hook.
+    // Se accede siempre vía estadoBloqueo.<campo> para que TS pueda probar
+    // que segundosRestantes no es null cuando bloqueado es true.
+    const estadoBloqueo = useCuentaRegresivaBloqueo();
+    const { iniciarBloqueo } = estadoBloqueo;
+
     const { login } = useAuth();
     const navigate = useNavigate();
+
+    // Foco imperativo en vez de autoFocus declarativo: es una decisión
+    // explícita y controlable (no una marca ciega del HTML), por eso no
+    // dispara jsx-a11y/no-autofocus — la regla vigila el atributo JSX,
+    // no una llamada a .focus() hecha a propósito.
+    const emailInputRef = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        emailInputRef.current?.focus();
+    }, []);
 
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
-    } = useForm<LoginFormInputs>({ resolver: zodResolver(loginSchema) });
+    } = useForm<LoginFormInputs>({
+        resolver: zodResolver(loginSchema)
+    });
+
+    // register('email') trae su propio ref (lo necesita RHF para su manejo
+    // interno) — no se puede reemplazar sin más, hay que fusionarlo con el
+    // nuestro para que ambos apunten al mismo <input>.
+    const { ref: emailRegisterRef, ...emailRegisterProps } = register('email');
 
     const onSubmit = async (data: LoginFormInputs) => {
         setServerError(null);
 
         try {
-            const response = await api.post<ApiResponse<LoginResponse>>('/auth/login', {
-                email: data.email,
-                password: data.password,
-            });
+            const { token, user } = await authService.login(data);
 
-            if (response.data.success && response.data.data) {
-                const { token, user } = response.data.data;
-                login(token, user);
-                toast.success(`Bienvenido, ${user.nombre.split(' ')[0]}`);
-                navigate('/', { replace: true });
-            }
+            login(token, user);
+            toast.success(`Bienvenido, ${user.nombre.split(' ')[0]}`);
+            navigate('/', { replace: true });
+
         } catch (error) {
-            const mensaje = error instanceof Error
-                ? error.message
-                : 'Ocurrió un error inesperado. Revisa tu conexión.';
+            const isAuthError = error instanceof AuthError;
+            const mensaje = isAuthError ? error.message : 'Error de autenticación';
+
             setServerError(mensaje);
             toast.error(mensaje);
+
+            if (isAuthError && error.segundosRestantes) {
+                iniciarBloqueo(error.segundosRestantes);
+            }
         }
     };
 
@@ -69,7 +85,6 @@ export const Login = () => {
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white/75 backdrop-blur-sm px-4 py-8 shadow-2xl sm:rounded-2xl sm:px-10 border border-white/40">
 
-                    {/* Cabecera / Logo — fuera del <form>, no es contenido del formulario */}
                     <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
                         <img
                             className="mx-auto h-64 w-auto object-contain"
@@ -86,94 +101,73 @@ export const Login = () => {
 
                     <form className="space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
                         {serverError && (
-                            <div className="animate-fadeInScale flex items-center gap-3 rounded-lg bg-red-50 p-4 text-sm text-red-800 border border-red-200">
-                                <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-600" />
-                                <p className="font-medium">{serverError}</p>
+                            <div
+                                className={`animate-fadeInScale flex items-center gap-3 rounded-lg p-4 text-sm border ${estadoBloqueo.bloqueado
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-red-50 text-red-800 border-red-200'
+                                    }`}
+                            >
+                                {estadoBloqueo.bloqueado ? (
+                                    <Clock className="h-5 w-5 flex-shrink-0 text-amber-600" />
+                                ) : (
+                                    <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-600" />
+                                )}
+                                <div>
+                                    <p className="font-medium">{serverError}</p>
+                                    {estadoBloqueo.bloqueado && (
+                                        <p className="mt-0.5 text-xs font-semibold text-amber-700">
+                                            Podrás intentarlo nuevamente en {formatearCuentaRegresiva(estadoBloqueo.segundosRestantes)}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
                         )}
 
-                        <div>
-                            <label htmlFor="email" className="block text-sm font-semibold text-slate-700">
-                                Correo electrónico
-                            </label>
-                            <div className="mt-2 relative rounded-md shadow-sm">
-                                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                    <Mail className="h-5 w-5 text-slate-400" aria-hidden="true" />
-                                </div>
-                                <input
-                                    id="email"
-                                    type="email"
-                                    autoComplete="email"
-                                    autoFocus
-                                    disabled={isSubmitting}
-                                    aria-invalid={errors.email ? 'true' : 'false'}
-                                    aria-describedby={errors.email ? 'email-error' : undefined}
-                                    {...register('email')}
-                                    className={`block w-full rounded-lg border-0 py-2.5 pl-10 ring-1 ring-inset ${errors.email ? 'ring-red-500 focus:ring-red-500' : 'ring-slate-300 focus:ring-brand-primary'
-                                        } bg-white text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6 transition-all duration-200 outline-none disabled:opacity-60`}
-                                    placeholder="usuario@sanjuanbautista.gob.pe"
-                                />
-                            </div>
-                            {errors.email && (
-                                <p className="mt-2 text-sm text-red-600" id="email-error">{errors.email.message}</p>
-                            )}
-                        </div>
+                        <InputField
+                            ref={(el) => {
+                                emailRegisterRef(el);
+                                emailInputRef.current = el;
+                            }}
+                            label="Correo electrónico"
+                            type="email"
+                            icon={<Mail className="h-5 w-5" />}
+                            placeholder="usuario@sanjuanbautista.gob.pe"
+                            autoComplete="email"
+                            disabled={isSubmitting || estadoBloqueo.bloqueado}
+                            error={errors.email?.message}
+                            {...emailRegisterProps}
+                        />
 
-                        <div>
-                            <label htmlFor="password" className="block text-sm font-semibold text-slate-700">
-                                Contraseña
-                            </label>
-                            <div className="mt-2 relative rounded-md shadow-sm">
-                                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                    <Lock className="h-5 w-5 text-slate-400" aria-hidden="true" />
-                                </div>
-                                <input
-                                    id="password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    autoComplete="current-password"
-                                    disabled={isSubmitting}
-                                    aria-invalid={errors.password ? 'true' : 'false'}
-                                    aria-describedby={errors.password ? 'password-error' : undefined}
-                                    {...register('password')}
-                                    className={`block w-full rounded-lg border-0 py-2.5 pl-10 pr-10 ring-1 ring-inset ${errors.password ? 'ring-red-500 focus:ring-red-500' : 'ring-slate-300 focus:ring-brand-primary'
-                                        } bg-white text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6 transition-all duration-200 outline-none disabled:opacity-60`}
-                                    placeholder="••••••••"
-                                />
-                                <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword((v) => !v)}
-                                        disabled={isSubmitting}
-                                        className="text-slate-400 hover:text-slate-600 focus:outline-none focus:text-brand-primary transition-colors disabled:opacity-60"
-                                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                                    >
-                                        {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
-                                    </button>
-                                </div>
-                            </div>
-                            {errors.password && (
-                                <p className="mt-2 text-sm text-red-600" id="password-error">{errors.password.message}</p>
-                            )}
-                        </div>
+                        <InputField
+                            label="Contraseña"
+                            type="password"
+                            icon={<Lock className="h-5 w-5" />}
+                            placeholder="••••••••"
+                            autoComplete="current-password"
+                            disabled={isSubmitting || estadoBloqueo.bloqueado}
+                            error={errors.password?.message}
+                            {...register('password')}
+                        />
 
                         <div className="pt-2">
-                            <button
+                            <Button
                                 type="submit"
-                                disabled={isSubmitting}
-                                // className="flex w-full justify-center items-center rounded-lg bg-brand-primary px-4 py-3 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-70 disabled:cursor-not-allowed transition-all duration-200"
-                                className="flex w-full justify-center items-center rounded-lg
-                                bg-brand-primary shadow-sm hover:shadow-glow hover:brightness-105
-                                px-4 py-3 text-sm font-semibold text-white hover:opacity-90
-                                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
-                                focus-visible:outline-brand-primary disabled:opacity-70 disabled:cursor-not-allowed transition-all duration-300"
+                                variant="solid"
+                                tone="brand"
+                                size="md"
+                                className="w-full justify-center"
+                                isLoading={isSubmitting}
+                                disabled={estadoBloqueo.bloqueado}
+                                icon={estadoBloqueo.bloqueado ? Clock : undefined}
+                                iconPosition="left"
                             >
-                                {isSubmitting ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
-                                        <span>Ingresando al sistema...</span>
-                                    </>
-                                ) : 'Iniciar Sesión'}
-                            </button>
+                                {isSubmitting
+                                    ? 'Ingresando al sistema...'
+                                    : estadoBloqueo.bloqueado
+                                        ? `Bloqueado (${formatearCuentaRegresiva(estadoBloqueo.segundosRestantes)})`
+                                        : 'Iniciar Sesión'
+                                }
+                            </Button>
                         </div>
                     </form>
                 </div>

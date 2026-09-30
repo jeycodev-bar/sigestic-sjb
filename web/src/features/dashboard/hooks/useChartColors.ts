@@ -17,6 +17,7 @@ export const useChartColors = () => {
             tooltipBg: '#1e1e14',
             tooltipBorder: '#3c3c32',
             cursorFill: '#26261a',
+            brand: '#ca8a04', // = rgb(202 138 4), --brand-primary en .dark de globals.css
         }
         : {
             grid: '#f1f5f9',
@@ -24,5 +25,6 @@ export const useChartColors = () => {
             tooltipBg: '#ffffff',
             tooltipBorder: '#e2e8f0',
             cursorFill: '#f8fafc',
+            brand: '#d4ae00', // = rgb(212 174 0), --brand-primary en :root de globals.css
         };
 };

@@ -1,5 +1,5 @@
 // api/src/types/express/index.d.ts
-import type { RolUsuario } from '../../generated/prisma/index.js';
+import type { RolUsuario } from '#generated/prisma/index.js';
 
 declare global {
     namespace Express {

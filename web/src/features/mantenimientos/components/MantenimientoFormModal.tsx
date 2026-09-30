@@ -8,6 +8,7 @@ import { useCrearMantenimiento } from '../hooks/useMantenimientos';
 import { useAreas, useTecnicos, useActivosSelector, useActivosPorArea } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
 import { CampoTextoConContador } from '../../../components/ui/CampoTextoConContador';
+import { vacioAIndefinido } from '../../../utils/formulario.util';
 
 const MAX_DESCRIPCION = 2000;
 const MAX_OBSERVACIONES = 1000;
@@ -36,11 +37,15 @@ export const MantenimientoFormModal = ({ isOpen, onClose }: Props) => {
     const { data: todosLosActivos = [], isLoading: loadingActivos } = useActivosSelector();
 
     const { register, handleSubmit, formState: { errors }, reset, control, setValue } =
-        useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { tipo: 'PREVENTIVO' } });
+        useForm<FormValues>({
+            resolver: zodResolver(schema),
+            defaultValues: { tipo: 'PREVENTIVO', descripcion: '' },
+        });
 
     const areaSeleccionada = useWatch({ control, name: 'area_id' });
 
-    const descripcionActual = useWatch({ control, name: 'descripcion' }) ?? '';
+    // const descripcionActual = useWatch({ control, name: 'descripcion' }) ?? '';
+    const descripcionActual = useWatch({ control, name: 'descripcion' });
     const observacionesActual = useWatch({ control, name: 'observaciones' }) ?? '';
 
     const activosDelArea = useActivosPorArea(todosLosActivos, areaSeleccionada || undefined);
@@ -62,7 +67,8 @@ export const MantenimientoFormModal = ({ isOpen, onClose }: Props) => {
             {
                 ...payload,
                 fecha_programada: new Date(data.fecha_programada).toISOString(),
-                observaciones: data.observaciones?.trim() || undefined,
+                // observaciones: data.observaciones?.trim() || undefined,
+                observaciones: vacioAIndefinido(data.observaciones?.trim()),
             },
             {
                 onSuccess: () => {
@@ -92,10 +98,10 @@ export const MantenimientoFormModal = ({ isOpen, onClose }: Props) => {
                         <legend className="text-xs font-semibold text-text-muted uppercase tracking-wide">Equipo a mantener</legend>
 
                         <div>
-                            <label className="block text-sm font-medium text-text-muted">
+                            <label htmlFor="mantenimiento-area-id" className="block text-sm font-medium text-text-muted">
                                 Área <span className="text-red-500">*</span>
                             </label>
-                            <select {...register('area_id')} onChange={handleAreaChange} className={inputClass(!!errors.area_id)}>
+                            <select id="mantenimiento-area-id" {...register('area_id')} onChange={handleAreaChange} className={inputClass(!!errors.area_id)}>
                                 <option value="">Seleccionar área...</option>
                                 {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                             </select>
@@ -103,10 +109,10 @@ export const MantenimientoFormModal = ({ isOpen, onClose }: Props) => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-text-muted">
+                            <label htmlFor="mantenimiento-activo-id" className="block text-sm font-medium text-text-muted">
                                 Equipo <span className="text-red-500">*</span>
                             </label>
-                            <select {...register('activo_id')} disabled={!areaSeleccionada} className={inputClass(!!errors.activo_id)}>
+                            <select id="mantenimiento-activo-id" {...register('activo_id')} disabled={!areaSeleccionada} className={inputClass(!!errors.activo_id)}>
                                 <option value="">
                                     {!areaSeleccionada
                                         ? 'Primero selecciona un área'
@@ -131,10 +137,10 @@ export const MantenimientoFormModal = ({ isOpen, onClose }: Props) => {
                     <fieldset className="space-y-4">
                         <legend className="text-xs font-semibold text-text-muted uppercase tracking-wide">Asignación</legend>
                         <div>
-                            <label className="block text-sm font-medium text-text-muted">
+                            <label htmlFor="mantenimiento-tecnico-id" className="block text-sm font-medium text-text-muted">
                                 Técnico responsable <span className="text-red-500">*</span>
                             </label>
-                            <select {...register('tecnico_id')} className={inputClass(!!errors.tecnico_id)}>
+                            <select id="mantenimiento-tecnico-id" {...register('tecnico_id')} className={inputClass(!!errors.tecnico_id)}>
                                 <option value="">Seleccionar técnico...</option>
                                 {tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nombre} — {t.email}</option>)}
                             </select>
@@ -147,37 +153,22 @@ export const MantenimientoFormModal = ({ isOpen, onClose }: Props) => {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-text-muted">
+                                <label htmlFor="mantenimiento-tipo" className="block text-sm font-medium text-text-muted">
                                     Tipo <span className="text-red-500">*</span>
                                 </label>
-                                <select {...register('tipo')} className={inputClass(false)}>
+                                <select id="mantenimiento-tipo" {...register('tipo')} className={inputClass(false)}>
                                     <option value="PREVENTIVO">Preventivo</option>
                                     <option value="CORRECTIVO">Correctivo</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-text-muted">
+                                <label htmlFor="mantenimiento-fecha-programada" className="block text-sm font-medium text-text-muted">
                                     Fecha programada <span className="text-red-500">*</span>
                                 </label>
-                                <input type="datetime-local" {...register('fecha_programada')} className={inputClass(!!errors.fecha_programada)} />
+                                <input id="mantenimiento-fecha-programada" type="datetime-local" {...register('fecha_programada')} className={inputClass(!!errors.fecha_programada)} />
                                 {errors.fecha_programada && <p className="mt-1 text-xs text-red-500">{errors.fecha_programada.message}</p>}
                             </div>
                         </div>
-
-                        {/* <div>
-                            <label className="block text-sm font-medium text-text-muted">
-                                Descripción del trabajo <span className="text-red-500">*</span>
-                            </label>
-                            <textarea {...register('descripcion')} rows={3} placeholder="Describe el trabajo a realizar..." className={inputClass(!!errors.descripcion)} />
-                            {errors.descripcion && <p className="mt-1 text-xs text-red-500">{errors.descripcion.message}</p>}
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-text-muted">
-                                Observaciones <span className="text-text-placeholder font-normal">(opcional)</span>
-                            </label>
-                            <textarea {...register('observaciones')} rows={2} placeholder="Notas adicionales..." className={inputClass(false)} />
-                        </div> */}
 
                         <CampoTextoConContador
                             id="descripcion"
