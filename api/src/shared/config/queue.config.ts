@@ -1,4 +1,4 @@
-// api/src/shared/config/queque.config.ts
+// api/src/shared/config/queue.config.ts
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis'; // Solución al problema de construct signature
 import { env } from './env.js';  // .js es OBLIGATORIO en type: module

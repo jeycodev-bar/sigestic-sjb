@@ -8,6 +8,14 @@ import {
     EstadoMantenimiento,
     type Prisma,
 } from '#generated/prisma/index.js';
+import { ESTADOS_ACTIVOS, ESTADOS_RESUELTOS } from '#modules/ticket/ticket.estados.js';
+import {
+    diasHastaLima,
+    finDelDiaLimaEnNDias,
+    inicioDeMesLimaHace,
+    inicioDelDiaLima,
+    partesLima,
+} from '#shared/utils/fecha.util.js';
 
 // ── Tipos de retorno ──────────────────────────────────────────────────────────
 
@@ -80,15 +88,13 @@ export interface DashboardSolicitante {
 // Vista del técnico — su carga de trabajo
 export interface DashboardTecnico {
     rol: 'TECNICO';
-    // KPIs personales
     misTicketsActivos: number;
     ticketsPendientesPool: number; // pendientes disponibles para tomar
     ticketsAsignados: number; // asignados a mí sin iniciar
     ticketsEnProgreso: number; // en progreso por mí
     ticketsEnEspera: number; // bloqueados por mí
-    ticketsCerradosHoy: number;
+    ticketsCerradosHoy: number; // resueltos hoy por mí (RESUELTO o ya CERRADO)
     miTiempoPromedio: number | null;
-    // Sistema general
     totalTicketsSistema: number;
     alertas: AlertaOperativa[];
     proximosMantenimientos: MantenimientoProximo[];
@@ -99,7 +105,6 @@ export interface DashboardTecnico {
 // Vista completa del administrador
 export interface DashboardAdmin {
     rol: 'ADMINISTRADOR';
-    // KPIs Help Desk
     totalTickets: number;
     ticketsPendientes: number;
     ticketsAsignados: number;
@@ -110,11 +115,9 @@ export interface DashboardAdmin {
     ticketsSinAtender24h: number;
     tiempoPromedioAtencion: number | null;
     satisfaccionPromedio: number | null;
-    // KPIs Inventario
     totalActivos: number;
     activosOperativos: number;
     activosEnMantenimiento: number;
-    // Gráficas
     porEstado: TicketsPorEstado[];
     porPrioridad: TicketsPorPrioridad[];
     porCategoria: TicketsPorCategoria[];
@@ -122,7 +125,6 @@ export interface DashboardAdmin {
     rendimientoTecnicos: TecnicoRendimiento[];
     activosPorEstado: ActivosPorEstado[];
     equiposConMasIncidencias: EquipoConMasIncidencias[];
-    // Alertas y próximos eventos
     alertas: AlertaOperativa[];
     proximosMantenimientos: MantenimientoProximo[];
 }
@@ -134,17 +136,11 @@ export type DashboardStats =
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
-const ESTADOS_ACTIVOS_TICKET: EstadoTicket[] = [
-    EstadoTicket.PENDIENTE,
-    EstadoTicket.ASIGNADO,
-    EstadoTicket.EN_PROGRESO,
-    EstadoTicket.EN_ESPERA,
-];
-
-const ESTADOS_CERRADO: EstadoTicket[] = [
-    EstadoTicket.CERRADO,
-    EstadoTicket.CANCELADO,
-];
+// Prisma espera arreglos mutables en los filtros `in`
+const ESTADOS_ACTIVOS_TICKET = [...ESTADOS_ACTIVOS];
+// "Resuelto" = el técnico terminó su trabajo (RESUELTO o ya CERRADO por la evaluación).
+// Los CANCELADOS nunca cuentan como resueltos.
+const ESTADOS_RESUELTOS_TICKET = [...ESTADOS_RESUELTOS];
 
 const MESES_CORTOS: Readonly<Record<number, string>> = {
     0: 'Ene', 1: 'Feb', 2: 'Mar', 3: 'Abr',
@@ -152,45 +148,16 @@ const MESES_CORTOS: Readonly<Record<number, string>> = {
     8: 'Sep', 9: 'Oct', 10: 'Nov', 11: 'Dic',
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function inicioDelDia(): Date {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    return hoy;
-}
+const MESES_TENDENCIA = 6;
 
 function hace24Horas(): Date {
     return new Date(Date.now() - 24 * 60 * 60 * 1000);
-}
-
-function inicioDeHaceMeses(n: number): Date {
-    const fecha = new Date();
-    fecha.setMonth(fecha.getMonth() - n);
-    fecha.setDate(1);
-    fecha.setHours(0, 0, 0, 0);
-    return fecha;
-}
-
-function enNDias(n: number): Date {
-    const fecha = new Date();
-    fecha.setDate(fecha.getDate() + n);
-    fecha.setHours(23, 59, 59, 999);
-    return fecha;
-}
-
-function diasRestantes(fecha: Date): number {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const diff = fecha.getTime() - hoy.getTime();
-    return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
 export class DashboardService {
 
-    // ── Entrada unificada — el controlador llama solo aquí ───────────────────
     static async getStats(
         usuarioId: string,
         usuarioRol: RolUsuario
@@ -266,46 +233,40 @@ export class DashboardService {
             totalTicketsSistema,
             porEstadoRaw,
         ] = await prisma.$transaction([
-            // Mis tickets activos (asignados a mí en cualquier estado activo)
             prisma.ticket.count({
                 where: {
                     tecnico_id: tecnicoId,
                     estado: { in: ESTADOS_ACTIVOS_TICKET },
                 },
             }),
-            // Pool disponible para tomar (pendientes sin técnico)
             prisma.ticket.count({
                 where: {
                     estado: EstadoTicket.PENDIENTE,
                     tecnico_id: null,
                 },
             }),
-            // Asignados a mí sin iniciar
             prisma.ticket.count({
                 where: { tecnico_id: tecnicoId, estado: EstadoTicket.ASIGNADO },
             }),
-            // En progreso por mí
             prisma.ticket.count({
                 where: { tecnico_id: tecnicoId, estado: EstadoTicket.EN_PROGRESO },
             }),
-            // Bloqueados por mí
             prisma.ticket.count({
                 where: { tecnico_id: tecnicoId, estado: EstadoTicket.EN_ESPERA },
             }),
-            // Cerrados hoy por mí
+            // Resueltos hoy por mí (aunque el solicitante ya los haya cerrado)
             prisma.ticket.count({
                 where: {
                     tecnico_id: tecnicoId,
-                    estado: EstadoTicket.CERRADO,
-                    fecha_resolucion: { gte: inicioDelDia() },
+                    estado: { in: ESTADOS_RESUELTOS_TICKET },
+                    fecha_resolucion: { gte: inicioDelDiaLima() },
                 },
             }),
-            // Mi tiempo promedio de atención
             prisma.ticket.aggregate({
                 _avg: { tiempo_atencion_min: true },
                 where: {
                     tecnico_id: tecnicoId,
-                    estado: { in: ESTADOS_CERRADO },
+                    estado: { in: ESTADOS_RESUELTOS_TICKET },
                     tiempo_atencion_min: { not: null },
                 },
             }),
@@ -364,33 +325,22 @@ export class DashboardService {
             activosPorEstadoRaw,
         ] = await prisma.$transaction([
             prisma.ticket.count(),
-
-            prisma.ticket.count({
-                where: { estado: EstadoTicket.PENDIENTE },
-            }),
-            prisma.ticket.count({
-                where: { estado: EstadoTicket.ASIGNADO },
-            }),
-            prisma.ticket.count({
-                where: { estado: EstadoTicket.EN_PROGRESO },
-            }),
-            prisma.ticket.count({
-                where: { estado: EstadoTicket.EN_ESPERA },
-            }),
+            prisma.ticket.count({ where: { estado: EstadoTicket.PENDIENTE } }),
+            prisma.ticket.count({ where: { estado: EstadoTicket.ASIGNADO } }),
+            prisma.ticket.count({ where: { estado: EstadoTicket.EN_PROGRESO } }),
+            prisma.ticket.count({ where: { estado: EstadoTicket.EN_ESPERA } }),
             prisma.ticket.count({
                 where: {
-                    estado: EstadoTicket.RESUELTO,
-                    fecha_resolucion: { gte: inicioDelDia() },
+                    estado: { in: ESTADOS_RESUELTOS_TICKET },
+                    fecha_resolucion: { gte: inicioDelDiaLima() },
                 },
             }),
-            // Tickets críticos en estados activos
             prisma.ticket.count({
                 where: {
                     prioridad: Prioridad.CRITICA,
                     estado: { in: ESTADOS_ACTIVOS_TICKET },
                 },
             }),
-            // Tickets pendientes hace más de 24h sin técnico
             prisma.ticket.count({
                 where: {
                     estado: EstadoTicket.PENDIENTE,
@@ -411,7 +361,7 @@ export class DashboardService {
             prisma.ticket.aggregate({
                 _avg: { tiempo_atencion_min: true },
                 where: {
-                    estado: EstadoTicket.CERRADO,
+                    estado: { in: ESTADOS_RESUELTOS_TICKET },
                     tiempo_atencion_min: { not: null },
                 },
             }),
@@ -487,7 +437,7 @@ export class DashboardService {
             criticosSinAtender,
             bloqueados,
             sinAtender24h,
-            mantenimientosHoy,
+            mantenimientosProximos,
         ] = await Promise.all([
             prisma.ticket.count({
                 where: {
@@ -510,8 +460,8 @@ export class DashboardService {
                 where: {
                     estado: EstadoMantenimiento.PROGRAMADO,
                     fecha_programada: {
-                        gte: inicioDelDia(),
-                        lte: enNDias(7),
+                        gte: inicioDelDiaLima(),
+                        lte: finDelDiaLimaEnNDias(7),
                     },
                 },
             }),
@@ -546,12 +496,12 @@ export class DashboardService {
             });
         }
 
-        if (mantenimientosHoy > 0) {
+        if (mantenimientosProximos > 0) {
             alertas.push({
                 tipo: 'info',
                 titulo: 'Mantenimientos próximos',
-                detalle: `${mantenimientosHoy} mantenimiento(s) programado(s) en los próximos 7 días`,
-                cantidad: mantenimientosHoy,
+                detalle: `${mantenimientosProximos} mantenimiento(s) programado(s) en los próximos 7 días`,
+                cantidad: mantenimientosProximos,
             });
         }
 
@@ -562,13 +512,11 @@ export class DashboardService {
     private static async getProximosMantenimientos(
         tecnicoId?: string
     ): Promise<MantenimientoProximo[]> {
-
-        // 1. Tipamos el objeto 'where' usando el tipo nativo de Prisma
         const where: Prisma.MantenimientoWhereInput = {
             estado: EstadoMantenimiento.PROGRAMADO,
             fecha_programada: {
-                gte: new Date(),
-                lte: enNDias(7),
+                gte: inicioDelDiaLima(),
+                lte: finDelDiaLimaEnNDias(7),
             },
         };
 
@@ -591,7 +539,7 @@ export class DashboardService {
             equipo: `${m.activo.marca} ${m.activo.modelo} [${m.activo.codigo_patrimonial}]`,
             tecnico: m.tecnico.nombre,
             fechaProgramada: m.fecha_programada.toISOString(),
-            diasRestantes: diasRestantes(m.fecha_programada),
+            diasRestantes: diasHastaLima(m.fecha_programada),
         }));
     }
 
@@ -625,7 +573,7 @@ export class DashboardService {
             _count: { _all: true },
             _avg: { tiempo_atencion_min: true },
             where: {
-                estado: { in: ESTADOS_CERRADO },
+                estado: { in: ESTADOS_RESUELTOS_TICKET },
                 tecnico_id: { not: null },
             },
             orderBy: { _count: { tecnico_id: 'desc' } },
@@ -654,37 +602,33 @@ export class DashboardService {
             }));
     }
 
+    /** Tickets creados por mes en los últimos 6 meses (hora de Lima); los meses sin tickets cuentan 0. */
     private static async getTendenciaMeses(): Promise<TicketsPorMes[]> {
-        const desde = inicioDeHaceMeses(5);
         const tickets = await prisma.ticket.findMany({
-            where: { fecha_creacion: { gte: desde } },
+            where: { fecha_creacion: { gte: inicioDeMesLimaHace(MESES_TENDENCIA - 1) } },
             select: { fecha_creacion: true },
         });
 
-        const conteo = new Map<string, TicketsPorMes>();
+        const conteo = new Map<string, number>();
         for (const ticket of tickets) {
-            const fecha = new Date(ticket.fecha_creacion);
-            const mes = fecha.getMonth();
-            const anio = fecha.getFullYear();
-            const key = `${anio}-${mes}`;
-
-            let entrada = conteo.get(key);
-            if (!entrada) {
-                entrada = {
-                    mes: MESES_CORTOS[mes] ?? String(mes + 1),
-                    anio,
-                    cantidad: 0,
-                };
-                conteo.set(key, entrada);
-            }
-            entrada.cantidad += 1;
+            const { anio, mes } = partesLima(ticket.fecha_creacion);
+            const clave = `${anio}-${mes}`;
+            conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
         }
 
-        return Array.from(conteo.values()).sort((a, b) => {
-            if (a.anio !== b.anio) return a.anio - b.anio;
-            const orden = Object.values(MESES_CORTOS);
-            return orden.indexOf(a.mes) - orden.indexOf(b.mes);
-        });
+        const { anio: anioActual, mes: mesActual } = partesLima();
+        const meses: TicketsPorMes[] = [];
+        for (let atras = MESES_TENDENCIA - 1; atras >= 0; atras--) {
+            const referencia = new Date(Date.UTC(anioActual, mesActual - atras, 1));
+            const anio = referencia.getUTCFullYear();
+            const mes = referencia.getUTCMonth();
+            meses.push({
+                mes: MESES_CORTOS[mes] ?? String(mes + 1),
+                anio,
+                cantidad: conteo.get(`${anio}-${mes}`) ?? 0,
+            });
+        }
+        return meses;
     }
 
     private static async getEquiposConMasIncidencias(): Promise<EquipoConMasIncidencias[]> {

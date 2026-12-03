@@ -377,12 +377,13 @@ model Ticket {
   estado        EstadoTicket @default(PENDIENTE)
 
   // Campos calculados o registrados en transiciones de estado
-  fecha_creacion      DateTime  @default(now())
-  fecha_actualizacion DateTime  @updatedAt
-  fecha_asignacion    DateTime? // Se llena al pasar a ASIGNADO
-  fecha_resolucion    DateTime? // Se llena al pasar a RESUELTO
-  tiempo_atencion_min Int?      // fecha_resolucion - fecha_creacion en minutos
-  solucion_aplicada   String?   @db.Text // Obligatorio al resolver (validado en servicio)
+  fecha_creacion        DateTime  @default(now())
+  fecha_actualizacion   DateTime  @updatedAt
+  fecha_asignacion      DateTime? // Se llena al pasar a ASIGNADO
+  fecha_inicio_atencion DateTime? // Se llena al pasar por primera vez a EN_PROGRESO
+  fecha_resolucion      DateTime? // Se llena al pasar a RESUELTO
+  tiempo_atencion_min   Int?      // fecha_resolucion - fecha_inicio_atencion en minutos
+  solucion_aplicada     String?   @db.Text // Obligatorio al resolver (validado en servicio)
 
   solicitante_id String  @db.Uuid
   tecnico_id     String? @db.Uuid // Nullable: el ticket puede estar sin asignar
@@ -525,4 +526,17 @@ model Evaluacion {
   @@index([solicitante_id])
   @@index([calificacion]) // Para calcular promedio y distribución en reportes CU-08
   @@map("evaluaciones")
+}
+
+// =============================================================================
+// MODELO: TicketContador
+// Lleva el correlativo anual para generar numero_ticket (TIC-AAAA-NNNN),
+// reiniciándose automáticamente cada año sin depender de secuencias globales.
+// =============================================================================
+
+model TicketContador {
+  anio   Int @id
+  ultimo Int @default(0)
+
+  @@map("ticket_contador")
 }

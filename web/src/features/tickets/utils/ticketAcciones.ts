@@ -34,6 +34,11 @@ const SIN_ACCIONES = (esEstadoFinal: boolean): AccionesDisponibles => ({
     esEstadoFinal,
 });
 
+/**
+ * Acciones visibles según rol y estado. Debe mantenerse alineada con
+ * ACCION_TICKET (api/src/modules/ticket/ticket.estados.ts): el backend es
+ * quien autoriza; esto solo decide qué botones mostrar.
+ */
 export function obtenerAccionesTicket(
     ticket: Ticket,
     userId: string,
@@ -134,32 +139,8 @@ export function obtenerAccionesTicket(
     }
 
     // ── Flujo solicitante ──────────────────────────────────────────────────────
-    // if (rol === 'SOLICITANTE') {
-    //     if (ticket.estado === 'PENDIENTE') {
-    //         return {
-    //             esEstadoFinal,
-    //             primaria: { tipo: 'cancelar', label: 'Cancelar', variante: 'danger' },
-    //             secundarias: [],
-    //         };
-    //     }
-    //     if (ticket.estado === 'RESUELTO') {
-    //         return {
-    //             esEstadoFinal,
-    //             primaria: { tipo: 'evaluar', label: 'Evaluar', variante: 'primary' },
-    //             secundarias: [],
-    //         };
-    //     }
-    //     return SIN_ACCIONES(esEstadoFinal); // ASIGNADO / EN_PROGRESO / EN_ESPERA
-    // }
-
-    // return SIN_ACCIONES(esEstadoFinal);
-    
-    // ── Flujo solicitante ──────────────────────────────────────────────────────
-    // rol solo puede ser 'SOLICITANTE' en este punto: los otros dos valores
-    // de RolFrontend ya retornaron en los bloques anteriores — TypeScript
-    // lo deduce por eliminación exhaustiva del union de 3 literales, por
-    // eso el `if (rol === 'SOLICITANTE')` anterior era una comparación
-    // siempre verdadera, no una guarda real.
+    // Aquí rol solo puede ser 'SOLICITANTE': los otros dos valores de
+    // RolFrontend ya retornaron en los bloques anteriores.
     if (ticket.estado === 'PENDIENTE') {
         return {
             esEstadoFinal,

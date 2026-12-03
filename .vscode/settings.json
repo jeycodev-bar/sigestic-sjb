@@ -2,5 +2,13 @@
     "search.exclude": {
         "**/build": true,
         "**/dist": true
-    }
+    },
+    // Sin esto, la extensión de ESLint de VS Code no sabe distinguir entre
+    // api/eslint.config.js y web/eslint.config.js en este monorepo pnpm, y
+    // puede aplicarle a un archivo la config del paquete equivocado (por
+    // ejemplo, el allowDefaultProject de "web" a un archivo de "api").
+    "eslint.workingDirectories": [
+        "api",
+        "web"
+    ]
 }

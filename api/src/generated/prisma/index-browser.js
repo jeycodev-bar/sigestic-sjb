@@ -219,6 +219,7 @@ exports.Prisma.TicketScalarFieldEnum = {
   fecha_creacion: 'fecha_creacion',
   fecha_actualizacion: 'fecha_actualizacion',
   fecha_asignacion: 'fecha_asignacion',
+  fecha_inicio_atencion: 'fecha_inicio_atencion',
   fecha_resolucion: 'fecha_resolucion',
   tiempo_atencion_min: 'tiempo_atencion_min',
   solucion_aplicada: 'solucion_aplicada',
@@ -275,6 +276,11 @@ exports.Prisma.EvaluacionScalarFieldEnum = {
   fecha: 'fecha',
   ticket_id: 'ticket_id',
   solicitante_id: 'solicitante_id'
+};
+
+exports.Prisma.TicketContadorScalarFieldEnum = {
+  anio: 'anio',
+  ultimo: 'ultimo'
 };
 
 exports.Prisma.SortOrder = {
@@ -372,7 +378,8 @@ exports.Prisma.ModelName = {
   SeguimientoTicket: 'SeguimientoTicket',
   AdjuntoTicket: 'AdjuntoTicket',
   Notificacion: 'Notificacion',
-  Evaluacion: 'Evaluacion'
+  Evaluacion: 'Evaluacion',
+  TicketContador: 'TicketContador'
 };
 
 /**

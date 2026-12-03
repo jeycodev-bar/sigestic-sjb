@@ -12,20 +12,13 @@ export const crearTicketSchema = z.object({
 
 export type CrearTicketDTO = z.infer<typeof crearTicketSchema>;
 
-// Compartido por /espera y /cancelar — ambos endpoints reciben la misma
-// forma de payload ({ motivo }) con la misma regla de longitud.
-// min(10) preserva la intención original del controller (`!motivo?.trim()`
-// como guardia de "obligatorio"), ahora expresada como regla de esquema en
-// vez de un chequeo manual disperso en cada handler.
+/** Compartido por /espera y /cancelar: ambos reciben { motivo }. */
 export const motivoTicketSchema = z.object({
     motivo: z.string().min(10, 'El motivo debe tener al menos 10 caracteres').max(500, 'Máximo 500 caracteres'),
 });
 
 export type MotivoTicketInput = z.infer<typeof motivoTicketSchema>;
 
-// Agregar junto a motivoTicketSchema, mismo criterio de longitud mínima
-// que ya aplica esa regla — evita comentarios vacíos o triviales de una
-// sola palabra en el historial de seguimiento del ticket.
 export const agregarComentarioSchema = z.object({
     comentario: z.string().min(3, 'El comentario debe tener al menos 3 caracteres').max(1000, 'Máximo 1000 caracteres'),
     es_publico: z.boolean().optional().default(false),
@@ -33,7 +26,6 @@ export const agregarComentarioSchema = z.object({
 
 export type AgregarComentarioInput = z.infer<typeof agregarComentarioSchema>;
 
-// El tiempo_atencion_min ya no viene del frontend — se elimina del schema
 export const resolverTicketSchema = z.object({
     solucion_aplicada: z
         .string()
@@ -42,6 +34,30 @@ export const resolverTicketSchema = z.object({
 });
 
 export type ResolverTicketInput = z.infer<typeof resolverTicketSchema>;
+
+export const cerrarTicketSchema = z.object({
+    calificacion: z
+        .number('La calificación debe ser un número')
+        .int('La calificación debe ser un número entero')
+        .min(1, 'La calificación mínima es 1')
+        .max(5, 'La calificación máxima es 5'),
+    comentario: z.string().trim().max(1000, 'Máximo 1000 caracteres').optional(),
+});
+
+export type CerrarTicketInput = z.infer<typeof cerrarTicketSchema>;
+
+export const asignarTecnicoSchema = z.object({
+    tecnico_id: z.uuid('ID de técnico inválido'),
+});
+
+export type AsignarTecnicoInput = z.infer<typeof asignarTecnicoSchema>;
+
+/** activo_id = null desvincula el equipo del ticket. */
+export const vincularActivoSchema = z.object({
+    activo_id: z.uuid('ID de activo inválido').nullable(),
+});
+
+export type VincularActivoInput = z.infer<typeof vincularActivoSchema>;
 
 export const filtrosTicketSchema = z.object({
     page: z.coerce.number().int().positive().default(1),

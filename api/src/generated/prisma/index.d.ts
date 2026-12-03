@@ -73,6 +73,11 @@ export type Notificacion = $Result.DefaultSelection<Prisma.$NotificacionPayload>
  * 
  */
 export type Evaluacion = $Result.DefaultSelection<Prisma.$EvaluacionPayload>
+/**
+ * Model TicketContador
+ * 
+ */
+export type TicketContador = $Result.DefaultSelection<Prisma.$TicketContadorPayload>
 
 /**
  * Enums
@@ -451,6 +456,16 @@ export class PrismaClient<
     * ```
     */
   get evaluacion(): Prisma.EvaluacionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.ticketContador`: Exposes CRUD operations for the **TicketContador** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more TicketContadors
+    * const ticketContadors = await prisma.ticketContador.findMany()
+    * ```
+    */
+  get ticketContador(): Prisma.TicketContadorDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -896,7 +911,8 @@ export namespace Prisma {
     SeguimientoTicket: 'SeguimientoTicket',
     AdjuntoTicket: 'AdjuntoTicket',
     Notificacion: 'Notificacion',
-    Evaluacion: 'Evaluacion'
+    Evaluacion: 'Evaluacion',
+    TicketContador: 'TicketContador'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -912,7 +928,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "area" | "usuario" | "categoriaActivo" | "categoriaProblema" | "activo" | "mantenimiento" | "traslado" | "ticket" | "seguimientoTicket" | "adjuntoTicket" | "notificacion" | "evaluacion"
+      modelProps: "area" | "usuario" | "categoriaActivo" | "categoriaProblema" | "activo" | "mantenimiento" | "traslado" | "ticket" | "seguimientoTicket" | "adjuntoTicket" | "notificacion" | "evaluacion" | "ticketContador"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1804,6 +1820,80 @@ export namespace Prisma {
           }
         }
       }
+      TicketContador: {
+        payload: Prisma.$TicketContadorPayload<ExtArgs>
+        fields: Prisma.TicketContadorFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.TicketContadorFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.TicketContadorFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>
+          }
+          findFirst: {
+            args: Prisma.TicketContadorFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.TicketContadorFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>
+          }
+          findMany: {
+            args: Prisma.TicketContadorFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>[]
+          }
+          create: {
+            args: Prisma.TicketContadorCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>
+          }
+          createMany: {
+            args: Prisma.TicketContadorCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.TicketContadorCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>[]
+          }
+          delete: {
+            args: Prisma.TicketContadorDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>
+          }
+          update: {
+            args: Prisma.TicketContadorUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>
+          }
+          deleteMany: {
+            args: Prisma.TicketContadorDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.TicketContadorUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.TicketContadorUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>[]
+          }
+          upsert: {
+            args: Prisma.TicketContadorUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TicketContadorPayload>
+          }
+          aggregate: {
+            args: Prisma.TicketContadorAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateTicketContador>
+          }
+          groupBy: {
+            args: Prisma.TicketContadorGroupByArgs<ExtArgs>
+            result: $Utils.Optional<TicketContadorGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.TicketContadorCountArgs<ExtArgs>
+            result: $Utils.Optional<TicketContadorCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1924,6 +2014,7 @@ export namespace Prisma {
     adjuntoTicket?: AdjuntoTicketOmit
     notificacion?: NotificacionOmit
     evaluacion?: EvaluacionOmit
+    ticketContador?: TicketContadorOmit
   }
 
   /* Types for Logging */
@@ -11034,6 +11125,7 @@ export namespace Prisma {
     fecha_creacion: Date | null
     fecha_actualizacion: Date | null
     fecha_asignacion: Date | null
+    fecha_inicio_atencion: Date | null
     fecha_resolucion: Date | null
     tiempo_atencion_min: number | null
     solucion_aplicada: string | null
@@ -11054,6 +11146,7 @@ export namespace Prisma {
     fecha_creacion: Date | null
     fecha_actualizacion: Date | null
     fecha_asignacion: Date | null
+    fecha_inicio_atencion: Date | null
     fecha_resolucion: Date | null
     tiempo_atencion_min: number | null
     solucion_aplicada: string | null
@@ -11074,6 +11167,7 @@ export namespace Prisma {
     fecha_creacion: number
     fecha_actualizacion: number
     fecha_asignacion: number
+    fecha_inicio_atencion: number
     fecha_resolucion: number
     tiempo_atencion_min: number
     solucion_aplicada: number
@@ -11104,6 +11198,7 @@ export namespace Prisma {
     fecha_creacion?: true
     fecha_actualizacion?: true
     fecha_asignacion?: true
+    fecha_inicio_atencion?: true
     fecha_resolucion?: true
     tiempo_atencion_min?: true
     solucion_aplicada?: true
@@ -11124,6 +11219,7 @@ export namespace Prisma {
     fecha_creacion?: true
     fecha_actualizacion?: true
     fecha_asignacion?: true
+    fecha_inicio_atencion?: true
     fecha_resolucion?: true
     tiempo_atencion_min?: true
     solucion_aplicada?: true
@@ -11144,6 +11240,7 @@ export namespace Prisma {
     fecha_creacion?: true
     fecha_actualizacion?: true
     fecha_asignacion?: true
+    fecha_inicio_atencion?: true
     fecha_resolucion?: true
     tiempo_atencion_min?: true
     solucion_aplicada?: true
@@ -11251,6 +11348,7 @@ export namespace Prisma {
     fecha_creacion: Date
     fecha_actualizacion: Date
     fecha_asignacion: Date | null
+    fecha_inicio_atencion: Date | null
     fecha_resolucion: Date | null
     tiempo_atencion_min: number | null
     solucion_aplicada: string | null
@@ -11290,6 +11388,7 @@ export namespace Prisma {
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     fecha_asignacion?: boolean
+    fecha_inicio_atencion?: boolean
     fecha_resolucion?: boolean
     tiempo_atencion_min?: boolean
     solucion_aplicada?: boolean
@@ -11320,6 +11419,7 @@ export namespace Prisma {
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     fecha_asignacion?: boolean
+    fecha_inicio_atencion?: boolean
     fecha_resolucion?: boolean
     tiempo_atencion_min?: boolean
     solucion_aplicada?: boolean
@@ -11345,6 +11445,7 @@ export namespace Prisma {
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     fecha_asignacion?: boolean
+    fecha_inicio_atencion?: boolean
     fecha_resolucion?: boolean
     tiempo_atencion_min?: boolean
     solucion_aplicada?: boolean
@@ -11370,6 +11471,7 @@ export namespace Prisma {
     fecha_creacion?: boolean
     fecha_actualizacion?: boolean
     fecha_asignacion?: boolean
+    fecha_inicio_atencion?: boolean
     fecha_resolucion?: boolean
     tiempo_atencion_min?: boolean
     solucion_aplicada?: boolean
@@ -11380,7 +11482,7 @@ export namespace Prisma {
     area_id?: boolean
   }
 
-  export type TicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "numero_ticket" | "titulo" | "descripcion" | "prioridad" | "estado" | "fecha_creacion" | "fecha_actualizacion" | "fecha_asignacion" | "fecha_resolucion" | "tiempo_atencion_min" | "solucion_aplicada" | "solicitante_id" | "tecnico_id" | "activo_id" | "categoria_id" | "area_id", ExtArgs["result"]["ticket"]>
+  export type TicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "numero_ticket" | "titulo" | "descripcion" | "prioridad" | "estado" | "fecha_creacion" | "fecha_actualizacion" | "fecha_asignacion" | "fecha_inicio_atencion" | "fecha_resolucion" | "tiempo_atencion_min" | "solucion_aplicada" | "solicitante_id" | "tecnico_id" | "activo_id" | "categoria_id" | "area_id", ExtArgs["result"]["ticket"]>
   export type TicketInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     solicitante?: boolean | UsuarioDefaultArgs<ExtArgs>
     tecnico?: boolean | Ticket$tecnicoArgs<ExtArgs>
@@ -11431,6 +11533,7 @@ export namespace Prisma {
       fecha_creacion: Date
       fecha_actualizacion: Date
       fecha_asignacion: Date | null
+      fecha_inicio_atencion: Date | null
       fecha_resolucion: Date | null
       tiempo_atencion_min: number | null
       solucion_aplicada: string | null
@@ -11880,6 +11983,7 @@ export namespace Prisma {
     readonly fecha_creacion: FieldRef<"Ticket", 'DateTime'>
     readonly fecha_actualizacion: FieldRef<"Ticket", 'DateTime'>
     readonly fecha_asignacion: FieldRef<"Ticket", 'DateTime'>
+    readonly fecha_inicio_atencion: FieldRef<"Ticket", 'DateTime'>
     readonly fecha_resolucion: FieldRef<"Ticket", 'DateTime'>
     readonly tiempo_atencion_min: FieldRef<"Ticket", 'Int'>
     readonly solucion_aplicada: FieldRef<"Ticket", 'String'>
@@ -17035,6 +17139,1005 @@ export namespace Prisma {
 
 
   /**
+   * Model TicketContador
+   */
+
+  export type AggregateTicketContador = {
+    _count: TicketContadorCountAggregateOutputType | null
+    _avg: TicketContadorAvgAggregateOutputType | null
+    _sum: TicketContadorSumAggregateOutputType | null
+    _min: TicketContadorMinAggregateOutputType | null
+    _max: TicketContadorMaxAggregateOutputType | null
+  }
+
+  export type TicketContadorAvgAggregateOutputType = {
+    anio: number | null
+    ultimo: number | null
+  }
+
+  export type TicketContadorSumAggregateOutputType = {
+    anio: number | null
+    ultimo: number | null
+  }
+
+  export type TicketContadorMinAggregateOutputType = {
+    anio: number | null
+    ultimo: number | null
+  }
+
+  export type TicketContadorMaxAggregateOutputType = {
+    anio: number | null
+    ultimo: number | null
+  }
+
+  export type TicketContadorCountAggregateOutputType = {
+    anio: number
+    ultimo: number
+    _all: number
+  }
+
+
+  export type TicketContadorAvgAggregateInputType = {
+    anio?: true
+    ultimo?: true
+  }
+
+  export type TicketContadorSumAggregateInputType = {
+    anio?: true
+    ultimo?: true
+  }
+
+  export type TicketContadorMinAggregateInputType = {
+    anio?: true
+    ultimo?: true
+  }
+
+  export type TicketContadorMaxAggregateInputType = {
+    anio?: true
+    ultimo?: true
+  }
+
+  export type TicketContadorCountAggregateInputType = {
+    anio?: true
+    ultimo?: true
+    _all?: true
+  }
+
+  export type TicketContadorAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which TicketContador to aggregate.
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TicketContadors to fetch.
+     */
+    orderBy?: TicketContadorOrderByWithRelationInput | TicketContadorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: TicketContadorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TicketContadors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TicketContadors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned TicketContadors
+    **/
+    _count?: true | TicketContadorCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: TicketContadorAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: TicketContadorSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: TicketContadorMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: TicketContadorMaxAggregateInputType
+  }
+
+  export type GetTicketContadorAggregateType<T extends TicketContadorAggregateArgs> = {
+        [P in keyof T & keyof AggregateTicketContador]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateTicketContador[P]>
+      : GetScalarType<T[P], AggregateTicketContador[P]>
+  }
+
+
+
+
+  export type TicketContadorGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TicketContadorWhereInput
+    orderBy?: TicketContadorOrderByWithAggregationInput | TicketContadorOrderByWithAggregationInput[]
+    by: TicketContadorScalarFieldEnum[] | TicketContadorScalarFieldEnum
+    having?: TicketContadorScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: TicketContadorCountAggregateInputType | true
+    _avg?: TicketContadorAvgAggregateInputType
+    _sum?: TicketContadorSumAggregateInputType
+    _min?: TicketContadorMinAggregateInputType
+    _max?: TicketContadorMaxAggregateInputType
+  }
+
+  export type TicketContadorGroupByOutputType = {
+    anio: number
+    ultimo: number
+    _count: TicketContadorCountAggregateOutputType | null
+    _avg: TicketContadorAvgAggregateOutputType | null
+    _sum: TicketContadorSumAggregateOutputType | null
+    _min: TicketContadorMinAggregateOutputType | null
+    _max: TicketContadorMaxAggregateOutputType | null
+  }
+
+  type GetTicketContadorGroupByPayload<T extends TicketContadorGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<TicketContadorGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof TicketContadorGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], TicketContadorGroupByOutputType[P]>
+            : GetScalarType<T[P], TicketContadorGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type TicketContadorSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    anio?: boolean
+    ultimo?: boolean
+  }, ExtArgs["result"]["ticketContador"]>
+
+  export type TicketContadorSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    anio?: boolean
+    ultimo?: boolean
+  }, ExtArgs["result"]["ticketContador"]>
+
+  export type TicketContadorSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    anio?: boolean
+    ultimo?: boolean
+  }, ExtArgs["result"]["ticketContador"]>
+
+  export type TicketContadorSelectScalar = {
+    anio?: boolean
+    ultimo?: boolean
+  }
+
+  export type TicketContadorOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"anio" | "ultimo", ExtArgs["result"]["ticketContador"]>
+
+  export type $TicketContadorPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "TicketContador"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      anio: number
+      ultimo: number
+    }, ExtArgs["result"]["ticketContador"]>
+    composites: {}
+  }
+
+  type TicketContadorGetPayload<S extends boolean | null | undefined | TicketContadorDefaultArgs> = $Result.GetResult<Prisma.$TicketContadorPayload, S>
+
+  type TicketContadorCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<TicketContadorFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: TicketContadorCountAggregateInputType | true
+    }
+
+  export interface TicketContadorDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['TicketContador'], meta: { name: 'TicketContador' } }
+    /**
+     * Find zero or one TicketContador that matches the filter.
+     * @param {TicketContadorFindUniqueArgs} args - Arguments to find a TicketContador
+     * @example
+     * // Get one TicketContador
+     * const ticketContador = await prisma.ticketContador.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends TicketContadorFindUniqueArgs>(args: SelectSubset<T, TicketContadorFindUniqueArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one TicketContador that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {TicketContadorFindUniqueOrThrowArgs} args - Arguments to find a TicketContador
+     * @example
+     * // Get one TicketContador
+     * const ticketContador = await prisma.ticketContador.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends TicketContadorFindUniqueOrThrowArgs>(args: SelectSubset<T, TicketContadorFindUniqueOrThrowArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first TicketContador that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorFindFirstArgs} args - Arguments to find a TicketContador
+     * @example
+     * // Get one TicketContador
+     * const ticketContador = await prisma.ticketContador.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends TicketContadorFindFirstArgs>(args?: SelectSubset<T, TicketContadorFindFirstArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first TicketContador that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorFindFirstOrThrowArgs} args - Arguments to find a TicketContador
+     * @example
+     * // Get one TicketContador
+     * const ticketContador = await prisma.ticketContador.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends TicketContadorFindFirstOrThrowArgs>(args?: SelectSubset<T, TicketContadorFindFirstOrThrowArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more TicketContadors that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all TicketContadors
+     * const ticketContadors = await prisma.ticketContador.findMany()
+     * 
+     * // Get first 10 TicketContadors
+     * const ticketContadors = await prisma.ticketContador.findMany({ take: 10 })
+     * 
+     * // Only select the `anio`
+     * const ticketContadorWithAnioOnly = await prisma.ticketContador.findMany({ select: { anio: true } })
+     * 
+     */
+    findMany<T extends TicketContadorFindManyArgs>(args?: SelectSubset<T, TicketContadorFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a TicketContador.
+     * @param {TicketContadorCreateArgs} args - Arguments to create a TicketContador.
+     * @example
+     * // Create one TicketContador
+     * const TicketContador = await prisma.ticketContador.create({
+     *   data: {
+     *     // ... data to create a TicketContador
+     *   }
+     * })
+     * 
+     */
+    create<T extends TicketContadorCreateArgs>(args: SelectSubset<T, TicketContadorCreateArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many TicketContadors.
+     * @param {TicketContadorCreateManyArgs} args - Arguments to create many TicketContadors.
+     * @example
+     * // Create many TicketContadors
+     * const ticketContador = await prisma.ticketContador.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends TicketContadorCreateManyArgs>(args?: SelectSubset<T, TicketContadorCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many TicketContadors and returns the data saved in the database.
+     * @param {TicketContadorCreateManyAndReturnArgs} args - Arguments to create many TicketContadors.
+     * @example
+     * // Create many TicketContadors
+     * const ticketContador = await prisma.ticketContador.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many TicketContadors and only return the `anio`
+     * const ticketContadorWithAnioOnly = await prisma.ticketContador.createManyAndReturn({
+     *   select: { anio: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends TicketContadorCreateManyAndReturnArgs>(args?: SelectSubset<T, TicketContadorCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a TicketContador.
+     * @param {TicketContadorDeleteArgs} args - Arguments to delete one TicketContador.
+     * @example
+     * // Delete one TicketContador
+     * const TicketContador = await prisma.ticketContador.delete({
+     *   where: {
+     *     // ... filter to delete one TicketContador
+     *   }
+     * })
+     * 
+     */
+    delete<T extends TicketContadorDeleteArgs>(args: SelectSubset<T, TicketContadorDeleteArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one TicketContador.
+     * @param {TicketContadorUpdateArgs} args - Arguments to update one TicketContador.
+     * @example
+     * // Update one TicketContador
+     * const ticketContador = await prisma.ticketContador.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends TicketContadorUpdateArgs>(args: SelectSubset<T, TicketContadorUpdateArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more TicketContadors.
+     * @param {TicketContadorDeleteManyArgs} args - Arguments to filter TicketContadors to delete.
+     * @example
+     * // Delete a few TicketContadors
+     * const { count } = await prisma.ticketContador.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends TicketContadorDeleteManyArgs>(args?: SelectSubset<T, TicketContadorDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more TicketContadors.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many TicketContadors
+     * const ticketContador = await prisma.ticketContador.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends TicketContadorUpdateManyArgs>(args: SelectSubset<T, TicketContadorUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more TicketContadors and returns the data updated in the database.
+     * @param {TicketContadorUpdateManyAndReturnArgs} args - Arguments to update many TicketContadors.
+     * @example
+     * // Update many TicketContadors
+     * const ticketContador = await prisma.ticketContador.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more TicketContadors and only return the `anio`
+     * const ticketContadorWithAnioOnly = await prisma.ticketContador.updateManyAndReturn({
+     *   select: { anio: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends TicketContadorUpdateManyAndReturnArgs>(args: SelectSubset<T, TicketContadorUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one TicketContador.
+     * @param {TicketContadorUpsertArgs} args - Arguments to update or create a TicketContador.
+     * @example
+     * // Update or create a TicketContador
+     * const ticketContador = await prisma.ticketContador.upsert({
+     *   create: {
+     *     // ... data to create a TicketContador
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the TicketContador we want to update
+     *   }
+     * })
+     */
+    upsert<T extends TicketContadorUpsertArgs>(args: SelectSubset<T, TicketContadorUpsertArgs<ExtArgs>>): Prisma__TicketContadorClient<$Result.GetResult<Prisma.$TicketContadorPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of TicketContadors.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorCountArgs} args - Arguments to filter TicketContadors to count.
+     * @example
+     * // Count the number of TicketContadors
+     * const count = await prisma.ticketContador.count({
+     *   where: {
+     *     // ... the filter for the TicketContadors we want to count
+     *   }
+     * })
+    **/
+    count<T extends TicketContadorCountArgs>(
+      args?: Subset<T, TicketContadorCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], TicketContadorCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a TicketContador.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends TicketContadorAggregateArgs>(args: Subset<T, TicketContadorAggregateArgs>): Prisma.PrismaPromise<GetTicketContadorAggregateType<T>>
+
+    /**
+     * Group by TicketContador.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TicketContadorGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends TicketContadorGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: TicketContadorGroupByArgs['orderBy'] }
+        : { orderBy?: TicketContadorGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, TicketContadorGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetTicketContadorGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the TicketContador model
+   */
+  readonly fields: TicketContadorFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for TicketContador.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__TicketContadorClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the TicketContador model
+   */
+  interface TicketContadorFieldRefs {
+    readonly anio: FieldRef<"TicketContador", 'Int'>
+    readonly ultimo: FieldRef<"TicketContador", 'Int'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * TicketContador findUnique
+   */
+  export type TicketContadorFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * Filter, which TicketContador to fetch.
+     */
+    where: TicketContadorWhereUniqueInput
+  }
+
+  /**
+   * TicketContador findUniqueOrThrow
+   */
+  export type TicketContadorFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * Filter, which TicketContador to fetch.
+     */
+    where: TicketContadorWhereUniqueInput
+  }
+
+  /**
+   * TicketContador findFirst
+   */
+  export type TicketContadorFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * Filter, which TicketContador to fetch.
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TicketContadors to fetch.
+     */
+    orderBy?: TicketContadorOrderByWithRelationInput | TicketContadorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for TicketContadors.
+     */
+    cursor?: TicketContadorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TicketContadors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TicketContadors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TicketContadors.
+     */
+    distinct?: TicketContadorScalarFieldEnum | TicketContadorScalarFieldEnum[]
+  }
+
+  /**
+   * TicketContador findFirstOrThrow
+   */
+  export type TicketContadorFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * Filter, which TicketContador to fetch.
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TicketContadors to fetch.
+     */
+    orderBy?: TicketContadorOrderByWithRelationInput | TicketContadorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for TicketContadors.
+     */
+    cursor?: TicketContadorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TicketContadors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TicketContadors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TicketContadors.
+     */
+    distinct?: TicketContadorScalarFieldEnum | TicketContadorScalarFieldEnum[]
+  }
+
+  /**
+   * TicketContador findMany
+   */
+  export type TicketContadorFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * Filter, which TicketContadors to fetch.
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TicketContadors to fetch.
+     */
+    orderBy?: TicketContadorOrderByWithRelationInput | TicketContadorOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing TicketContadors.
+     */
+    cursor?: TicketContadorWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TicketContadors from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TicketContadors.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TicketContadors.
+     */
+    distinct?: TicketContadorScalarFieldEnum | TicketContadorScalarFieldEnum[]
+  }
+
+  /**
+   * TicketContador create
+   */
+  export type TicketContadorCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * The data needed to create a TicketContador.
+     */
+    data: XOR<TicketContadorCreateInput, TicketContadorUncheckedCreateInput>
+  }
+
+  /**
+   * TicketContador createMany
+   */
+  export type TicketContadorCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many TicketContadors.
+     */
+    data: TicketContadorCreateManyInput | TicketContadorCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * TicketContador createManyAndReturn
+   */
+  export type TicketContadorCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * The data used to create many TicketContadors.
+     */
+    data: TicketContadorCreateManyInput | TicketContadorCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * TicketContador update
+   */
+  export type TicketContadorUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * The data needed to update a TicketContador.
+     */
+    data: XOR<TicketContadorUpdateInput, TicketContadorUncheckedUpdateInput>
+    /**
+     * Choose, which TicketContador to update.
+     */
+    where: TicketContadorWhereUniqueInput
+  }
+
+  /**
+   * TicketContador updateMany
+   */
+  export type TicketContadorUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update TicketContadors.
+     */
+    data: XOR<TicketContadorUpdateManyMutationInput, TicketContadorUncheckedUpdateManyInput>
+    /**
+     * Filter which TicketContadors to update
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * Limit how many TicketContadors to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * TicketContador updateManyAndReturn
+   */
+  export type TicketContadorUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * The data used to update TicketContadors.
+     */
+    data: XOR<TicketContadorUpdateManyMutationInput, TicketContadorUncheckedUpdateManyInput>
+    /**
+     * Filter which TicketContadors to update
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * Limit how many TicketContadors to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * TicketContador upsert
+   */
+  export type TicketContadorUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * The filter to search for the TicketContador to update in case it exists.
+     */
+    where: TicketContadorWhereUniqueInput
+    /**
+     * In case the TicketContador found by the `where` argument doesn't exist, create a new TicketContador with this data.
+     */
+    create: XOR<TicketContadorCreateInput, TicketContadorUncheckedCreateInput>
+    /**
+     * In case the TicketContador was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<TicketContadorUpdateInput, TicketContadorUncheckedUpdateInput>
+  }
+
+  /**
+   * TicketContador delete
+   */
+  export type TicketContadorDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+    /**
+     * Filter which TicketContador to delete.
+     */
+    where: TicketContadorWhereUniqueInput
+  }
+
+  /**
+   * TicketContador deleteMany
+   */
+  export type TicketContadorDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which TicketContadors to delete
+     */
+    where?: TicketContadorWhereInput
+    /**
+     * Limit how many TicketContadors to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * TicketContador without action
+   */
+  export type TicketContadorDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TicketContador
+     */
+    select?: TicketContadorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TicketContador
+     */
+    omit?: TicketContadorOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -17168,6 +18271,7 @@ export namespace Prisma {
     fecha_creacion: 'fecha_creacion',
     fecha_actualizacion: 'fecha_actualizacion',
     fecha_asignacion: 'fecha_asignacion',
+    fecha_inicio_atencion: 'fecha_inicio_atencion',
     fecha_resolucion: 'fecha_resolucion',
     tiempo_atencion_min: 'tiempo_atencion_min',
     solucion_aplicada: 'solucion_aplicada',
@@ -17239,6 +18343,14 @@ export namespace Prisma {
   };
 
   export type EvaluacionScalarFieldEnum = (typeof EvaluacionScalarFieldEnum)[keyof typeof EvaluacionScalarFieldEnum]
+
+
+  export const TicketContadorScalarFieldEnum: {
+    anio: 'anio',
+    ultimo: 'ultimo'
+  };
+
+  export type TicketContadorScalarFieldEnum = (typeof TicketContadorScalarFieldEnum)[keyof typeof TicketContadorScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -18125,6 +19237,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFilter<"Ticket"> | Date | string
     fecha_actualizacion?: DateTimeFilter<"Ticket"> | Date | string
     fecha_asignacion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
+    fecha_inicio_atencion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     fecha_resolucion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     tiempo_atencion_min?: IntNullableFilter<"Ticket"> | number | null
     solucion_aplicada?: StringNullableFilter<"Ticket"> | string | null
@@ -18154,6 +19267,7 @@ export namespace Prisma {
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     fecha_asignacion?: SortOrderInput | SortOrder
+    fecha_inicio_atencion?: SortOrderInput | SortOrder
     fecha_resolucion?: SortOrderInput | SortOrder
     tiempo_atencion_min?: SortOrderInput | SortOrder
     solucion_aplicada?: SortOrderInput | SortOrder
@@ -18186,6 +19300,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFilter<"Ticket"> | Date | string
     fecha_actualizacion?: DateTimeFilter<"Ticket"> | Date | string
     fecha_asignacion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
+    fecha_inicio_atencion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     fecha_resolucion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     tiempo_atencion_min?: IntNullableFilter<"Ticket"> | number | null
     solucion_aplicada?: StringNullableFilter<"Ticket"> | string | null
@@ -18215,6 +19330,7 @@ export namespace Prisma {
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     fecha_asignacion?: SortOrderInput | SortOrder
+    fecha_inicio_atencion?: SortOrderInput | SortOrder
     fecha_resolucion?: SortOrderInput | SortOrder
     tiempo_atencion_min?: SortOrderInput | SortOrder
     solucion_aplicada?: SortOrderInput | SortOrder
@@ -18243,6 +19359,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeWithAggregatesFilter<"Ticket"> | Date | string
     fecha_actualizacion?: DateTimeWithAggregatesFilter<"Ticket"> | Date | string
     fecha_asignacion?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
+    fecha_inicio_atencion?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
     fecha_resolucion?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
     tiempo_atencion_min?: IntNullableWithAggregatesFilter<"Ticket"> | number | null
     solucion_aplicada?: StringNullableWithAggregatesFilter<"Ticket"> | string | null
@@ -18567,6 +19684,45 @@ export namespace Prisma {
     fecha?: DateTimeWithAggregatesFilter<"Evaluacion"> | Date | string
     ticket_id?: UuidWithAggregatesFilter<"Evaluacion"> | string
     solicitante_id?: UuidWithAggregatesFilter<"Evaluacion"> | string
+  }
+
+  export type TicketContadorWhereInput = {
+    AND?: TicketContadorWhereInput | TicketContadorWhereInput[]
+    OR?: TicketContadorWhereInput[]
+    NOT?: TicketContadorWhereInput | TicketContadorWhereInput[]
+    anio?: IntFilter<"TicketContador"> | number
+    ultimo?: IntFilter<"TicketContador"> | number
+  }
+
+  export type TicketContadorOrderByWithRelationInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
+  }
+
+  export type TicketContadorWhereUniqueInput = Prisma.AtLeast<{
+    anio?: number
+    AND?: TicketContadorWhereInput | TicketContadorWhereInput[]
+    OR?: TicketContadorWhereInput[]
+    NOT?: TicketContadorWhereInput | TicketContadorWhereInput[]
+    ultimo?: IntFilter<"TicketContador"> | number
+  }, "anio">
+
+  export type TicketContadorOrderByWithAggregationInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
+    _count?: TicketContadorCountOrderByAggregateInput
+    _avg?: TicketContadorAvgOrderByAggregateInput
+    _max?: TicketContadorMaxOrderByAggregateInput
+    _min?: TicketContadorMinOrderByAggregateInput
+    _sum?: TicketContadorSumOrderByAggregateInput
+  }
+
+  export type TicketContadorScalarWhereWithAggregatesInput = {
+    AND?: TicketContadorScalarWhereWithAggregatesInput | TicketContadorScalarWhereWithAggregatesInput[]
+    OR?: TicketContadorScalarWhereWithAggregatesInput[]
+    NOT?: TicketContadorScalarWhereWithAggregatesInput | TicketContadorScalarWhereWithAggregatesInput[]
+    anio?: IntWithAggregatesFilter<"TicketContador"> | number
+    ultimo?: IntWithAggregatesFilter<"TicketContador"> | number
   }
 
   export type AreaCreateInput = {
@@ -19277,6 +20433,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -19301,6 +20458,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -19325,6 +20483,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19349,6 +20508,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19373,6 +20533,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -19393,6 +20554,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19408,6 +20570,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -19744,6 +20907,41 @@ export namespace Prisma {
     fecha?: DateTimeFieldUpdateOperationsInput | Date | string
     ticket_id?: StringFieldUpdateOperationsInput | string
     solicitante_id?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type TicketContadorCreateInput = {
+    anio: number
+    ultimo?: number
+  }
+
+  export type TicketContadorUncheckedCreateInput = {
+    anio: number
+    ultimo?: number
+  }
+
+  export type TicketContadorUpdateInput = {
+    anio?: IntFieldUpdateOperationsInput | number
+    ultimo?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type TicketContadorUncheckedUpdateInput = {
+    anio?: IntFieldUpdateOperationsInput | number
+    ultimo?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type TicketContadorCreateManyInput = {
+    anio: number
+    ultimo?: number
+  }
+
+  export type TicketContadorUpdateManyMutationInput = {
+    anio?: IntFieldUpdateOperationsInput | number
+    ultimo?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type TicketContadorUncheckedUpdateManyInput = {
+    anio?: IntFieldUpdateOperationsInput | number
+    ultimo?: IntFieldUpdateOperationsInput | number
   }
 
   export type UuidFilter<$PrismaModel = never> = {
@@ -20501,6 +21699,7 @@ export namespace Prisma {
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     fecha_asignacion?: SortOrder
+    fecha_inicio_atencion?: SortOrder
     fecha_resolucion?: SortOrder
     tiempo_atencion_min?: SortOrder
     solucion_aplicada?: SortOrder
@@ -20525,6 +21724,7 @@ export namespace Prisma {
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     fecha_asignacion?: SortOrder
+    fecha_inicio_atencion?: SortOrder
     fecha_resolucion?: SortOrder
     tiempo_atencion_min?: SortOrder
     solucion_aplicada?: SortOrder
@@ -20545,6 +21745,7 @@ export namespace Prisma {
     fecha_creacion?: SortOrder
     fecha_actualizacion?: SortOrder
     fecha_asignacion?: SortOrder
+    fecha_inicio_atencion?: SortOrder
     fecha_resolucion?: SortOrder
     tiempo_atencion_min?: SortOrder
     solucion_aplicada?: SortOrder
@@ -20863,6 +22064,31 @@ export namespace Prisma {
 
   export type EvaluacionSumOrderByAggregateInput = {
     calificacion?: SortOrder
+  }
+
+  export type TicketContadorCountOrderByAggregateInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
+  }
+
+  export type TicketContadorAvgOrderByAggregateInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
+  }
+
+  export type TicketContadorMaxOrderByAggregateInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
+  }
+
+  export type TicketContadorMinOrderByAggregateInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
+  }
+
+  export type TicketContadorSumOrderByAggregateInput = {
+    anio?: SortOrder
+    ultimo?: SortOrder
   }
 
   export type AreaCreateNestedOneWithoutSub_areasInput = {
@@ -23178,6 +24404,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -23201,6 +24428,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -23500,6 +24728,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFilter<"Ticket"> | Date | string
     fecha_actualizacion?: DateTimeFilter<"Ticket"> | Date | string
     fecha_asignacion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
+    fecha_inicio_atencion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     fecha_resolucion?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     tiempo_atencion_min?: IntNullableFilter<"Ticket"> | number | null
     solucion_aplicada?: StringNullableFilter<"Ticket"> | string | null
@@ -23602,6 +24831,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -23625,6 +24855,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -23658,6 +24889,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -23681,6 +24913,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -24347,6 +25580,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -24370,6 +25604,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -24530,6 +25765,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -24553,6 +25789,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26222,6 +27459,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26245,6 +27483,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26331,6 +27570,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26354,6 +27594,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26430,6 +27671,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26453,6 +27695,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26492,6 +27735,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26515,6 +27759,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26538,6 +27783,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26561,6 +27807,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26682,6 +27929,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26705,6 +27953,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26822,6 +28071,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26845,6 +28095,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -26931,6 +28182,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26954,6 +28206,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27091,6 +28344,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -27331,6 +28585,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27354,6 +28609,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27377,6 +28633,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27396,6 +28653,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -27415,6 +28673,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -27525,6 +28784,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27548,6 +28808,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27571,6 +28832,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27590,6 +28852,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27613,6 +28876,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -27636,6 +28900,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28016,6 +29281,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -28035,6 +29301,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28058,6 +29325,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28081,6 +29349,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28100,6 +29369,7 @@ export namespace Prisma {
     fecha_creacion?: Date | string
     fecha_actualizacion?: Date | string
     fecha_asignacion?: Date | string | null
+    fecha_inicio_atencion?: Date | string | null
     fecha_resolucion?: Date | string | null
     tiempo_atencion_min?: number | null
     solucion_aplicada?: string | null
@@ -28143,6 +29413,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28166,6 +29437,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28189,6 +29461,7 @@ export namespace Prisma {
     fecha_creacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_actualizacion?: DateTimeFieldUpdateOperationsInput | Date | string
     fecha_asignacion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fecha_inicio_atencion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fecha_resolucion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tiempo_atencion_min?: NullableIntFieldUpdateOperationsInput | number | null
     solucion_aplicada?: NullableStringFieldUpdateOperationsInput | string | null
