@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".."
+  },
+  "include": [
+    "../src/**/*.ts",
+    "./seed.ts",
+    "./seed-demo.ts"
+  ],
+  "exclude": [
+    "../node_modules",
+    "../dist",
+    "../../web"
+  ]
+}

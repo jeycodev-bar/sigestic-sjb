@@ -38,7 +38,7 @@ app.use('/uploads', express.static('uploads'));
 app.get('/api/v1/health', (req: Request, res: Response) => {
     res.status(200).json({
         success: true,
-        message: 'API de SIGETIC funcionando correctamente',
+        message: 'API de SIGESTIC funcionando correctamente',
         timestamp: new Date().toISOString()
     });
 });

@@ -1,1157 +1,1350 @@
-// =============================================================================
-// api/prisma/seed.ts
-// SiGeTIC — Sistema Integrado de Gestión de Soporte Técnico e Inventario TIC
-// Municipalidad Distrital de San Juan Bautista
-// -----------------------------------------------------------------------------
-// Seed enterprise-grade: organigrama completo, inventario realista, tickets
-// con historial de seguimiento y notificaciones para demo/QA.
-// =============================================================================
-
+import 'dotenv/config';
 import bcrypt from 'bcrypt';
-import prisma from '#shared/config/prisma.js';
+import { randomBytes } from 'node:crypto';
 import {
-    RolUsuario,
-    Prioridad,
-    EstadoActivo,
-    // EstadoTicket,
-    // TipoAccion,
-    // TipoMantenimiento,
-    // EstadoMantenimiento,
-    // TipoNotificacion,
-    // EstadoNotificacion,
-} from '../src/generated/prisma/index.js';
-
-async function main() {
-    console.log('Iniciando Seeding Enterprise — SiGeTIC v2...\n');
-
-    // ===========================================================================
-    // 1. ÁREAS — Organigrama completo de la Municipalidad Distrital de San Juan
-    //    Bautista. Se crean primero las raíces y luego las hijas con area_padre_id.
-    // ===========================================================================
-    console.log('Creando estructura organizacional...');
-
-    // ── Raíces ──────────────────────────────────────────────────────────────────
-    const concejo = await prisma.area.create({
-        data: { nombre: 'Concejo Municipal', codigo: 'CM-01', ubicacion: 'Sala de Sesiones, Piso 2' },
-    });
-
-    const oci = await prisma.area.create({
-        data: { nombre: 'Órgano de Control Institucional', codigo: 'OCI-01', ubicacion: 'Piso 2' },
-    });
-
-    const procuraduria = await prisma.area.create({
-        data: { nombre: 'Procuraduría Pública', codigo: 'PP-01', ubicacion: 'Piso 2' },
-    });
-
-    const ccld = await prisma.area.create({
-        data: {
-            nombre: 'Concejo de Coordinación Local Distrital',
-            codigo: 'CCLD-01',
-            ubicacion: 'Sala de Reuniones, Piso 1',
-        },
-    });
-
-    const jdvc = await prisma.area.create({
-        data: {
-            nombre: 'Junta de Delegados Vecinales y Comunales',
-            codigo: 'JDVC-01',
-            ubicacion: 'Piso 1',
-        },
-    });
-
-    const alcaldia = await prisma.area.create({
-        data: { nombre: 'Alcaldía', codigo: 'ALC-01', ubicacion: 'Piso 2' },
-    });
-
-    const gerenciaMunicipal = await prisma.area.create({
-        data: { nombre: 'Gerencia Municipal', codigo: 'GM-01', ubicacion: 'Piso 2' },
-    });
-
-    const gerenciaRecaudacion = await prisma.area.create({
-        data: {
-            nombre: 'Gerencia de Recaudación y Administración Tributaria',
-            codigo: 'GRAT-01',
-            ubicacion: 'Piso 1',
-        },
-    });
-
-    const gerenciaDesarrolloTerritorial = await prisma.area.create({
-        data: {
-            nombre: 'Gerencia de Desarrollo Territorial e Infraestructura',
-            codigo: 'GDTI-01',
-            ubicacion: 'Piso 2',
-        },
-    });
-
-    const gerenciaServicios = await prisma.area.create({
-        data: {
-            nombre: 'Gerencia de Servicios Municipales y Gestión Ambiental',
-            codigo: 'GSMGA-01',
-            ubicacion: 'Piso 2 - Ala Sur',
-        },
-    });
-
-    const gerenciaDesarrolloEconomico = await prisma.area.create({
-        data: {
-            nombre: 'Gerencia de Desarrollo Económico y Social',
-            codigo: 'GDES-01',
-            ubicacion: 'Piso 1 - Ala Norte',
-        },
-    });
-
-    // ── Hijas de Gerencia Municipal ─────────────────────────────────────────────
-    const ofAtencioCiudadano = await prisma.area.create({
-        data: {
-            nombre: 'Oficina General de Atención al Ciudadano y Gestión Documentaria',
-            codigo: 'OGACGD-01',
-            area_padre_id: gerenciaMunicipal.id,
-            ubicacion: 'Piso 1 - Mesa de Partes',
-        },
-    });
-
-    const ofAdministracion = await prisma.area.create({
-        data: {
-            nombre: 'Oficina General de Administración',
-            codigo: 'OGA-01',
-            area_padre_id: gerenciaMunicipal.id,
-            ubicacion: 'Piso 2',
-        },
-    });
-
-    // Sub-hijas de Oficina General de Administración
-    const ofAdmFinanciera = await prisma.area.create({
-        data: {
-            nombre: 'Oficina de Administración Financiera',
-            codigo: 'OAF-01',
-            area_padre_id: ofAdministracion.id,
-            ubicacion: 'Piso 2 - Oficina 201',
-        },
-    });
-
-    const ofRecursosHumanos = await prisma.area.create({
-        data: {
-            nombre: 'Oficina de Gestión de Recursos Humanos',
-            codigo: 'OGRH-01',
-            area_padre_id: ofAdministracion.id,
-            ubicacion: 'Piso 2 - Oficina 202',
-        },
-    });
-
-    const ofAbastecimiento = await prisma.area.create({
-        data: {
-            nombre: 'Oficina de Abastecimiento',
-            codigo: 'OAB-01',
-            area_padre_id: ofAdministracion.id,
-            ubicacion: 'Piso 2 - Oficina 203',
-        },
-    });
-
-    const oficinaTIC = await prisma.area.create({
-        data: {
-            nombre: 'Oficina TIC',
-            codigo: 'OTIC-01',
-            area_padre_id: ofAdministracion.id,
-            ubicacion: 'Piso 3 - Data Center',
-        },
-    });
-
-    const ofAsesLegal = await prisma.area.create({
-        data: {
-            nombre: 'Oficina General de Asesoría Jurídica',
-            codigo: 'OGAJ-01',
-            area_padre_id: gerenciaMunicipal.id,
-            ubicacion: 'Piso 2 - Oficina 210',
-        },
-    });
-
-    const ofPlaneamiento = await prisma.area.create({
-        data: {
-            nombre: 'Oficina General de Planeamiento y Presupuesto',
-            codigo: 'OGPP-01',
-            area_padre_id: gerenciaMunicipal.id,
-            ubicacion: 'Piso 3 - Oficina 301',
-        },
-    });
-
-    // Sub-hijas de Planeamiento y Presupuesto
-    const ofModernizacion = await prisma.area.create({
-        data: {
-            nombre: 'Oficina de Planeamiento, Modernización e Inversiones',
-            codigo: 'OPMI-01',
-            area_padre_id: ofPlaneamiento.id,
-            ubicacion: 'Piso 3 - Oficina 302',
-        },
-    });
-
-    const ofPresupuesto = await prisma.area.create({
-        data: {
-            nombre: 'Oficina de Presupuesto',
-            codigo: 'OPRE-01',
-            area_padre_id: ofPlaneamiento.id,
-            ubicacion: 'Piso 3 - Oficina 303',
-        },
-    });
-
-    // ── Hijas de Gerencia de Recaudación y Administración Tributaria ────────────
-    const sgRentas = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Rentas',
-            codigo: 'SGR-01',
-            area_padre_id: gerenciaRecaudacion.id,
-            ubicacion: 'Piso 1 - Oficina 101',
-        },
-    });
-
-    const sgFiscalizacion = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Fiscalización Administrativa y Tributaria',
-            codigo: 'SGFAT-01',
-            area_padre_id: gerenciaRecaudacion.id,
-            ubicacion: 'Piso 1 - Oficina 102',
-        },
-    });
-
-    const sgCoactiva = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Ejecución Coactiva',
-            codigo: 'SGEC-01',
-            area_padre_id: gerenciaRecaudacion.id,
-            ubicacion: 'Piso 1 - Oficina 103',
-        },
-    });
-
-    // ── Hijas de Gerencia de Desarrollo Territorial e Infraestructura ───────────
-    const sgDesarrolloTerritorial = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Desarrollo Territorial y Licencias',
-            codigo: 'SGDTL-01',
-            area_padre_id: gerenciaDesarrolloTerritorial.id,
-            ubicacion: 'Piso 2 - Oficina 201',
-        },
-    });
-
-    const sgFormulacionEstudios = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Formulación de Estudios y Proyectos',
-            codigo: 'SGFEP-01',
-            area_padre_id: gerenciaDesarrolloTerritorial.id,
-            ubicacion: 'Piso 2 - Oficina 202',
-        },
-    });
-
-    const sgInfraestructura = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Infraestructura',
-            codigo: 'SGINF-01',
-            area_padre_id: gerenciaDesarrolloTerritorial.id,
-            ubicacion: 'Piso 2 - Oficina 203',
-        },
-    });
-
-    const sgSupervision = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Supervisión y Liquidación de Proyectos',
-            codigo: 'SGSLP-01',
-            area_padre_id: gerenciaDesarrolloTerritorial.id,
-            ubicacion: 'Piso 2 - Oficina 204',
-        },
-    });
-
-    // ── Hijas de Gerencia de Servicios Municipales y Gestión Ambiental ──────────
-    const sgSeguridad = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Participación y Seguridad Ciudadana',
-            codigo: 'SGPSC-01',
-            area_padre_id: gerenciaServicios.id,
-            ubicacion: 'Piso 1 - Módulo Sur',
-        },
-    });
-
-    const sgServiciosMunicipales = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Servicios Municipales y Gestión Ambiental',
-            codigo: 'SGSGA-01',
-            area_padre_id: gerenciaServicios.id,
-            ubicacion: 'Piso 1 - Módulo Norte',
-        },
-    });
-
-    const sgTransportes = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Transportes y Seguridad Vial',
-            codigo: 'SGTSV-01',
-            area_padre_id: gerenciaServicios.id,
-            ubicacion: 'Piso 1 - Módulo Central',
-        },
-    });
-
-    // ── Hijas de Gerencia de Desarrollo Económico y Social ──────────────────────
-    const sgDesarrolloEconomico = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Desarrollo Económico y Productivo',
-            codigo: 'SGDEP-01',
-            area_padre_id: gerenciaDesarrolloEconomico.id,
-            ubicacion: 'Piso 2 - Oficina 211',
-        },
-    });
-
-    const sgComercio = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Comercio, Licencias y Control Sanitario',
-            codigo: 'SGCLCS-01',
-            area_padre_id: gerenciaDesarrolloEconomico.id,
-            ubicacion: 'Piso 2 - Oficina 212',
-        },
-    });
-
-    const sgProgramasSociales = await prisma.area.create({
-        data: {
-            nombre: 'Subgerencia de Servicios y Programas Sociales',
-            codigo: 'SGSPS-01',
-            area_padre_id: gerenciaDesarrolloEconomico.id,
-            ubicacion: 'Piso 2 - Oficina 213',
-        },
-    });
-
-    console.log('Organigrama municipal completo creado.\n');
-
-    // ===========================================================================
-    // 2. USUARIOS
-    //    - 1 ADMINISTRADOR (jefe TIC)
-    //    - 2 TÉCNICOS
-    //    - 5 SOLICITANTES distribuidos en distintas áreas
-    // ===========================================================================
-    console.log('Creando usuarios...');
-
-    const hash = await bcrypt.hash('Admin@2026', 10);
-    const hashTec = await bcrypt.hash('Tecnico@2026', 10);
-    const hashSol = await bcrypt.hash('Solicitante@2026', 10);
-
-    const admin = await prisma.usuario.create({
-        data: {
-            nombre: 'Edgar E. Sullca Contreras',
-            email: 'admin.ti@sjb.gob.pe',
-            password: hash,
-            rol: RolUsuario.ADMINISTRADOR,
-            area_id: oficinaTIC.id,
-        },
-    });
-
-    // Asignar admin como responsable de la Oficina TIC
-    await prisma.area.update({
-        where: { id: oficinaTIC.id },
-        data: { responsable_id: admin.id },
-    });
-
-    const tecnico1 = await prisma.usuario.create({
-        data: {
-            nombre: 'Yeico B. Barrientos Vila',
-            email: 'yeico.soporte@sjb.gob.pe',
-            password: hashTec,
-            rol: RolUsuario.TECNICO,
-            area_id: oficinaTIC.id,
-        },
-    });
-
-    const tecnico2 = await prisma.usuario.create({
-        data: {
-            nombre: 'Luis M. Cárdenas Palomino',
-            email: 'luis.soporte@sjb.gob.pe',
-            password: hashTec,
-            rol: RolUsuario.TECNICO,
-            area_id: oficinaTIC.id,
-        },
-    });
-
-    const solRentas = await prisma.usuario.create({
-        data: {
-            nombre: 'Ana De Armas Huamán',
-            email: 'ana.rentas@sjb.gob.pe',
-            password: hashSol,
-            rol: RolUsuario.SOLICITANTE,
-            area_id: sgRentas.id,
-        },
-    });
-
-    const solRRHH = await prisma.usuario.create({
-        data: {
-            nombre: 'Carlos Quispe Medina',
-            email: 'carlos.rrhh@sjb.gob.pe',
-            password: hashSol,
-            rol: RolUsuario.SOLICITANTE,
-            area_id: ofRecursosHumanos.id,
-        },
-    });
-
-    const solInfra = await prisma.usuario.create({
-        data: {
-            nombre: 'María Flores Cconocc',
-            email: 'maria.infraestructura@sjb.gob.pe',
-            password: hashSol,
-            rol: RolUsuario.SOLICITANTE,
-            area_id: sgInfraestructura.id,
-        },
-    });
-
-    const solPresupuesto = await prisma.usuario.create({
-        data: {
-            nombre: 'Carlos Ayala Ccenta',
-            email: 'carlos.presupuesto@sjb.gob.pe',
-            password: hashSol,
-            rol: RolUsuario.SOLICITANTE,
-            area_id: ofPresupuesto.id,
-        },
-    });
-
-    const solFiscal = await prisma.usuario.create({
-        data: {
-            nombre: 'Lucía Palomino Vargas',
-            email: 'lucia.fiscalizacion@sjb.gob.pe',
-            password: hashSol,
-            rol: RolUsuario.SOLICITANTE,
-            area_id: sgFiscalizacion.id,
-        },
-    });
-
-    console.log('Usuarios creados (1 admin, 2 técnicos, 5 solicitantes).\n');
-
-    // ===========================================================================
-    // 3. CATEGORÍAS DE ACTIVO
-    //    Clasificación del parque tecnológico municipal.
-    // ===========================================================================
-    console.log('Creando categorías de activo...');
-
-    const catPC = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'Computadora de Escritorio',
-            descripcion: 'PCs de escritorio de uso administrativo',
-        },
-    });
-
-    const catLaptop = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'Laptop',
-            descripcion: 'Laptops para trabajo móvil y presentaciones',
-        },
-    });
-
-    const catImpresora = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'Impresora / Multifuncional',
-            descripcion: 'Impresoras láser y multifuncionales de red',
-        },
-    });
-
-    const catSwitch = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'Equipamiento de Red',
-            descripcion: 'Switches, routers, access points y UPS de red',
-        },
-    });
-
-    const catServidor = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'Servidor',
-            descripcion: 'Servidores físicos y de virtualización',
-        },
-    });
-
-    const catMonitor = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'Monitor',
-            descripcion: 'Monitores LCD/LED de escritorio',
-        },
-    });
-
-    const catUPS = await prisma.categoriaActivo.create({
-        data: {
-            nombre: 'UPS / Regulador',
-            descripcion: 'Sistemas de alimentación ininterrumpida',
-        },
-    });
-
-    console.log('7 categorías de activo creadas.\n');
-
-    // ===========================================================================
-    // 4. CATEGORÍAS DE PROBLEMA
-    //    Cada categoría lleva la prioridad sugerida tipada con el enum Prioridad.
-    // ===========================================================================
-    console.log('Creando categorías de problema...');
-
-    const catConectividad = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Falla de Conectividad',
-            descripcion: 'Corte de internet, falla de red local o VPN',
-            prioridad_sugerida: Prioridad.CRITICA,
-        },
-    });
-
-    const catSistema = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Error en Sistema Municipal',
-            descripcion: 'SIGA, SIAF, SAT u otros sistemas no responden o presentan errores',
-            prioridad_sugerida: Prioridad.ALTA,
-        },
-    });
-
-    const catHardware = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Falla de Hardware',
-            descripcion: 'Equipo no enciende, pantalla dañada, disco duro, teclado, etc.',
-            prioridad_sugerida: Prioridad.ALTA,
-        },
-    });
-
-    const catSoftwareGral = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Error de Software / Aplicación',
-            descripcion: 'Programas de ofimática, PDF, antivirus u otras aplicaciones',
-            prioridad_sugerida: Prioridad.MEDIA,
-        },
-    });
-
-    const catImpresion = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Problemas de Impresión',
-            descripcion: 'Impresora no imprime, atascos de papel, tóner agotado',
-            prioridad_sugerida: Prioridad.MEDIA,
-        },
-    });
-
-    const catAccesos = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Gestión de Accesos y Contraseñas',
-            descripcion: 'Bloqueo de cuenta, restablecimiento de contraseña, permisos',
-            prioridad_sugerida: Prioridad.MEDIA,
-        },
-    });
-
-    const catCorreo = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Correo Electrónico Institucional',
-            descripcion: 'Problemas de configuración, envío o recepción de correo',
-            prioridad_sugerida: Prioridad.BAJA,
-        },
-    });
-
-    const catSeguridad = await prisma.categoriaProblema.create({
-        data: {
-            nombre: 'Incidente de Seguridad',
-            descripcion: 'Virus, ransomware, phishing, acceso no autorizado',
-            prioridad_sugerida: Prioridad.CRITICA,
-        },
-    });
-
-    console.log('8 categorías de problema creadas.\n');
-
-    // ===========================================================================
-    // 5. ACTIVOS — Inventario TIC (mínimo 5, se crean 10 representativos)
-    // ===========================================================================
-    console.log('🖥️  Creando inventario de activos TIC...');
-
-    const activoPC1 = await prisma.activo.create({
-        data: {
-            nombre: 'PC Escritorio Rentas 01',
-            codigo_patrimonial: 'PAT-SJB-2024-0001',
-            marca: 'Dell',
-            modelo: 'OptiPlex 7080',
-            numero_serie: 'DELL-OPX-7080-001',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2024-03-15'),
-            valor_compra: 2850.0,
-            categoria_id: catPC.id,
-            area_id: sgRentas.id,
-            usuario_asignado_id: solRentas.id,
-        },
-    });
-
-    const activoPC2 = await prisma.activo.create({
-        data: {
-            nombre: 'PC Escritorio RRHH 01',
-            codigo_patrimonial: 'PAT-SJB-2024-0002',
-            marca: 'HP',
-            modelo: 'EliteDesk 800 G6',
-            numero_serie: 'HP-ED800G6-0021',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2024-03-15'),
-            valor_compra: 2650.0,
-            categoria_id: catPC.id,
-            area_id: ofRecursosHumanos.id,
-            usuario_asignado_id: solRRHH.id,
-        },
-    });
-
-    const activoLaptop1 = await prisma.activo.create({
-        data: {
-            nombre: 'Laptop Gerencia Municipal',
-            codigo_patrimonial: 'PAT-SJB-2023-0045',
-            marca: 'Lenovo',
-            modelo: 'ThinkPad E14 Gen 4',
-            numero_serie: 'LNV-E14G4-9900A',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2023-07-01'),
-            valor_compra: 3900.0,
-            categoria_id: catLaptop.id,
-            area_id: gerenciaMunicipal.id,
-        },
-    });
-
-    const activoImpresora1 = await prisma.activo.create({
-        data: {
-            nombre: 'Impresora Rentas 01',
-            codigo_patrimonial: 'PAT-SJB-2022-0112',
-            marca: 'HP',
-            modelo: 'LaserJet Pro MFP M428fdw',
-            numero_serie: 'HP-LJ428-5533B',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2022-11-20'),
-            valor_compra: 1450.0,
-            categoria_id: catImpresora.id,
-            area_id: sgRentas.id,
-        },
-    });
-
-    const activoServidor1 = await prisma.activo.create({
-        data: {
-            nombre: 'Servidor Principal SiGeTIC',
-            codigo_patrimonial: 'PAT-SJB-2023-0003',
-            marca: 'Dell',
-            modelo: 'PowerEdge R750',
-            numero_serie: 'DELL-PE750-0001',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2023-01-10'),
-            valor_compra: 18500.0,
-            observaciones: 'Servidor primario de aplicaciones y base de datos. Rack A1.',
-            categoria_id: catServidor.id,
-            area_id: oficinaTIC.id,
-            usuario_asignado_id: admin.id,
-        },
-    });
-
-    const activoSwitch1 = await prisma.activo.create({
-        data: {
-            nombre: 'Switch Core Piso 1',
-            codigo_patrimonial: 'PAT-SJB-2022-0050',
-            marca: 'Cisco',
-            modelo: 'Catalyst 2960-X 48 GigE',
-            numero_serie: 'CSC-2960X-ABX01',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2022-06-05'),
-            valor_compra: 5200.0,
-            categoria_id: catSwitch.id,
-            area_id: oficinaTIC.id,
-        },
-    });
-
-    const activoPC3 = await prisma.activo.create({
-        data: {
-            nombre: 'PC Escritorio Infraestructura 01',
-            codigo_patrimonial: 'PAT-SJB-2024-0003',
-            marca: 'Lenovo',
-            modelo: 'ThinkCentre M70s',
-            numero_serie: 'LNV-M70S-7712C',
-            estado: EstadoActivo.EN_MANTENIMIENTO,
-            fecha_adquisicion: new Date('2024-01-20'),
-            valor_compra: 2400.0,
-            categoria_id: catPC.id,
-            area_id: sgInfraestructura.id,
-            usuario_asignado_id: solInfra.id,
-        },
-    });
-
-    const activoLaptop2 = await prisma.activo.create({
-        data: {
-            nombre: 'Laptop Soporte TIC 01',
-            codigo_patrimonial: 'PAT-SJB-2024-0004',
-            marca: 'HP',
-            modelo: 'ProBook 450 G10',
-            numero_serie: 'HP-PB450G10-3341',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2024-02-10'),
-            valor_compra: 3100.0,
-            categoria_id: catLaptop.id,
-            area_id: oficinaTIC.id,
-            usuario_asignado_id: tecnico1.id,
-        },
-    });
-
-    const activoUPS1 = await prisma.activo.create({
-        data: {
-            nombre: 'UPS Data Center TIC',
-            codigo_patrimonial: 'PAT-SJB-2023-0010',
-            marca: 'APC',
-            modelo: 'Smart-UPS 1500VA',
-            numero_serie: 'APC-SU1500-0002',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2023-03-15'),
-            valor_compra: 2200.0,
-            categoria_id: catUPS.id,
-            area_id: oficinaTIC.id,
-        },
-    });
-
-    const activoPC4 = await prisma.activo.create({
-        data: {
-            nombre: 'PC Escritorio Presupuesto 01',
-            codigo_patrimonial: 'PAT-SJB-2023-0088',
-            marca: 'HP',
-            modelo: 'ProDesk 400 G7',
-            numero_serie: 'HP-PD400G7-1120',
-            estado: EstadoActivo.OPERATIVO,
-            fecha_adquisicion: new Date('2023-09-01'),
-            valor_compra: 2300.0,
-            categoria_id: catPC.id,
-            area_id: ofPresupuesto.id,
-            usuario_asignado_id: solPresupuesto.id,
-        },
-    });
-
-    console.log('10 activos TIC registrados en inventario.\n');
-
-    // // ===========================================================================
-    // // 6. MANTENIMIENTOS
-    // //    Vinculados a los activos creados.
-    // // ===========================================================================
-    // console.log('🔧 Creando registros de mantenimiento...');
-
-    // await prisma.mantenimiento.create({
-    //     data: {
-    //         tipo: TipoMantenimiento.PREVENTIVO,
-    //         descripcion: 'Limpieza interna de componentes, actualización de drivers y revisión de disco duro.',
-    //         fecha_programada: new Date('2025-06-15T09:00:00'),
-    //         estado: EstadoMantenimiento.PROGRAMADO,
-    //         activo_id: activoPC1.id,
-    //         tecnico_id: tecnico1.id,
-    //     },
-    // });
-
-    // await prisma.mantenimiento.create({
-    //     data: {
-    //         tipo: TipoMantenimiento.CORRECTIVO,
-    //         descripcion: 'Reemplazo de memoria RAM defectuosa (4GB DDR4). El equipo presentaba BSOD recurrente.',
-    //         fecha_programada: new Date('2025-05-20T08:00:00'),
-    //         fecha_realizada: new Date('2025-05-20T10:30:00'),
-    //         estado: EstadoMantenimiento.FINALIZADO,
-    //         observaciones: 'Se instaló módulo Kingston 8GB DDR4 2666MHz. Equipo operativo.',
-    //         activo_id: activoPC3.id,
-    //         tecnico_id: tecnico2.id,
-    //     },
-    // });
-
-    // await prisma.mantenimiento.create({
-    //     data: {
-    //         tipo: TipoMantenimiento.PREVENTIVO,
-    //         descripcion: 'Revisión anual del servidor: actualización de firmware, limpieza de bandejas y testeo de discos RAID.',
-    //         fecha_programada: new Date('2025-07-01T07:00:00'),
-    //         estado: EstadoMantenimiento.PROGRAMADO,
-    //         activo_id: activoServidor1.id,
-    //         tecnico_id: admin.id,
-    //     },
-    // });
-
-    // await prisma.mantenimiento.create({
-    //     data: {
-    //         tipo: TipoMantenimiento.CORRECTIVO,
-    //         descripcion: 'Sustitución de tóner y revisión del rodillo de alimentación de papel.',
-    //         fecha_programada: new Date('2025-05-10T09:00:00'),
-    //         fecha_realizada: new Date('2025-05-10T10:00:00'),
-    //         estado: EstadoMantenimiento.FINALIZADO,
-    //         observaciones: 'Tóner HP W1335A instalado. Rodillo en buen estado.',
-    //         activo_id: activoImpresora1.id,
-    //         tecnico_id: tecnico1.id,
-    //     },
-    // });
-
-    // await prisma.mantenimiento.create({
-    //     data: {
-    //         tipo: TipoMantenimiento.PREVENTIVO,
-    //         descripcion: 'Revisión semestral de UPS: prueba de batería, calibración y limpieza.',
-    //         fecha_programada: new Date('2025-06-30T08:00:00'),
-    //         estado: EstadoMantenimiento.PROGRAMADO,
-    //         activo_id: activoUPS1.id,
-    //         tecnico_id: tecnico2.id,
-    //     },
-    // });
-
-    // console.log('  ✅ 5 registros de mantenimiento creados.\n');
-
-    // // ===========================================================================
-    // // 7. TRASLADOS
-    // //    Movimientos de activos entre áreas (historial de trazabilidad).
-    // // ===========================================================================
-    // console.log('🚚 Creando historial de traslados...');
-
-    // await prisma.traslado.create({
-    //     data: {
-    //         motivo: 'El equipo PAT-SJB-2024-0003 fue trasladado temporalmente a la Oficina TIC para diagnóstico de falla en disco duro.',
-    //         activo_id: activoPC3.id,
-    //         origen_area_id: sgInfraestructura.id,
-    //         destino_area_id: oficinaTIC.id,
-    //         usuario_autoriza_id: admin.id,
-    //     },
-    // });
-
-    // await prisma.traslado.create({
-    //     data: {
-    //         motivo: 'Reasignación de laptop por cambio de personal en Gerencia Municipal.',
-    //         activo_id: activoLaptop1.id,
-    //         origen_area_id: alcaldia.id,
-    //         destino_area_id: gerenciaMunicipal.id,
-    //         usuario_autoriza_id: admin.id,
-    //     },
-    // });
-
-    // console.log('  ✅ 2 traslados registrados.\n');
-
-    // // ===========================================================================
-    // // 8. TICKETS — Casos representativos del ciclo de vida completo
-    // // ===========================================================================
-    // console.log('🎫 Creando tickets de soporte...');
-
-    // // Ticket 1: CERRADO — ciclo completo con evaluación
-    // const ticket1 = await prisma.ticket.create({
-    //     data: {
-    //         numero_ticket: 'TIC-2025-0001',
-    //         titulo: 'No se puede acceder al SIAF desde el área de Rentas',
-    //         descripcion:
-    //             'Desde el día de hoy el sistema SIAF no carga. Aparece un mensaje de "Error de conexión con el servidor". Otros usuarios del área tienen el mismo problema.',
-    //         prioridad: Prioridad.CRITICA,
-    //         estado: EstadoTicket.CERRADO,
-    //         solicitante_id: solRentas.id,
-    //         tecnico_id: tecnico1.id,
-    //         activo_id: activoPC1.id,
-    //         categoria_id: catSistema.id,
-    //         area_id: sgRentas.id,
-    //         fecha_asignacion: new Date('2025-05-01T08:35:00'),
-    //         fecha_resolucion: new Date('2025-05-01T11:10:00'),
-    //         tiempo_atencion_min: 155,
-    //         solucion_aplicada:
-    //             'Se identificó que el servicio de DNS local había caído. Se reinició el servidor DNS en el switch core y se actualizaron las configuraciones de los equipos afectados. Sistema SIAF operativo.',
-    //     },
-    // });
-
-    // // Seguimiento del ticket 1
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CREACION,
-    //         comentario: 'Ticket registrado por el solicitante.',
-    //         estado_nuevo: EstadoTicket.PENDIENTE,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-01T08:15:00'),
-    //         ticket_id: ticket1.id,
-    //         usuario_id: solRentas.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.ASIGNACION,
-    //         comentario: 'Ticket asignado al técnico Yeico Barrientos por prioridad CRÍTICA.',
-    //         estado_anterior: EstadoTicket.PENDIENTE,
-    //         estado_nuevo: EstadoTicket.ASIGNADO,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-01T08:35:00'),
-    //         ticket_id: ticket1.id,
-    //         usuario_id: admin.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CAMBIO_ESTADO,
-    //         comentario: 'Iniciando diagnóstico en el área de Rentas. Se detecta falla en servicio DNS.',
-    //         estado_anterior: EstadoTicket.ASIGNADO,
-    //         estado_nuevo: EstadoTicket.EN_PROGRESO,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-01T08:50:00'),
-    //         ticket_id: ticket1.id,
-    //         usuario_id: tecnico1.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.RESOLUCION,
-    //         comentario: 'Servicio DNS reiniciado. Se verificó acceso al SIAF desde 3 equipos del área. Solución aplicada correctamente.',
-    //         estado_anterior: EstadoTicket.EN_PROGRESO,
-    //         estado_nuevo: EstadoTicket.RESUELTO,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-01T11:10:00'),
-    //         ticket_id: ticket1.id,
-    //         usuario_id: tecnico1.id,
-    //     },
-    // });
-
-    // // Evaluación del ticket 1
-    // await prisma.evaluacion.create({
-    //     data: {
-    //         calificacion: 5,
-    //         comentario: 'Excelente atención, respuesta muy rápida y solución efectiva.',
-    //         fecha: new Date('2025-05-01T13:00:00'),
-    //         ticket_id: ticket1.id,
-    //         solicitante_id: solRentas.id,
-    //     },
-    // });
-
-    // // ────────────────────────────────────────────────────────────────────────────
-
-    // // Ticket 2: EN_PROGRESO — diagnóstico activo
-    // const ticket2 = await prisma.ticket.create({
-    //     data: {
-    //         numero_ticket: 'TIC-2025-0002',
-    //         titulo: 'Laptop del área de Infraestructura no enciende',
-    //         descripcion:
-    //             'La laptop ThinkCentre M70s no enciende desde esta mañana. Se intentó cargar pero el LED de carga no se activa.',
-    //         prioridad: Prioridad.ALTA,
-    //         estado: EstadoTicket.EN_PROGRESO,
-    //         solicitante_id: solInfra.id,
-    //         tecnico_id: tecnico2.id,
-    //         activo_id: activoPC3.id,
-    //         categoria_id: catHardware.id,
-    //         area_id: sgInfraestructura.id,
-    //         fecha_asignacion: new Date('2025-05-06T09:00:00'),
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CREACION,
-    //         estado_nuevo: EstadoTicket.PENDIENTE,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-06T08:30:00'),
-    //         ticket_id: ticket2.id,
-    //         usuario_id: solInfra.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.ASIGNACION,
-    //         comentario: 'Asignado a Luis Cárdenas para diagnóstico de hardware.',
-    //         estado_anterior: EstadoTicket.PENDIENTE,
-    //         estado_nuevo: EstadoTicket.ASIGNADO,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-06T09:00:00'),
-    //         ticket_id: ticket2.id,
-    //         usuario_id: admin.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CAMBIO_ESTADO,
-    //         comentario: 'Equipo recibido en el taller TIC. Se sospecha falla en la fuente de alimentación interna.',
-    //         estado_anterior: EstadoTicket.ASIGNADO,
-    //         estado_nuevo: EstadoTicket.EN_PROGRESO,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-06T10:30:00'),
-    //         ticket_id: ticket2.id,
-    //         usuario_id: tecnico2.id,
-    //     },
-    // });
-
-    // // ────────────────────────────────────────────────────────────────────────────
-
-    // // Ticket 3: PENDIENTE — recién creado, sin asignar
-    // const ticket3 = await prisma.ticket.create({
-    //     data: {
-    //         numero_ticket: 'TIC-2025-0003',
-    //         titulo: 'Impresora de Fiscalización no imprime en red',
-    //         descripcion:
-    //             'La impresora del área de Fiscalización no responde desde los equipos en red. Solo funciona con USB directo. Se necesita resolverlo urgente por vencimiento de expedientes.',
-    //         prioridad: Prioridad.MEDIA,
-    //         estado: EstadoTicket.PENDIENTE,
-    //         solicitante_id: solFiscal.id,
-    //         categoria_id: catImpresion.id,
-    //         area_id: sgFiscalizacion.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CREACION,
-    //         estado_nuevo: EstadoTicket.PENDIENTE,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-07T08:00:00'),
-    //         ticket_id: ticket3.id,
-    //         usuario_id: solFiscal.id,
-    //     },
-    // });
-
-    // // ────────────────────────────────────────────────────────────────────────────
-
-    // // Ticket 4: EN_ESPERA — esperando respuesta del solicitante
-    // const ticket4 = await prisma.ticket.create({
-    //     data: {
-    //         numero_ticket: 'TIC-2025-0004',
-    //         titulo: 'Error al generar reporte mensual en el SAT',
-    //         descripcion:
-    //             'El sistema SAT muestra un error "Datos inconsistentes en el módulo de cobranza" al intentar generar el reporte del mes de abril.',
-    //         prioridad: Prioridad.ALTA,
-    //         estado: EstadoTicket.EN_ESPERA,
-    //         solicitante_id: solRentas.id,
-    //         tecnico_id: tecnico1.id,
-    //         categoria_id: catSistema.id,
-    //         area_id: sgRentas.id,
-    //         fecha_asignacion: new Date('2025-05-05T10:00:00'),
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CREACION,
-    //         estado_nuevo: EstadoTicket.PENDIENTE,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-05T09:30:00'),
-    //         ticket_id: ticket4.id,
-    //         usuario_id: solRentas.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CAMBIO_ESTADO,
-    //         comentario:
-    //             'Se requiere que el solicitante proporcione el log de error completo y el período exacto del reporte para continuar el diagnóstico.',
-    //         estado_anterior: EstadoTicket.EN_PROGRESO,
-    //         estado_nuevo: EstadoTicket.EN_ESPERA,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-05T14:00:00'),
-    //         ticket_id: ticket4.id,
-    //         usuario_id: tecnico1.id,
-    //     },
-    // });
-
-    // // ────────────────────────────────────────────────────────────────────────────
-
-    // // Ticket 5: RESUELTO — esperando evaluación del solicitante
-    // const ticket5 = await prisma.ticket.create({
-    //     data: {
-    //         numero_ticket: 'TIC-2025-0005',
-    //         titulo: 'Restablecimiento de contraseña del correo institucional',
-    //         descripcion: 'No puedo acceder a mi correo institucional. El sistema indica que la contraseña es incorrecta.',
-    //         prioridad: Prioridad.BAJA,
-    //         estado: EstadoTicket.RESUELTO,
-    //         solicitante_id: solPresupuesto.id,
-    //         tecnico_id: tecnico2.id,
-    //         categoria_id: catAccesos.id,
-    //         area_id: ofPresupuesto.id,
-    //         fecha_asignacion: new Date('2025-05-04T11:00:00'),
-    //         fecha_resolucion: new Date('2025-05-04T11:40:00'),
-    //         tiempo_atencion_min: 40,
-    //         solucion_aplicada:
-    //             'Se restableció la contraseña del correo institucional del usuario y se configuró la verificación en dos pasos. Se brindó capacitación básica de 10 minutos sobre seguridad de cuentas.',
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.CREACION,
-    //         estado_nuevo: EstadoTicket.PENDIENTE,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-04T10:45:00'),
-    //         ticket_id: ticket5.id,
-    //         usuario_id: solPresupuesto.id,
-    //     },
-    // });
-
-    // await prisma.seguimientoTicket.create({
-    //     data: {
-    //         tipo_accion: TipoAccion.RESOLUCION,
-    //         comentario: 'Contraseña restablecida y acceso verificado. Ticket resuelto, pendiente de evaluación del usuario.',
-    //         estado_anterior: EstadoTicket.EN_PROGRESO,
-    //         estado_nuevo: EstadoTicket.RESUELTO,
-    //         es_publico: true,
-    //         fecha: new Date('2025-05-04T11:40:00'),
-    //         ticket_id: ticket5.id,
-    //         usuario_id: tecnico2.id,
-    //     },
-    // });
-
-    // console.log('  ✅ 5 tickets creados con seguimiento completo.\n');
-
-    // ===========================================================================
-    // 9. NOTIFICACIONES — Cola de email para el job node-cron
-    // ===========================================================================
-    // console.log('📧 Creando cola de notificaciones...');
-
-    // await prisma.notificacion.create({
-    //     data: {
-    //         tipo: TipoNotificacion.CREACION_TICKET,
-    //         asunto: '[SiGeTIC] Ticket TIC-2025-0003 registrado correctamente',
-    //         cuerpo: `<p>Su ticket <strong>TIC-2025-0003</strong> ha sido registrado. Un técnico será asignado a la brevedad.</p>`,
-    //         estado: EstadoNotificacion.ENVIADO,
-    //         fecha_envio: new Date('2025-05-07T08:01:00'),
-    //         ticket_id: ticket3.id,
-    //         destinatario_id: solFiscal.id,
-    //     },
-    // });
-
-    // await prisma.notificacion.create({
-    //     data: {
-    //         tipo: TipoNotificacion.CAMBIO_ESTADO,
-    //         asunto: '[SiGeTIC] Ticket TIC-2025-0004 — En espera de información',
-    //         cuerpo: `<p>Su ticket <strong>TIC-2025-0004</strong> está <strong>EN ESPERA</strong>. El técnico requiere información adicional de su parte para continuar.</p>`,
-    //         estado: EstadoNotificacion.ENVIADO,
-    //         fecha_envio: new Date('2025-05-05T14:01:00'),
-    //         ticket_id: ticket4.id,
-    //         destinatario_id: solRentas.id,
-    //     },
-    // });
-
-    // await prisma.notificacion.create({
-    //     data: {
-    //         tipo: TipoNotificacion.RESOLUCION_TICKET,
-    //         asunto: '[SiGeTIC] Ticket TIC-2025-0005 — Resuelto, por favor evalúe la atención',
-    //         cuerpo: `<p>Su ticket <strong>TIC-2025-0005</strong> ha sido <strong>RESUELTO</strong>. Le invitamos a evaluar la atención recibida ingresando al sistema.</p>`,
-    //         estado: EstadoNotificacion.PENDIENTE,
-    //         ticket_id: ticket5.id,
-    //         destinatario_id: solPresupuesto.id,
-    //     },
-    // });
-
-    // await prisma.notificacion.create({
-    //     data: {
-    //         tipo: TipoNotificacion.MANTENIMIENTO_PROXIMO,
-    //         asunto: '[SiGeTIC] Mantenimiento preventivo programado en 7 días — PAT-SJB-2024-0001',
-    //         cuerpo: `<p>El activo <strong>Dell OptiPlex 7080 (PAT-SJB-2024-0001)</strong> tiene un mantenimiento preventivo programado para el <strong>15 de junio de 2025</strong>.</p>`,
-    //         estado: EstadoNotificacion.PENDIENTE,
-    //         ticket_id: ticket1.id, // referencia institucional mínima requerida por FK
-    //         destinatario_id: tecnico1.id,
-    //     },
-    // });
-
-    // console.log('  ✅ 4 notificaciones en cola creadas.\n');
-
-    // ===========================================================================
-    // RESUMEN
-    // ===========================================================================
-    console.log('═══════════════════════════════════════════════════════════');
-    console.log('🌱  SEED COMPLETADO — SiGeTIC listo para demo/QA');
-    console.log('───────────────────────────────────────────────────────────');
-    console.log('  Áreas creadas       : 33 (organigrama completo)');
-    console.log('  Usuarios            : 8 (1 admin, 2 técnicos, 5 solicitantes)');
-    console.log('  Categorías de activo: 7');
-    console.log('  Categorías problema : 8');
-    console.log('  Activos TIC         : 10');
-    // console.log('  Mantenimientos      : 5');
-    // console.log('  Traslados           : 2');
-    // console.log('  Tickets             : 5 (todos los estados representados)');
-    // console.log('  Evaluaciones        : 1');
-    // console.log('  Notificaciones      : 4');
-    console.log('───────────────────────────────────────────────────────────');
-    console.log('  Credenciales de acceso:');
-    console.log('  Admin     → admin.ti@sjb.gob.pe       / Admin@2026');
-    console.log('  Técnico 1 → yeico.soporte@sjb.gob.pe  / Tecnico@2026');
-    console.log('  Técnico 2 → luis.soporte@sjb.gob.pe   / Tecnico@2026');
-    console.log('  Solicitante → ana.rentas@sjb.gob.pe   / Solicitante@2026');
-    console.log('═══════════════════════════════════════════════════════════\n');
+    chmod,
+    mkdir,
+    readFile,
+    rename,
+    unlink,
+    writeFile,
+} from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+import prisma from '#shared/config/prisma.js';
+
+const SALT_ROUNDS = 12;
+const PASSWORD_BYTES = 24;
+
+const CANTIDADES_ESPERADAS = {
+    areas: 34,
+    usuarios: 8,
+    categoriasActivo: 7,
+    categoriasProblema: 8,
+    activos: 14,
+} as const;
+
+interface AreaSeed {
+    codigo: string;
+    nombre: string;
+    padre: string | null;
+    descripcion: string;
 }
 
-main()
-    .catch((e: unknown) => {
-        console.error('❌ Error fatal en el seeder:', e);
-        process.exit(1);
+interface CategoriaActivoSeed {
+    nombre: string;
+    descripcion: string;
+}
+
+interface CategoriaProblemaSeed {
+    nombre: string;
+    descripcion: string;
+    prioridad_sugerida: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
+}
+
+interface UsuarioSeed {
+    nombre: string;
+    email: string;
+    rol: 'ADMINISTRADOR' | 'TECNICO' | 'SOLICITANTE';
+    area: string;
+}
+
+interface ActivoSeed {
+    codigo: string;
+    nombre: string;
+    marca: string;
+    modelo: string;
+    serie: string;
+    categoria: string;
+    area: string;
+    usuario: string | null;
+    fecha: string;
+    valor: number;
+}
+
+interface Credencial {
+    nombre: string;
+    email: string;
+    password: string;
+}
+
+interface RegistroCredencialNoValidado {
+    nombre: unknown;
+    email: unknown;
+    password: unknown;
+}
+
+// ============================================================
+// 1. ORGANIGRAMA INSTITUCIONAL
+// ============================================================
+
+const AREAS: AreaSeed[] = [
+    {
+        codigo: 'CONCEJO',
+        nombre: 'Concejo Municipal',
+        padre: null,
+        descripcion: 'Órgano de gobierno municipal.',
+    },
+    {
+        codigo: 'OCI',
+        nombre: 'Órgano de Control Institucional',
+        padre: 'CONCEJO',
+        descripcion: 'Órgano de control institucional.',
+    },
+    {
+        codigo: 'PP',
+        nombre: 'Procuraduría Pública',
+        padre: 'CONCEJO',
+        descripcion: 'Órgano de defensa jurídica municipal.',
+    },
+    {
+        codigo: 'CCLD',
+        nombre: 'Concejo de Coordinación Local Distrital',
+        padre: 'CONCEJO',
+        descripcion: 'Instancia de coordinación local distrital.',
+    },
+    {
+        codigo: 'JDVC',
+        nombre: 'Junta de Delegados Vecinales y Comunales',
+        padre: 'CONCEJO',
+        descripcion: 'Instancia de representación vecinal y comunal.',
+    },
+    {
+        codigo: 'ALCALDIA',
+        nombre: 'Alcaldía',
+        padre: 'CONCEJO',
+        descripcion: 'Órgano ejecutivo de gobierno municipal.',
+    },
+    {
+        codigo: 'GM',
+        nombre: 'Gerencia Municipal',
+        padre: 'ALCALDIA',
+        descripcion: 'Órgano responsable de la dirección administrativa municipal.',
+    },
+    {
+        codigo: 'OGACGD',
+        nombre: 'Oficina General de Atención al Ciudadano y Gestión Documentaria',
+        padre: 'GM',
+        descripcion: 'Atención al ciudadano y gestión documentaria.',
+    },
+    {
+        codigo: 'OGA',
+        nombre: 'Oficina General de Administración',
+        padre: 'GM',
+        descripcion: 'Órgano general de administración.',
+    },
+    {
+        codigo: 'OAF',
+        nombre: 'Oficina de Administración Financiera',
+        padre: 'OGA',
+        descripcion: 'Administración financiera municipal.',
+    },
+    {
+        codigo: 'OAB',
+        nombre: 'Oficina de Abastecimiento',
+        padre: 'OGA',
+        descripcion: 'Abastecimiento y gestión de recursos materiales.',
+    },
+    {
+        codigo: 'OGRH',
+        nombre: 'Oficina de Gestión de Recursos Humanos',
+        padre: 'OGA',
+        descripcion: 'Gestión de recursos humanos.',
+    },
+    {
+        codigo: 'OTIC',
+        nombre: 'Oficina TIC',
+        padre: 'OGA',
+        descripcion: 'Tecnologías de información y comunicación.',
+    },
+    {
+        codigo: 'OGAJ',
+        nombre: 'Oficina General de Asesoría Jurídica',
+        padre: 'GM',
+        descripcion: 'Asesoramiento jurídico institucional.',
+    },
+    {
+        codigo: 'OGPP',
+        nombre: 'Oficina General de Planeamiento y Presupuesto',
+        padre: 'GM',
+        descripcion: 'Planeamiento y presupuesto institucional.',
+    },
+    {
+        codigo: 'OPMI',
+        nombre: 'Oficina de Planeamiento, Modernización e Inversiones',
+        padre: 'OGPP',
+        descripcion: 'Planeamiento, modernización e inversiones.',
+    },
+    {
+        codigo: 'OP',
+        nombre: 'Oficina de Presupuesto',
+        padre: 'OGPP',
+        descripcion: 'Gestión presupuestaria.',
+    },
+    {
+        codigo: 'GRAT',
+        nombre: 'Gerencia de Recaudación y Administración Tributaria',
+        padre: 'GM',
+        descripcion: 'Gestión de recaudación y administración tributaria.',
+    },
+    {
+        codigo: 'SG-REN',
+        nombre: 'Subgerencia de Rentas',
+        padre: 'GRAT',
+        descripcion: 'Administración de rentas municipales.',
+    },
+    {
+        codigo: 'SG-FAT',
+        nombre: 'Subgerencia de Fiscalización Administrativa y Tributaria',
+        padre: 'GRAT',
+        descripcion: 'Fiscalización administrativa y tributaria.',
+    },
+    {
+        codigo: 'SG-EC',
+        nombre: 'Subgerencia de Ejecución Coactiva',
+        padre: 'GRAT',
+        descripcion: 'Ejecución coactiva municipal.',
+    },
+    {
+        codigo: 'GDTI',
+        nombre: 'Gerencia de Desarrollo Territorial e Infraestructura',
+        padre: 'GM',
+        descripcion: 'Gestión territorial e infraestructura.',
+    },
+    {
+        codigo: 'SG-DTL',
+        nombre: 'Subgerencia de Desarrollo Territorial y Licencias',
+        padre: 'GDTI',
+        descripcion: 'Desarrollo territorial y licencias.',
+    },
+    {
+        codigo: 'SG-FEP',
+        nombre: 'Subgerencia de Formulación de Estudios y Proyectos',
+        padre: 'GDTI',
+        descripcion: 'Formulación de estudios y proyectos.',
+    },
+    {
+        codigo: 'SG-INF',
+        nombre: 'Subgerencia de Infraestructura',
+        padre: 'GDTI',
+        descripcion: 'Gestión de infraestructura.',
+    },
+    {
+        codigo: 'SG-SLP',
+        nombre: 'Subgerencia de Supervisión y Liquidación de Proyectos',
+        padre: 'GDTI',
+        descripcion: 'Supervisión y liquidación de proyectos.',
+    },
+    {
+        codigo: 'GSMGA',
+        nombre: 'Gerencia de Servicios Municipales y Gestión Ambiental',
+        padre: 'GM',
+        descripcion: 'Servicios municipales y gestión ambiental.',
+    },
+    {
+        codigo: 'SG-PSC',
+        nombre: 'Subgerencia de Participación y Seguridad Ciudadana',
+        padre: 'GSMGA',
+        descripcion: 'Participación y seguridad ciudadana.',
+    },
+    {
+        codigo: 'SG-SMGA',
+        nombre: 'Subgerencia de Servicios Municipales y Gestión Ambiental',
+        padre: 'GSMGA',
+        descripcion: 'Servicios municipales y gestión ambiental.',
+    },
+    {
+        codigo: 'SG-TSV',
+        nombre: 'Subgerencia de Transportes y Seguridad Vial',
+        padre: 'GSMGA',
+        descripcion: 'Transportes y seguridad vial.',
+    },
+    {
+        codigo: 'GDES',
+        nombre: 'Gerencia de Desarrollo Económico y Social',
+        padre: 'GM',
+        descripcion: 'Desarrollo económico y social.',
+    },
+    {
+        codigo: 'SG-DEP',
+        nombre: 'Subgerencia de Desarrollo Económico y Productivo',
+        padre: 'GDES',
+        descripcion: 'Desarrollo económico y productivo.',
+    },
+    {
+        codigo: 'SG-CLCS',
+        nombre: 'Subgerencia de Comercio, Licencias y Control Sanitario',
+        padre: 'GDES',
+        descripcion: 'Comercio, licencias y control sanitario.',
+    },
+    {
+        codigo: 'SG-SPS',
+        nombre: 'Subgerencia de Servicios y Programas Sociales',
+        padre: 'GDES',
+        descripcion: 'Servicios y programas sociales.',
+    },
+];
+
+// ============================================================
+// 2. CATÁLOGO DE ACTIVOS
+// ============================================================
+
+const CATEGORIAS_ACTIVO: CategoriaActivoSeed[] = [
+    {
+        nombre: 'Computadoras de escritorio',
+        descripcion: 'Equipos informáticos de escritorio.',
+    },
+    {
+        nombre: 'Laptops',
+        descripcion: 'Computadoras portátiles institucionales.',
+    },
+    {
+        nombre: 'Impresoras',
+        descripcion: 'Impresoras y equipos multifuncionales.',
+    },
+    {
+        nombre: 'Escáneres',
+        descripcion: 'Equipos de digitalización documental.',
+    },
+    {
+        nombre: 'Servidores',
+        descripcion: 'Servidores físicos institucionales.',
+    },
+    {
+        nombre: 'Equipos de red',
+        descripcion: 'Switches, routers y equipos de conectividad.',
+    },
+    {
+        nombre: 'Equipos audiovisuales',
+        descripcion: 'Proyectores y equipos audiovisuales.',
+    },
+];
+
+// ============================================================
+// 3. CATÁLOGO DE PROBLEMAS
+// ============================================================
+
+const CATEGORIAS_PROBLEMA: CategoriaProblemaSeed[] = [
+    {
+        nombre: 'Hardware',
+        descripcion: 'Fallos físicos de computadoras y componentes.',
+        prioridad_sugerida: 'ALTA',
+    },
+    {
+        nombre: 'Software y sistema operativo',
+        descripcion: 'Errores de programas y sistemas operativos.',
+        prioridad_sugerida: 'MEDIA',
+    },
+    {
+        nombre: 'Red y conectividad',
+        descripcion: 'Problemas de conexión y acceso a la red institucional.',
+        prioridad_sugerida: 'ALTA',
+    },
+    {
+        nombre: 'Impresoras y escáneres',
+        descripcion: 'Incidencias de impresión y digitalización.',
+        prioridad_sugerida: 'MEDIA',
+    },
+    {
+        nombre: 'Sistemas y aplicaciones institucionales',
+        descripcion: 'Incidencias en aplicaciones y sistemas municipales.',
+        prioridad_sugerida: 'ALTA',
+    },
+    {
+        nombre: 'Correo electrónico',
+        descripcion: 'Problemas de acceso y funcionamiento del correo.',
+        prioridad_sugerida: 'MEDIA',
+    },
+    {
+        nombre: 'Cuentas y permisos de usuario',
+        descripcion: 'Altas, bloqueos, accesos y permisos.',
+        prioridad_sugerida: 'MEDIA',
+    },
+    {
+        nombre: 'Periféricos y accesorios',
+        descripcion: 'Teclados, mouse, monitores y otros periféricos.',
+        prioridad_sugerida: 'BAJA',
+    },
+];
+
+// ============================================================
+// 4. USUARIOS INSTITUCIONALES
+// ============================================================
+
+const USUARIOS: UsuarioSeed[] = [
+    {
+        nombre: 'Edgar E. Sullca Contreras',
+        email: 'admin.ti@sjb.gob.pe',
+        rol: 'ADMINISTRADOR',
+        area: 'OTIC',
+    },
+    {
+        nombre: 'Yeico Branny Barrientos Vila',
+        email: 'yeico.soporte@sjb.gob.pe',
+        rol: 'TECNICO',
+        area: 'OTIC',
+    },
+    {
+        nombre: 'Luis M. Cárdenas Palomino',
+        email: 'luis.soporte@sjb.gob.pe',
+        rol: 'TECNICO',
+        area: 'OTIC',
+    },
+    {
+        nombre: 'Ana De Armas Huamán',
+        email: 'ana.rentas@sjb.gob.pe',
+        rol: 'SOLICITANTE',
+        area: 'SG-REN',
+    },
+    {
+        nombre: 'Carlos Quispe Medina',
+        email: 'carlos.rrhh@sjb.gob.pe',
+        rol: 'SOLICITANTE',
+        area: 'OGRH',
+    },
+    {
+        nombre: 'María Flores Cconocc',
+        email: 'maria.infraestructura@sjb.gob.pe',
+        rol: 'SOLICITANTE',
+        area: 'SG-INF',
+    },
+    {
+        nombre: 'Carlos Ayala Ccenta',
+        email: 'carlos.presupuesto@sjb.gob.pe',
+        rol: 'SOLICITANTE',
+        area: 'OP',
+    },
+    {
+        nombre: 'Lucía Palomino Vargas',
+        email: 'lucia.fiscalizacion@sjb.gob.pe',
+        rol: 'SOLICITANTE',
+        area: 'SG-FAT',
+    },
+];
+
+// ============================================================
+// 5. INVENTARIO TECNOLÓGICO FICTICIO
+// ============================================================
+
+const ACTIVOS: ActivoSeed[] = [
+    {
+        codigo: 'SJB-TI-001',
+        nombre: 'Computadora de soporte 01',
+        marca: 'Dell',
+        modelo: 'OptiPlex 7090',
+        serie: 'DELL-SJB-001',
+        categoria: 'Computadoras de escritorio',
+        area: 'OTIC',
+        usuario: 'yeico.soporte@sjb.gob.pe',
+        fecha: '2024-01-15',
+        valor: 3200,
+    },
+    {
+        codigo: 'SJB-TI-002',
+        nombre: 'Computadora de soporte 02',
+        marca: 'HP',
+        modelo: 'ProDesk 400 G7',
+        serie: 'HP-SJB-002',
+        categoria: 'Computadoras de escritorio',
+        area: 'OTIC',
+        usuario: 'luis.soporte@sjb.gob.pe',
+        fecha: '2023-08-10',
+        valor: 2900,
+    },
+    {
+        codigo: 'SJB-TI-003',
+        nombre: 'Laptop administración TIC',
+        marca: 'Lenovo',
+        modelo: 'ThinkPad E14',
+        serie: 'LEN-SJB-003',
+        categoria: 'Laptops',
+        area: 'OTIC',
+        usuario: 'admin.ti@sjb.gob.pe',
+        fecha: '2024-03-12',
+        valor: 3500,
+    },
+    {
+        codigo: 'SJB-TI-004',
+        nombre: 'Servidor institucional',
+        marca: 'Dell',
+        modelo: 'PowerEdge T350',
+        serie: 'DELL-SRV-004',
+        categoria: 'Servidores',
+        area: 'OTIC',
+        usuario: null,
+        fecha: '2023-02-20',
+        valor: 12500,
+    },
+    {
+        codigo: 'SJB-TI-005',
+        nombre: 'Switch principal',
+        marca: 'Cisco',
+        modelo: 'CBS350-24T',
+        serie: 'CISCO-SW-005',
+        categoria: 'Equipos de red',
+        area: 'OTIC',
+        usuario: null,
+        fecha: '2023-06-15',
+        valor: 2800,
+    },
+    {
+        codigo: 'SJB-REN-001',
+        nombre: 'Computadora de rentas 01',
+        marca: 'HP',
+        modelo: 'ProDesk 400 G6',
+        serie: 'HP-REN-001',
+        categoria: 'Computadoras de escritorio',
+        area: 'SG-REN',
+        usuario: 'ana.rentas@sjb.gob.pe',
+        fecha: '2022-11-10',
+        valor: 2600,
+    },
+    {
+        codigo: 'SJB-REN-002',
+        nombre: 'Impresora de rentas',
+        marca: 'Epson',
+        modelo: 'L5290',
+        serie: 'EPS-REN-002',
+        categoria: 'Impresoras',
+        area: 'SG-REN',
+        usuario: 'ana.rentas@sjb.gob.pe',
+        fecha: '2023-04-18',
+        valor: 1250,
+    },
+    {
+        codigo: 'SJB-RH-001',
+        nombre: 'Computadora de recursos humanos',
+        marca: 'Lenovo',
+        modelo: 'ThinkCentre M70',
+        serie: 'LEN-RH-001',
+        categoria: 'Computadoras de escritorio',
+        area: 'OGRH',
+        usuario: 'carlos.rrhh@sjb.gob.pe',
+        fecha: '2023-05-20',
+        valor: 2750,
+    },
+    {
+        codigo: 'SJB-RH-002',
+        nombre: 'Escáner de legajos',
+        marca: 'Canon',
+        modelo: 'DR-C225 II',
+        serie: 'CAN-RH-002',
+        categoria: 'Escáneres',
+        area: 'OGRH',
+        usuario: 'carlos.rrhh@sjb.gob.pe',
+        fecha: '2023-07-11',
+        valor: 1800,
+    },
+    {
+        codigo: 'SJB-INF-001',
+        nombre: 'Laptop de infraestructura',
+        marca: 'HP',
+        modelo: 'ProBook 450 G8',
+        serie: 'HP-INF-001',
+        categoria: 'Laptops',
+        area: 'SG-INF',
+        usuario: 'maria.infraestructura@sjb.gob.pe',
+        fecha: '2023-09-05',
+        valor: 3300,
+    },
+    {
+        codigo: 'SJB-INF-002',
+        nombre: 'Impresora de infraestructura',
+        marca: 'Brother',
+        modelo: 'MFC-L8900CDW',
+        serie: 'BRO-INF-002',
+        categoria: 'Impresoras',
+        area: 'SG-INF',
+        usuario: 'maria.infraestructura@sjb.gob.pe',
+        fecha: '2022-10-14',
+        valor: 2400,
+    },
+    {
+        codigo: 'SJB-PRE-001',
+        nombre: 'Computadora de presupuesto',
+        marca: 'Dell',
+        modelo: 'OptiPlex 5080',
+        serie: 'DELL-PRE-001',
+        categoria: 'Computadoras de escritorio',
+        area: 'OP',
+        usuario: 'carlos.presupuesto@sjb.gob.pe',
+        fecha: '2022-12-02',
+        valor: 2700,
+    },
+    {
+        codigo: 'SJB-FIS-001',
+        nombre: 'Computadora de fiscalización',
+        marca: 'HP',
+        modelo: 'ProDesk 400 G7',
+        serie: 'HP-FIS-001',
+        categoria: 'Computadoras de escritorio',
+        area: 'SG-FAT',
+        usuario: 'lucia.fiscalizacion@sjb.gob.pe',
+        fecha: '2023-01-19',
+        valor: 2850,
+    },
+    {
+        codigo: 'SJB-FIS-002',
+        nombre: 'Proyector de fiscalización',
+        marca: 'Epson',
+        modelo: 'PowerLite X49',
+        serie: 'EPS-FIS-002',
+        categoria: 'Equipos audiovisuales',
+        area: 'SG-FAT',
+        usuario: null,
+        fecha: '2023-08-22',
+        valor: 2100,
+    },
+];
+
+// ============================================================
+// 6. GESTIÓN SEGURA DE CREDENCIALES
+// ============================================================
+
+const DIRECTORIO_DATOS = join(
+    process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'),
+    'SIGESTIC-SJB',
+);
+
+const RUTA_CREDENCIALES = join(
+    DIRECTORIO_DATOS,
+    'credenciales-iniciales.json',
+);
+
+function generarPassword(): string {
+    return randomBytes(PASSWORD_BYTES).toString('base64url');
+}
+
+function esArregloDesconocido(valor: unknown): valor is unknown[] {
+    return Array.isArray(valor);
+}
+
+function esRegistroCredencial(
+    valor: unknown,
+): valor is RegistroCredencialNoValidado {
+    return (
+        typeof valor === 'object' &&
+        valor !== null &&
+        !Array.isArray(valor) &&
+        'nombre' in valor &&
+        'email' in valor &&
+        'password' in valor
+    );
+}
+
+async function cargarCredencialesExistentes(): Promise<Credencial[]> {
+    let contenido: string;
+
+    try {
+        contenido = await readFile(RUTA_CREDENCIALES, 'utf8');
+    } catch (error: unknown) {
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'ENOENT'
+        ) {
+            return [];
+        }
+
+        throw new Error(
+            `No se pudo leer el archivo de credenciales: ${RUTA_CREDENCIALES}`,
+            { cause: error },
+        );
+    }
+
+    let datos: unknown;
+
+    try {
+        datos = JSON.parse(contenido);
+    } catch (error: unknown) {
+        throw new Error(
+            'El archivo de credenciales contiene JSON inválido. No se continuará para evitar perder contraseñas existentes.',
+            { cause: error },
+        );
+    }
+
+    if (!esArregloDesconocido(datos)) {
+        throw new Error(
+            'El archivo de credenciales debe contener un arreglo.',
+        );
+    }
+
+    const credenciales: Credencial[] = [];
+    const correos = new Set<string>();
+
+    for (const dato of datos) {
+        if (!esRegistroCredencial(dato)) {
+            throw new Error(
+                'Se encontró una credencial con una estructura inválida. No se continuará.',
+            );
+        }
+
+        const nombre = dato.nombre;
+        const email = dato.email;
+        const password = dato.password;
+
+        if (
+            typeof nombre !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            nombre.trim().length === 0 ||
+            email.trim().length === 0 ||
+            password.length === 0
+        ) {
+            throw new Error(
+                'Se encontró una credencial con una estructura inválida. No se continuará.',
+            );
+        }
+
+        if (correos.has(email)) {
+            throw new Error(
+                `El archivo de credenciales contiene el correo duplicado: ${email}`,
+            );
+        }
+
+        correos.add(email);
+
+        credenciales.push({
+            nombre,
+            email,
+            password,
+        });
+    }
+
+    return credenciales;
+}
+
+async function guardarCredenciales(
+    credenciales: Credencial[],
+): Promise<void> {
+    await mkdir(DIRECTORIO_DATOS, { recursive: true });
+
+    const archivoTemporal = join(
+        DIRECTORIO_DATOS,
+        `credenciales-iniciales.${process.pid}.${randomBytes(8).toString('hex')}.tmp`,
+    );
+
+    try {
+        await writeFile(
+            archivoTemporal,
+            JSON.stringify(credenciales, null, 2),
+            {
+                encoding: 'utf8',
+                flag: 'wx',
+                mode: 0o600,
+            },
+        );
+
+        try {
+            await chmod(archivoTemporal, 0o600);
+        } catch {
+            // En Windows los permisos se administran mediante ACL.
+        }
+
+        await rename(archivoTemporal, RUTA_CREDENCIALES);
+    } catch (error: unknown) {
+        try {
+            await unlink(archivoTemporal);
+        } catch {
+            // El archivo temporal puede no existir.
+        }
+
+        throw new Error(
+            'No se pudieron guardar de forma segura las credenciales iniciales.',
+            { cause: error },
+        );
+    }
+}
+
+// ============================================================
+// 7. VALIDACIONES PREVIAS
+// ============================================================
+
+function esFechaCalendarioValida(fecha: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return false;
+    }
+
+    const [anioTexto, mesTexto, diaTexto] = fecha.split('-');
+
+    if (!anioTexto || !mesTexto || !diaTexto) {
+        return false;
+    }
+
+    const anio = Number(anioTexto);
+    const mes = Number(mesTexto);
+    const dia = Number(diaTexto);
+
+    const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia));
+
+    return (
+        fechaUtc.getUTCFullYear() === anio &&
+        fechaUtc.getUTCMonth() === mes - 1 &&
+        fechaUtc.getUTCDate() === dia
+    );
+}
+
+function validarDatosInstitucionales(): void {
+    console.log('Validando datos institucionales...');
+
+    if (AREAS.length !== CANTIDADES_ESPERADAS.areas) {
+        throw new Error(
+            `Se esperaban ${CANTIDADES_ESPERADAS.areas} áreas y se encontraron ${AREAS.length}.`,
+        );
+    }
+
+    if (USUARIOS.length !== CANTIDADES_ESPERADAS.usuarios) {
+        throw new Error(
+            `Se esperaban ${CANTIDADES_ESPERADAS.usuarios} usuarios y se encontraron ${USUARIOS.length}.`,
+        );
+    }
+
+    if (
+        CATEGORIAS_ACTIVO.length !==
+        CANTIDADES_ESPERADAS.categoriasActivo
+    ) {
+        throw new Error('La cantidad de categorías de activos no coincide.');
+    }
+
+    if (
+        CATEGORIAS_PROBLEMA.length !==
+        CANTIDADES_ESPERADAS.categoriasProblema
+    ) {
+        throw new Error('La cantidad de categorías de problemas no coincide.');
+    }
+
+    if (ACTIVOS.length !== CANTIDADES_ESPERADAS.activos) {
+        throw new Error(
+            `Se esperaban ${CANTIDADES_ESPERADAS.activos} activos y se encontraron ${ACTIVOS.length}.`,
+        );
+    }
+
+    const codigosArea = new Set(AREAS.map((area) => area.codigo));
+
+    if (codigosArea.size !== AREAS.length) {
+        throw new Error('Hay códigos de áreas duplicados.');
+    }
+
+    for (const area of AREAS) {
+        if (area.padre && !codigosArea.has(area.padre)) {
+            throw new Error(
+                `El área ${area.codigo} referencia un padre inexistente: ${area.padre}.`,
+            );
+        }
+
+        if (area.padre === area.codigo) {
+            throw new Error(
+                `El área ${area.codigo} no puede ser su propio padre.`,
+            );
+        }
+    }
+
+    const correos = new Set(USUARIOS.map((usuario) => usuario.email));
+
+    if (correos.size !== USUARIOS.length) {
+        throw new Error('Hay correos electrónicos duplicados en los usuarios.');
+    }
+
+    for (const usuario of USUARIOS) {
+        if (!codigosArea.has(usuario.area)) {
+            throw new Error(
+                `El usuario ${usuario.email} referencia un área inexistente: ${usuario.area}.`,
+            );
+        }
+    }
+
+    const nombresCategoriaActivo = new Set(
+        CATEGORIAS_ACTIVO.map((categoria) => categoria.nombre),
+    );
+
+    if (nombresCategoriaActivo.size !== CATEGORIAS_ACTIVO.length) {
+        throw new Error('Hay categorías de activos duplicadas.');
+    }
+
+    const nombresCategoriaProblema = new Set(
+        CATEGORIAS_PROBLEMA.map((categoria) => categoria.nombre),
+    );
+
+    if (nombresCategoriaProblema.size !== CATEGORIAS_PROBLEMA.length) {
+        throw new Error('Hay categorías de problemas duplicadas.');
+    }
+
+    const codigosActivo = new Set(
+        ACTIVOS.map((activo) => activo.codigo),
+    );
+
+    if (codigosActivo.size !== ACTIVOS.length) {
+        throw new Error('Hay códigos patrimoniales duplicados.');
+    }
+
+    const seriesActivo = new Set(
+        ACTIVOS.map((activo) => activo.serie),
+    );
+
+    if (seriesActivo.size !== ACTIVOS.length) {
+        throw new Error('Hay números de serie duplicados.');
+    }
+
+    for (const activo of ACTIVOS) {
+        if (!nombresCategoriaActivo.has(activo.categoria)) {
+            throw new Error(
+                `El activo ${activo.codigo} tiene una categoría inexistente: ${activo.categoria}.`,
+            );
+        }
+
+        if (!codigosArea.has(activo.area)) {
+            throw new Error(
+                `El activo ${activo.codigo} tiene un área inexistente: ${activo.area}.`,
+            );
+        }
+
+        if (
+            activo.usuario !== null &&
+            !correos.has(activo.usuario)
+        ) {
+            throw new Error(
+                `El activo ${activo.codigo} tiene un usuario inexistente: ${activo.usuario}.`,
+            );
+        }
+
+        if (!Number.isFinite(activo.valor) || activo.valor < 0) {
+            throw new Error(
+                `El activo ${activo.codigo} tiene un valor de compra inválido.`,
+            );
+        }
+
+        if (!esFechaCalendarioValida(activo.fecha)) {
+            throw new Error(
+                `El activo ${activo.codigo} tiene una fecha inválida.`,
+            );
+        }
+    }
+
+    console.log('Validaciones institucionales superadas.');
+}
+
+// ============================================================
+// 8. PREPARACIÓN DE CREDENCIALES
+// ============================================================
+
+async function prepararCredenciales(): Promise<Map<string, Credencial>> {
+    console.log('\nPreparando credenciales iniciales...');
+
+    const credencialesExistentes = await cargarCredencialesExistentes();
+
+    const credencialesPorCorreo = new Map(
+        credencialesExistentes.map((credencial) => [
+            credencial.email,
+            credencial,
+        ]),
+    );
+
+    const usuariosRegistrados = await prisma.usuario.findMany({
+        where: {
+            email: {
+                in: USUARIOS.map((usuario) => usuario.email),
+            },
+        },
+        select: {
+            email: true,
+        },
+    });
+
+    const correosRegistrados = new Set(
+        usuariosRegistrados.map((usuario) => usuario.email),
+    );
+
+    const nuevasCredenciales: Credencial[] = USUARIOS
+        .filter(
+            (usuario) =>
+                !correosRegistrados.has(usuario.email) &&
+                !credencialesPorCorreo.has(usuario.email),
+        )
+        .map((usuario) => ({
+            nombre: usuario.nombre,
+            email: usuario.email,
+            password: generarPassword(),
+        }));
+
+    if (nuevasCredenciales.length > 0) {
+        const todasLasCredenciales = [
+            ...credencialesExistentes,
+            ...nuevasCredenciales,
+        ];
+
+        await guardarCredenciales(todasLasCredenciales);
+
+        for (const credencial of nuevasCredenciales) {
+            credencialesPorCorreo.set(
+                credencial.email,
+                credencial,
+            );
+        }
+
+        console.log(
+            `Credenciales nuevas preparadas: ${nuevasCredenciales.length}`,
+        );
+
+        console.log(`Archivo local: ${RUTA_CREDENCIALES}`);
+        console.log('No compartas este archivo ni lo subas a Git.');
+    } else {
+        console.log('No se necesitan credenciales nuevas.');
+    }
+
+    return credencialesPorCorreo;
+}
+
+// ============================================================
+// 9. EJECUCIÓN DEL SEED INSTITUCIONAL
+// ============================================================
+
+async function ejecutarSeed(): Promise<void> {
+    console.log('\n==============================================');
+    console.log(' SEED INSTITUCIONAL SIGESTIC-SJB');
+    console.log('==============================================\n');
+
+    validarDatosInstitucionales();
+
+    // Las contraseñas se guardan antes de iniciar la transacción.
+    const credencialesPorCorreo = await prepararCredenciales();
+
+    await prisma.$transaction(
+        async (tx) => {
+            // ------------------------------------------------
+            // 9.1. ÁREAS
+            // ------------------------------------------------
+
+            console.log('\nProcesando organigrama institucional...');
+
+            const areaIds = new Map<string, string>();
+            const pendientes = [...AREAS];
+
+            while (pendientes.length > 0) {
+                let procesadas = 0;
+
+                for (let i = pendientes.length - 1; i >= 0; i--) {
+                    const area = pendientes[i];
+
+                    if (!area) {
+                        continue;
+                    }
+
+                    if (
+                        area.padre !== null &&
+                        !areaIds.has(area.padre)
+                    ) {
+                        continue;
+                    }
+
+                    let padreId: string | null = null;
+
+                    if (area.padre !== null) {
+                        const idPadre = areaIds.get(area.padre);
+
+                        if (!idPadre) {
+                            throw new Error(
+                                `No se encontró el identificador del área padre ${area.padre} de ${area.codigo}.`,
+                            );
+                        }
+
+                        padreId = idPadre;
+                    }
+
+                    const registro = await tx.area.upsert({
+                        where: {
+                            codigo: area.codigo,
+                        },
+                        create: {
+                            codigo: area.codigo,
+                            nombre: area.nombre,
+                            descripcion: area.descripcion,
+                            area_padre_id: padreId,
+                            activo: true,
+                        },
+                        update: {
+                            nombre: area.nombre,
+                            descripcion: area.descripcion,
+                            area_padre_id: padreId,
+                            activo: true,
+                        },
+                        select: {
+                            id: true,
+                        },
+                    });
+
+                    areaIds.set(area.codigo, registro.id);
+
+                    pendientes.splice(i, 1);
+                    procesadas++;
+                }
+
+                if (procesadas === 0) {
+                    throw new Error(
+                        'No se pudo resolver la jerarquía de áreas. Verifica las relaciones padre-hijo.',
+                    );
+                }
+            }
+
+            console.log(`Áreas procesadas: ${areaIds.size}`);
+
+            // ------------------------------------------------
+            // 9.2. CATEGORÍAS DE ACTIVOS
+            // ------------------------------------------------
+
+            console.log('\nProcesando categorías de activos...');
+
+            const categoriaActivoIds = new Map<string, string>();
+
+            for (const categoria of CATEGORIAS_ACTIVO) {
+                const registro = await tx.categoriaActivo.upsert({
+                    where: {
+                        nombre: categoria.nombre,
+                    },
+                    create: {
+                        ...categoria,
+                        activo: true,
+                    },
+                    update: {
+                        ...categoria,
+                        activo: true,
+                    },
+                    select: {
+                        id: true,
+                    },
+                });
+
+                categoriaActivoIds.set(
+                    categoria.nombre,
+                    registro.id,
+                );
+            }
+
+            console.log(
+                `Categorías de activos procesadas: ${categoriaActivoIds.size}`,
+            );
+
+            // ------------------------------------------------
+            // 9.3. CATEGORÍAS DE PROBLEMAS
+            // ------------------------------------------------
+
+            console.log('\nProcesando categorías de problemas...');
+
+            const categoriaProblemaIds = new Map<string, string>();
+
+            for (const categoria of CATEGORIAS_PROBLEMA) {
+                const registro = await tx.categoriaProblema.upsert({
+                    where: {
+                        nombre: categoria.nombre,
+                    },
+                    create: {
+                        nombre: categoria.nombre,
+                        descripcion: categoria.descripcion,
+                        prioridad_sugerida: categoria.prioridad_sugerida,
+                        activo: true,
+                    },
+                    update: {
+                        descripcion: categoria.descripcion,
+                        prioridad_sugerida: categoria.prioridad_sugerida,
+                        activo: true,
+                    },
+                    select: {
+                        id: true,
+                    },
+                });
+
+                categoriaProblemaIds.set(
+                    categoria.nombre,
+                    registro.id,
+                );
+            }
+
+            console.log(
+                `Categorías de problemas procesadas: ${categoriaProblemaIds.size}`,
+            );
+
+            // ------------------------------------------------
+            // 9.4. USUARIOS
+            // ------------------------------------------------
+
+            console.log('\nProcesando usuarios institucionales...');
+
+            const usuarioIds = new Map<string, string>();
+
+            for (const usuario of USUARIOS) {
+                const areaId = areaIds.get(usuario.area);
+
+                if (!areaId) {
+                    throw new Error(
+                        `No existe el área ${usuario.area} para ${usuario.email}.`,
+                    );
+                }
+
+                const existente = await tx.usuario.findUnique({
+                    where: {
+                        email: usuario.email,
+                    },
+                    select: {
+                        id: true,
+                    },
+                });
+
+                let usuarioId: string;
+
+                if (existente) {
+                    const actualizado = await tx.usuario.update({
+                        where: {
+                            email: usuario.email,
+                        },
+                        data: {
+                            nombre: usuario.nombre,
+                            rol: usuario.rol,
+                            area_id: areaId,
+                            activo: true,
+                        },
+                        select: {
+                            id: true,
+                        },
+                    });
+
+                    usuarioId = actualizado.id;
+                } else {
+                    const credencial = credencialesPorCorreo.get(
+                        usuario.email,
+                    );
+
+                    if (!credencial) {
+                        throw new Error(
+                            `No existe una contraseña preparada para el usuario ${usuario.email}.`,
+                        );
+                    }
+
+                    const passwordHash = await bcrypt.hash(
+                        credencial.password,
+                        SALT_ROUNDS,
+                    );
+
+                    const creado = await tx.usuario.create({
+                        data: {
+                            nombre: usuario.nombre,
+                            email: usuario.email,
+                            password: passwordHash,
+                            rol: usuario.rol,
+                            area_id: areaId,
+                            activo: true,
+                        },
+                        select: {
+                            id: true,
+                        },
+                    });
+
+                    usuarioId = creado.id;
+                }
+
+                usuarioIds.set(usuario.email, usuarioId);
+            }
+
+            console.log(`Usuarios procesados: ${usuarioIds.size}`);
+
+            // ------------------------------------------------
+            // 9.5. ACTIVOS
+            // ------------------------------------------------
+
+            console.log('\nProcesando inventario tecnológico...');
+
+            for (const activo of ACTIVOS) {
+                const categoriaId = categoriaActivoIds.get(
+                    activo.categoria,
+                );
+
+                const areaId = areaIds.get(activo.area);
+
+                const usuarioId = activo.usuario
+                    ? (usuarioIds.get(activo.usuario) ?? null)
+                    : null;
+
+                if (!categoriaId || !areaId) {
+                    throw new Error(
+                        `Falta una categoría o área para el activo ${activo.codigo}.`,
+                    );
+                }
+
+                if (
+                    activo.usuario !== null &&
+                    !usuarioId
+                ) {
+                    throw new Error(
+                        `No existe el usuario asignado al activo ${activo.codigo}.`,
+                    );
+                }
+
+                await tx.activo.upsert({
+                    where: {
+                        codigo_patrimonial: activo.codigo,
+                    },
+                    create: {
+                        codigo_patrimonial: activo.codigo,
+                        nombre: activo.nombre,
+                        marca: activo.marca,
+                        modelo: activo.modelo,
+                        numero_serie: activo.serie,
+                        estado: 'OPERATIVO',
+                        fecha_adquisicion: new Date(
+                            `${activo.fecha}T12:00:00-05:00`,
+                        ),
+                        valor_compra: activo.valor,
+                        observaciones:
+                            'Registro ficticio de inventario para entorno de demostración.',
+                        categoria_id: categoriaId,
+                        area_id: areaId,
+                        usuario_asignado_id: usuarioId,
+                    },
+                    update: {
+                        nombre: activo.nombre,
+                        marca: activo.marca,
+                        modelo: activo.modelo,
+                        valor_compra: activo.valor,
+                        categoria_id: categoriaId,
+                    },
+                });
+            }
+
+            console.log(`Activos procesados: ${ACTIVOS.length}`);
+
+            // ------------------------------------------------
+            // 9.6. RESUMEN TRANSACCIONAL
+            // ------------------------------------------------
+
+            console.log('\nResumen de operaciones:');
+            console.log(`- Áreas: ${areaIds.size}`);
+            console.log(`- Categorías de activos: ${categoriaActivoIds.size}`);
+            console.log(`- Categorías de problemas: ${categoriaProblemaIds.size}`);
+            console.log(`- Usuarios: ${usuarioIds.size}`);
+            console.log(`- Activos: ${ACTIVOS.length}`);
+        },
+        {
+            maxWait: 10000,
+            timeout: 60000,
+        },
+    );
+
+    console.log('\n==============================================');
+    console.log(' SEED INSTITUCIONAL COMPLETADO');
+    console.log('==============================================');
+    console.log(`Archivo de credenciales: ${RUTA_CREDENCIALES}`);
+    console.log('Las contraseñas no se muestran en la terminal.');
+    console.log('Conserva el archivo de credenciales en un lugar seguro.');
+}
+
+ejecutarSeed()
+    .catch((error: unknown) => {
+        console.error(
+            '\nError ejecutando el seed institucional:',
+            error,
+        );
+
+        process.exitCode = 1;
     })
     .finally(async () => {
         await prisma.$disconnect();

@@ -2,7 +2,7 @@
 import { Worker } from 'bullmq';
 import type { Job } from 'bullmq'; // Import type-only
 import prisma from '#shared/config/prisma.js';
-import { redisConnection } from '#shared/config/queue.config.js';
+import { redisConnection } from '#shared/config/redis.connection.js';
 import type { EmailJobData } from '#shared/config/queue.config.js'; // Import type-only
 import { enviarCorreoSMTP } from '#shared/utils/mailer.util.js'; // Importamos con .js al final
 import { crearLogger } from '#shared/utils/logger.util.js';

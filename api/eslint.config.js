@@ -31,7 +31,8 @@ export default defineConfig([
                 // permite lintear archivos fuera de su include (prisma.config.ts y
                 // prisma/seed.ts viven fuera de "src").
                 projectService: {
-                    allowDefaultProject: ['*.config.ts', 'prisma/seed.ts'],
+                    // allowDefaultProject: ['*.config.ts', 'prisma/seed.ts'],
+                    allowDefaultProject: ['*.config.ts'],
                 },
                 tsconfigRootDir: import.meta.dirname,
             },

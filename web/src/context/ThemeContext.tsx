@@ -11,7 +11,7 @@ interface ThemeContextValue {
     esDark: boolean;
 }
 
-const STORAGE_KEY = 'sigetic-tema' as const;
+const STORAGE_KEY = 'sigestic-tema' as const;
 const MEDIA_QUERY = '(prefers-color-scheme: dark)' as const;
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);

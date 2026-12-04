@@ -1,6 +1,6 @@
 // =============================================================================
 // api/prisma/schema.prisma
-// SiGeTIC — Sistema Integrado de Gestión de Soporte Técnico e Inventario TIC
+// SiGeSTIC — Sistema Integrado de Gestión de Soporte Técnico e Inventario TIC
 // Municipalidad Distrital de San Juan Bautista
 // -----------------------------------------------------------------------------
 // Nivel: Enterprise-grade | ORM: Prisma | DB: PostgreSQL

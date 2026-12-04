@@ -5,10 +5,13 @@
   "main": "index.js",
   "type": "module",
   "imports": {
-    "#*": "./src/*"
+    "#*": {
+      "development": "./src/*",
+      "default": "./dist/*"
+    }
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "node --conditions=development --import tsx --watch src/server.ts",
     "clean": "rimraf dist",
     "build": "pnpm clean && tsc",
     "typecheck": "tsc --noEmit",

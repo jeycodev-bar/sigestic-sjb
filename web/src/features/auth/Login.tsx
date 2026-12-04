@@ -92,7 +92,7 @@ export const Login = () => {
                             alt="Logo Municipalidad Distrital de San Juan Bautista"
                         />
                         <h2 className="mt-1 text-center text-3xl font-extrabold tracking-tight text-slate-900">
-                            SIGETIC
+                            SIGESTIC
                         </h2>
                         <p className="mt-2 text-center text-sm font-medium text-slate-600">
                             Municipalidad Distrital de San Juan Bautista

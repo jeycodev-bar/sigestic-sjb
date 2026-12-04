@@ -150,7 +150,7 @@ export const Sidebar: React.FC = () => {
                         />
                         <div className={`flex flex-col whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${isCollapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[140px] opacity-100 ml-3'}`}>
                             <span className="text-[15px] font-bold leading-tight tracking-wide text-text-main">
-                                SIGETIC
+                                SIGESTIC
                             </span>
                             <span className="text-[11px] font-medium uppercase tracking-wider text-brand-accent">
                                 SJB Enterprise

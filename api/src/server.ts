@@ -64,7 +64,7 @@ const startServer = () => {
         process.on('SIGTERM', shutdown);
 
         httpServer.listen(env.PORT, () => {
-            log.info(`Servidor SIGETIC corriendo en http://localhost:${env.PORT}`);
+            log.info(`Servidor SIGESTIC corriendo en http://localhost:${env.PORT}`);
             log.info(`WebSocket disponible en ws://localhost:${env.PORT}`);
             log.info(`Healthcheck: http://localhost:${env.PORT}/api/v1/health`);
         });

@@ -40,7 +40,7 @@ export function exportarPDF<T extends FilaPlana>({
 
     doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
-    doc.text('Sistema Integrado de Gestión TIC — SiGeTIC', 148, 22, { align: 'center' });
+    doc.text('Sistema Integrado de Gestión TIC — SiGeSTIC', 148, 22, { align: 'center' });
 
     doc.setFontSize(13);
     doc.setFont('helvetica', 'bold');
@@ -81,7 +81,7 @@ export function exportarPDF<T extends FilaPlana>({
         doc.setPage(i);
         doc.setFontSize(8);
         doc.setTextColor(150, 150, 150);
-        doc.text(`Página ${i} de ${totalPaginas} — Documento generado automáticamente por SiGeTIC`, 148, 200, { align: 'center' });
+        doc.text(`Página ${i} de ${totalPaginas} — Documento generado automáticamente por SiGeSTIC`, 148, 200, { align: 'center' });
     }
 
     doc.save(`${nombreArchivo}.pdf`);
@@ -114,7 +114,7 @@ export function exportarExcel<T extends FilaPlana>({
 
     const wsMeta = XLSX.utils.aoa_to_sheet([
         ['MUNICIPALIDAD DISTRITAL DE SAN JUAN BAUTISTA'],
-        ['Sistema Integrado de Gestión TIC — SiGeTIC'],
+        ['Sistema Integrado de Gestión TIC — SiGeSTIC'],
         [],
         ['Reporte', metadatos.titulo],
         ['Generado el', metadatos.generado_en],
