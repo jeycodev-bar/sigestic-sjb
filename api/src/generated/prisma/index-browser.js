@@ -171,6 +171,7 @@ exports.Prisma.ActivoScalarFieldEnum = {
   marca: 'marca',
   modelo: 'modelo',
   numero_serie: 'numero_serie',
+  direccion_ip: 'direccion_ip',
   estado: 'estado',
   fecha_adquisicion: 'fecha_adquisicion',
   valor_compra: 'valor_compra',

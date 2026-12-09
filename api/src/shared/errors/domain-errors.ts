@@ -24,9 +24,15 @@ export class ValidationError extends AppError {
     }
 }
 
+// export class ConflictError extends AppError {
+//     constructor(mensaje: string) {
+//         super(mensaje, 409, ErrorCode.CONFLICTO);
+//         this.name = 'ConflictError';
+//     }
+// }
 export class ConflictError extends AppError {
-    constructor(mensaje: string) {
-        super(mensaje, 409, ErrorCode.CONFLICTO);
+    constructor(mensaje: string, details?: Record<string, unknown>) {
+        super(mensaje, 409, ErrorCode.CONFLICTO, details);
         this.name = 'ConflictError';
     }
 }

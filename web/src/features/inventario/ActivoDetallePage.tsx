@@ -5,7 +5,7 @@ import {
     Monitor, MapPin, User, Calendar,
     Newspaper, Coins, Ticket as TicketIcon, Wrench,
     ArrowRightLeft, CheckCircle2,
-    FileEdit, UserPlus, Pencil,
+    FileEdit, UserPlus, Pencil, Network
 } from 'lucide-react';
 import type { OrigenNavegacion } from '../../types/navegacion';
 import { useActivoDetalle } from './hooks/useInventario';
@@ -126,6 +126,12 @@ export const ActivoDetallePage = () => {
                     <DetailField icon={Newspaper} label="N° de Serie">{activo.numero_serie ?? 'No registrado'}</DetailField>
                     <DetailField icon={Monitor} label="Categoría">{activo.categoria?.nombre ?? '—'}</DetailField>
                     <DetailField icon={MapPin} label="Área actual">{activo.area?.nombre ?? '—'}</DetailField>
+
+                    <DetailField icon={Network} label="Dirección IP">
+                        {activo.direccion_ip
+                            ? <span className="font-mono">{activo.direccion_ip}</span>
+                            : <span className="font-normal italic text-text-placeholder">Sin IP estática</span>}
+                    </DetailField>
 
                     <DetailField
                         icon={User}

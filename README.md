@@ -110,7 +110,7 @@ flowchart LR
 ## 4. Estructura del monorepo
 
 ```
-SIGETIC-SJB/
+SIGESTIC-SJB/
 ├── api/                          # Backend (Node.js + Express + Prisma)
 │   ├── prisma/
 │   │   ├── schema.prisma         # Modelos, enums e índices

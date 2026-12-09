@@ -1,3 +1,4 @@
+
 import { createHash } from 'node:crypto';
 
 import type { Prisma } from '#generated/prisma/index.js';
@@ -6,67 +7,119 @@ import prisma from '#shared/config/prisma.js';
 const ANIO = 2026;
 const TOTAL_TICKETS = 75;
 const TOTAL_MANTENIMIENTOS = 14;
-const TOTAL_TRASLADOS = 7;
+const TOTAL_TRASLADOS = 2;
 
+/**
+ * Claves institucionales estables.
+ * No se utilizan UUID generados por la base de datos.
+ */
 const AREA = {
-    GM: 'faf9f69e-4791-48fe-af67-e4da56a7b6af',
-    OGRH: 'e2f4e395-a51a-436b-9e12-6c25e9e0894e',
-    OTIC: '4668eb39-256e-411d-80bf-f81a9bf43dc6',
-    OP: '72555ac7-317c-49ac-92e7-f9833fab7563',
-    SG_REN: '7a23047a-6725-4766-b642-003274d0cbb9',
-    SG_FAT: '734930cd-6043-4ae7-a9c9-f9861010360f',
-    SG_INF: '13673e65-50e2-4c1f-a523-1dfbf0902fe1',
-    OGA: '1956009f-30b7-4ec7-91af-36d5244c3a48',
-};
+    GM: 'GM',
+    OGRH: 'OGRH',
+    OTIC: 'OTIC',
+    OP: 'OP',
+    SG_REN: 'SG-REN',
+    SG_FAT: 'SG-FAT',
+    SG_INF: 'SG-INF',
+    OGA: 'OGA',
+} as const;
 
 const USUARIO = {
-    ana: '2d7fe05c-412e-487b-b740-779d94134755',
-    presupuesto: '0b8b7ab6-5d4b-4162-bac1-560bc8494e3b',
-    rrhh: '6ba4ca84-703e-4140-b63d-43706f1474ac',
-    lucia: 'ddc4cbc9-69a9-4fdd-8e46-b85678a56a7b',
-    maria: 'b5179dfe-476c-4a51-be20-63ec5374f70c',
-    luis: '764a7b36-0ed4-4922-99c2-d2867bd581fa',
-    yeico: 'a4ac4f2c-0d31-4164-8d90-406049eb5100',
-    admin: '58f498bd-2bee-4340-be29-fd2dc46db9da',
-};
+    ana: 'ana.rentas@sjb.gob.pe',
+    presupuesto: 'carlos.presupuesto@sjb.gob.pe',
+    rrhh: 'carlos.rrhh@sjb.gob.pe',
+    lucia: 'lucia.fiscalizacion@sjb.gob.pe',
+    maria: 'maria.infraestructura@sjb.gob.pe',
+    luis: 'luis.soporte@sjb.gob.pe',
+    yeico: 'yeico.soporte@sjb.gob.pe',
+    admin: 'admin.ti@sjb.gob.pe',
+} as const;
 
 const CATEGORIA_PROBLEMA = [
-    'e15dbd1b-aa18-44fc-a2d4-92479aa99662',
-    'b38b736a-9128-4547-ba16-6e2f933e3ca3',
-    '9facd1ec-3b11-4a7d-868b-2c0ebe2abff8',
-    '34a3f022-7455-4c34-ba25-23816899efae',
-    'a5b6f8a4-8ff4-4eaa-a68b-2ea447e062b6',
-    '2918e4d3-1995-4a77-ad2c-21fbc00c90f2',
-    'c6e2c3a5-eee5-45b7-a0e2-4a4a10387bcd',
-    '2abaa797-e667-43aa-a58a-80cf6bc8aad5',
+    'Hardware',
+    'Software y sistema operativo',
+    'Red y conectividad',
+    'Impresoras y escáneres',
+    'Sistemas y aplicaciones institucionales',
+    'Correo electrónico',
+    'Cuentas y permisos de usuario',
+    'Periféricos y accesorios',
 ] as const;
+
+const ACTIVO = {
+    soporteYeico: 'SJB-TI-001',
+    soporteLuis: 'SJB-TI-002',
+    laptopAdmin: 'SJB-TI-003',
+    servidor: 'SJB-TI-004',
+    switch: 'SJB-TI-005',
+    rentasComputadora: 'SJB-REN-001',
+    rentasImpresora: 'SJB-REN-002',
+    rrhhComputadora: 'SJB-RH-001',
+    rrhhEscaner: 'SJB-RH-002',
+    infraestructuraLaptop: 'SJB-INF-001',
+    infraestructuraImpresora: 'SJB-INF-002',
+    presupuestoComputadora: 'SJB-PRE-001',
+    fiscalizacionComputadora: 'SJB-FIS-001',
+    fiscalizacionProyector: 'SJB-FIS-002',
+} as const;
+
+interface CatalogosDemo {
+    areas: Record<keyof typeof AREA, string>;
+    usuarios: Record<keyof typeof USUARIO, string>;
+    categoriasProblema: string[];
+    activos: Record<keyof typeof ACTIVO, string>;
+}
 
 const SOLICITANTES = [
-    { id: USUARIO.ana, area: AREA.SG_REN, nombre: 'Ana De Armas Huamán', activos: ['cbf4bfa2-3198-4ad8-95a9-3076d88da5d3', 'a7eb194c-ae4e-4bd6-be72-681e08583b6c'] },
-    { id: USUARIO.presupuesto, area: AREA.OP, nombre: 'Carlos Ayala Ccenta', activos: ['8e63e78a-8d31-46f5-8ca3-9aef01bc6a0d'] },
-    { id: USUARIO.rrhh, area: AREA.OGRH, nombre: 'Carlos Quispe Medina', activos: ['2ef61e7c-fe45-48f3-b466-5aa23f287fa3', '65740902-d176-4cb7-b0be-6466bd6cf5cc'] },
-    { id: USUARIO.lucia, area: AREA.SG_FAT, nombre: 'Lucía Palomino Vargas', activos: ['6ac465bb-2dd4-4368-aee2-cc70190ec8c8', '5ef366e0-2e1a-4e16-acdd-36ab040cf860'] },
-    { id: USUARIO.maria, area: AREA.SG_INF, nombre: 'María Flores Cconocc', activos: ['d88efe06-e892-4078-9648-ad372c47f094', 'e5fd1e36-e6da-409a-a0c7-f7617c0cd421'] },
+    {
+        usuario: 'ana',
+        area: 'SG_REN',
+        nombre: 'Ana De Armas Huamán',
+        activos: ['rentasComputadora', 'rentasImpresora'],
+    },
+    {
+        usuario: 'presupuesto',
+        area: 'OP',
+        nombre: 'Carlos Ayala Ccenta',
+        activos: ['presupuestoComputadora'],
+    },
+    {
+        usuario: 'rrhh',
+        area: 'OGRH',
+        nombre: 'Carlos Quispe Medina',
+        activos: ['rrhhComputadora', 'rrhhEscaner'],
+    },
+    {
+        usuario: 'lucia',
+        area: 'SG_FAT',
+        nombre: 'Lucía Palomino Vargas',
+        activos: ['fiscalizacionComputadora', 'fiscalizacionProyector'],
+    },
+    {
+        usuario: 'maria',
+        area: 'SG_INF',
+        nombre: 'María Flores Cconocc',
+        activos: ['infraestructuraLaptop', 'infraestructuraImpresora'],
+    },
 ] as const;
 
-const TECNICOS = [USUARIO.yeico, USUARIO.luis] as const;
-const TECNICOS_IDS: ReadonlySet<string> = new Set(TECNICOS);
+const TECNICOS = ['yeico', 'luis'] as const;
 
 const ACTIVOS_MANTENIMIENTO = [
-    '6ac465bb-2dd4-4368-aee2-cc70190ec8c8',
-    '5ef366e0-2e1a-4e16-acdd-36ab040cf860',
-    'd88efe06-e892-4078-9648-ad372c47f094',
-    'e5fd1e36-e6da-409a-a0c7-f7617c0cd421',
-    '8e63e78a-8d31-46f5-8ca3-9aef01bc6a0d',
-    'cbf4bfa2-3198-4ad8-95a9-3076d88da5d3',
-    'a7eb194c-ae4e-4bd6-be72-681e08583b6c',
+    'fiscalizacionComputadora',
+    'fiscalizacionProyector',
+    'infraestructuraLaptop',
+    'infraestructuraImpresora',
+    'presupuestoComputadora',
+    'rentasComputadora',
+    'rentasImpresora',
 ] as const;
 
 interface TrasladoSeed {
-    activoId: string;
-    areaOrigen: string;
-    areaDestino: string;
-    usuarioDestinoId: string | null;
+    activo: keyof typeof ACTIVO;
+    areaOrigen: keyof typeof AREA;
+    areaDestino: keyof typeof AREA;
+    usuarioDestino: keyof typeof USUARIO | null;
     fecha: Date;
 }
 
@@ -74,55 +127,27 @@ function fechaLima(diasDesdeInicio: number, hora: number, minuto = 0): Date {
     return new Date(Date.UTC(2026, 2, 16 + diasDesdeInicio, hora + 5, minuto));
 }
 
+/**
+ * Solo se conservan los traslados institucionalmente confirmados:
+ * SJB-RH-001: OGRH -> OGA.
+ * SJB-RH-002: OGRH -> GM.
+ *
+ * Los activos OTIC no se trasladan.
+ */
 const TRASLADOS: TrasladoSeed[] = [
     {
-        activoId: '2ef61e7c-fe45-48f3-b466-5aa23f287fa3',
-        areaOrigen: AREA.OGRH,
-        areaDestino: AREA.OGA,
-        usuarioDestinoId: null,
+        activo: 'rrhhComputadora',
+        areaOrigen: 'OGRH',
+        areaDestino: 'OGA',
+        usuarioDestino: null,
         fecha: fechaLima(12, 10),
     },
     {
-        activoId: '65740902-d176-4cb7-b0be-6466bd6cf5cc',
-        areaOrigen: AREA.OGRH,
-        areaDestino: AREA.GM,
-        usuarioDestinoId: null,
+        activo: 'rrhhEscaner',
+        areaOrigen: 'OGRH',
+        areaDestino: 'GM',
+        usuarioDestino: null,
         fecha: fechaLima(22, 11),
-    },
-    {
-        activoId: '61d26165-a030-4491-8ce4-0902b33ec621',
-        areaOrigen: AREA.OTIC,
-        areaDestino: AREA.OGRH,
-        usuarioDestinoId: USUARIO.rrhh,
-        fecha: fechaLima(30, 9),
-    },
-    {
-        activoId: '665e529f-a87c-4b33-943b-79414efcd4a9',
-        areaOrigen: AREA.OTIC,
-        areaDestino: AREA.SG_REN,
-        usuarioDestinoId: USUARIO.ana,
-        fecha: fechaLima(39, 10),
-    },
-    {
-        activoId: '87099358-656a-4c06-bb2a-294598ab9e65',
-        areaOrigen: AREA.OTIC,
-        areaDestino: AREA.SG_INF,
-        usuarioDestinoId: USUARIO.maria,
-        fecha: fechaLima(48, 12),
-    },
-    {
-        activoId: 'f60b48b6-2a64-46dd-bb43-ecf979243db1',
-        areaOrigen: AREA.OTIC,
-        areaDestino: AREA.OP,
-        usuarioDestinoId: USUARIO.presupuesto,
-        fecha: fechaLima(58, 9),
-    },
-    {
-        activoId: '19f46e9c-20dd-4a33-8185-ac72e29ee782',
-        areaOrigen: AREA.OTIC,
-        areaDestino: AREA.SG_FAT,
-        usuarioDestinoId: USUARIO.lucia,
-        fecha: fechaLima(66, 11),
     },
 ];
 
@@ -186,11 +211,38 @@ function uuidDeterminista(nombre: string): string {
     bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
 
     const hex = bytes.toString('hex');
+
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function fechaEvento(dia: number, hora: number): Date {
     return fechaLima(Math.min(dia, 74), hora);
+}
+
+type RangoAtencion = readonly [minimo: number, maximo: number];
+
+const RANGOS_ATENCION: readonly RangoAtencion[] = [
+    [10, 20],
+    [5, 15],
+    [20, 60],
+    [10, 25],
+    [10, 25],
+    [20, 45],
+    [20, 60],
+    [30, 120],
+];
+
+function obtenerDuracionAtencionMinutos(
+    categoriaIndice: number,
+    numeroTicket: number,
+): number {
+    const [minimo, maximo] = obtenerElemento(
+        RANGOS_ATENCION,
+        categoriaIndice,
+        `No existe un rango de atención para la categoría ${categoriaIndice}.`,
+    );
+
+    return minimo + ((numeroTicket * 7 + categoriaIndice * 3) % (maximo - minimo + 1));
 }
 
 function barajarDeterminista<T>(valores: readonly T[], multiplicador: number): T[] {
@@ -204,11 +256,7 @@ function exigir(condicion: boolean, mensaje: string): asserts condicion {
 }
 
 function exigirValor<T>(valor: T | null | undefined, mensaje: string): T {
-    exigir(
-        valor !== null && valor !== undefined,
-        mensaje,
-    );
-
+    exigir(valor !== null && valor !== undefined, mensaje);
     return valor;
 }
 
@@ -217,13 +265,118 @@ function obtenerElemento<T>(
     indice: number,
     mensaje: string,
 ): T {
-    return exigirValor(
-        valores[indice],
-        mensaje,
-    );
+    return exigirValor(valores[indice], mensaje);
 }
 
-async function validarCatalogos(tx: Prisma.TransactionClient): Promise<void> {
+/**
+ * Resuelve los UUID reales generados por el seed institucional.
+ * Las búsquedas utilizan claves naturales, nunca UUID históricos.
+ */
+async function resolverCatalogos(
+    tx: Prisma.TransactionClient,
+): Promise<CatalogosDemo> {
+    const codigosAreas = Object.values(AREA);
+    const emailsUsuarios = Object.values(USUARIO);
+    const codigosActivos = Object.values(ACTIVO);
+
+    const [
+        areasEncontradas,
+        usuariosEncontrados,
+        categoriasEncontradas,
+        activosEncontrados,
+    ] = await Promise.all([
+        tx.area.findMany({
+            where: { codigo: { in: [...codigosAreas] } },
+            select: { id: true, codigo: true },
+        }),
+        tx.usuario.findMany({
+            where: { email: { in: [...emailsUsuarios] } },
+            select: { id: true, email: true },
+        }),
+        tx.categoriaProblema.findMany({
+            where: { nombre: { in: [...CATEGORIA_PROBLEMA] } },
+            select: { id: true, nombre: true },
+        }),
+        tx.activo.findMany({
+            where: { codigo_patrimonial: { in: [...codigosActivos] } },
+            select: { id: true, codigo_patrimonial: true },
+        }),
+    ]);
+
+    const areasPorCodigo = new Map(
+        areasEncontradas.map((item) => [item.codigo, item.id]),
+    );
+
+    const usuariosPorEmail = new Map(
+        usuariosEncontrados.map((item) => [item.email, item.id]),
+    );
+
+    const categoriasPorNombre = new Map(
+        categoriasEncontradas.map((item) => [item.nombre, item.id]),
+    );
+
+    const activosPorCodigo = new Map(
+        activosEncontrados.map((item) => [item.codigo_patrimonial, item.id]),
+    );
+
+    const areas = {
+        GM: exigirValor(areasPorCodigo.get(AREA.GM), `No existe el área ${AREA.GM}.`),
+        OGRH: exigirValor(areasPorCodigo.get(AREA.OGRH), `No existe el área ${AREA.OGRH}.`),
+        OTIC: exigirValor(areasPorCodigo.get(AREA.OTIC), `No existe el área ${AREA.OTIC}.`),
+        OP: exigirValor(areasPorCodigo.get(AREA.OP), `No existe el área ${AREA.OP}.`),
+        SG_REN: exigirValor(areasPorCodigo.get(AREA.SG_REN), `No existe el área ${AREA.SG_REN}.`),
+        SG_FAT: exigirValor(areasPorCodigo.get(AREA.SG_FAT), `No existe el área ${AREA.SG_FAT}.`),
+        SG_INF: exigirValor(areasPorCodigo.get(AREA.SG_INF), `No existe el área ${AREA.SG_INF}.`),
+        OGA: exigirValor(areasPorCodigo.get(AREA.OGA), `No existe el área ${AREA.OGA}.`),
+    };
+
+    const usuarios = {
+        ana: exigirValor(usuariosPorEmail.get(USUARIO.ana), `No existe el usuario ${USUARIO.ana}.`),
+        presupuesto: exigirValor(usuariosPorEmail.get(USUARIO.presupuesto), `No existe el usuario ${USUARIO.presupuesto}.`),
+        rrhh: exigirValor(usuariosPorEmail.get(USUARIO.rrhh), `No existe el usuario ${USUARIO.rrhh}.`),
+        lucia: exigirValor(usuariosPorEmail.get(USUARIO.lucia), `No existe el usuario ${USUARIO.lucia}.`),
+        maria: exigirValor(usuariosPorEmail.get(USUARIO.maria), `No existe el usuario ${USUARIO.maria}.`),
+        luis: exigirValor(usuariosPorEmail.get(USUARIO.luis), `No existe el usuario ${USUARIO.luis}.`),
+        yeico: exigirValor(usuariosPorEmail.get(USUARIO.yeico), `No existe el usuario ${USUARIO.yeico}.`),
+        admin: exigirValor(usuariosPorEmail.get(USUARIO.admin), `No existe el usuario ${USUARIO.admin}.`),
+    };
+
+    const categoriasProblema = CATEGORIA_PROBLEMA.map((nombre) =>
+        exigirValor(
+            categoriasPorNombre.get(nombre),
+            `No existe la categoría de problema "${nombre}".`,
+        ),
+    );
+
+    const activos = {
+        soporteYeico: exigirValor(activosPorCodigo.get(ACTIVO.soporteYeico), `No existe el activo ${ACTIVO.soporteYeico}.`),
+        soporteLuis: exigirValor(activosPorCodigo.get(ACTIVO.soporteLuis), `No existe el activo ${ACTIVO.soporteLuis}.`),
+        laptopAdmin: exigirValor(activosPorCodigo.get(ACTIVO.laptopAdmin), `No existe el activo ${ACTIVO.laptopAdmin}.`),
+        servidor: exigirValor(activosPorCodigo.get(ACTIVO.servidor), `No existe el activo ${ACTIVO.servidor}.`),
+        switch: exigirValor(activosPorCodigo.get(ACTIVO.switch), `No existe el activo ${ACTIVO.switch}.`),
+        rentasComputadora: exigirValor(activosPorCodigo.get(ACTIVO.rentasComputadora), `No existe el activo ${ACTIVO.rentasComputadora}.`),
+        rentasImpresora: exigirValor(activosPorCodigo.get(ACTIVO.rentasImpresora), `No existe el activo ${ACTIVO.rentasImpresora}.`),
+        rrhhComputadora: exigirValor(activosPorCodigo.get(ACTIVO.rrhhComputadora), `No existe el activo ${ACTIVO.rrhhComputadora}.`),
+        rrhhEscaner: exigirValor(activosPorCodigo.get(ACTIVO.rrhhEscaner), `No existe el activo ${ACTIVO.rrhhEscaner}.`),
+        infraestructuraLaptop: exigirValor(activosPorCodigo.get(ACTIVO.infraestructuraLaptop), `No existe el activo ${ACTIVO.infraestructuraLaptop}.`),
+        infraestructuraImpresora: exigirValor(activosPorCodigo.get(ACTIVO.infraestructuraImpresora), `No existe el activo ${ACTIVO.infraestructuraImpresora}.`),
+        presupuestoComputadora: exigirValor(activosPorCodigo.get(ACTIVO.presupuestoComputadora), `No existe el activo ${ACTIVO.presupuestoComputadora}.`),
+        fiscalizacionComputadora: exigirValor(activosPorCodigo.get(ACTIVO.fiscalizacionComputadora), `No existe el activo ${ACTIVO.fiscalizacionComputadora}.`),
+        fiscalizacionProyector: exigirValor(activosPorCodigo.get(ACTIVO.fiscalizacionProyector), `No existe el activo ${ACTIVO.fiscalizacionProyector}.`),
+    };
+
+    return {
+        areas,
+        usuarios,
+        categoriasProblema,
+        activos,
+    };
+}
+
+async function validarCatalogos(
+    tx: Prisma.TransactionClient,
+    catalogos: CatalogosDemo,
+): Promise<void> {
     const [areas, usuarios, categoriasActivos, categoriasProblemas, activos] = await Promise.all([
         tx.area.count(),
         tx.usuario.count(),
@@ -238,7 +391,12 @@ async function validarCatalogos(tx: Prisma.TransactionClient): Promise<void> {
     exigir(categoriasProblemas === 8, `Se esperaban 8 categorías de problemas; se encontraron ${categoriasProblemas}.`);
     exigir(activos === 14, `Se esperaban 14 activos institucionales; se encontraron ${activos}.`);
 
-    const idsUsuarios = [...Object.values(USUARIO)];
+    exigir(
+        catalogos.categoriasProblema.length === CATEGORIA_PROBLEMA.length,
+        'No se resolvieron todas las categorías de problemas.',
+    );
+
+    const idsUsuarios = Object.values(catalogos.usuarios);
 
     const usuariosEncontrados = await tx.usuario.findMany({
         where: { id: { in: idsUsuarios } },
@@ -248,10 +406,17 @@ async function validarCatalogos(tx: Prisma.TransactionClient): Promise<void> {
     exigir(usuariosEncontrados.length === 8, 'No se encontraron todos los usuarios esperados.');
     exigir(usuariosEncontrados.every((usuario) => usuario.activo), 'Hay usuarios institucionales inactivos.');
 
-    const admin = usuariosEncontrados.find((usuario) => usuario.id === USUARIO.admin);
+    const admin = usuariosEncontrados.find(
+        (usuario) => usuario.id === catalogos.usuarios.admin,
+    );
+
     exigir(admin?.rol === 'ADMINISTRADOR', 'El usuario administrador no tiene el rol esperado.');
 
-    const tecnicos = usuariosEncontrados.filter((usuario) => TECNICOS_IDS.has(usuario.id));
+    const idsTecnicos = [catalogos.usuarios.yeico, catalogos.usuarios.luis];
+
+    const tecnicos = usuariosEncontrados.filter(
+        (usuario) => idsTecnicos.includes(usuario.id),
+    );
 
     exigir(
         tecnicos.length === 2 && tecnicos.every((usuario) => usuario.rol === 'TECNICO'),
@@ -259,7 +424,7 @@ async function validarCatalogos(tx: Prisma.TransactionClient): Promise<void> {
     );
 }
 
-function construirTickets(): {
+function construirTickets(catalogos: CatalogosDemo): {
     tickets: Prisma.TicketCreateManyInput[];
     seguimientos: Prisma.SeguimientoTicketCreateManyInput[];
     evaluaciones: Prisma.EvaluacionCreateManyInput[];
@@ -268,6 +433,15 @@ function construirTickets(): {
 } {
     const estados = barajarDeterminista(ESTADOS, 29);
     const prioridades = barajarDeterminista(PRIORIDADES, 17);
+
+    const solicitantes = SOLICITANTES.map((solicitante) => ({
+        id: catalogos.usuarios[solicitante.usuario],
+        area: catalogos.areas[solicitante.area],
+        nombre: solicitante.nombre,
+        activos: solicitante.activos.map((codigo) => catalogos.activos[codigo]),
+    }));
+
+    const tecnicos = TECNICOS.map((tecnico) => catalogos.usuarios[tecnico]);
 
     const tickets: Prisma.TicketCreateManyInput[] = [];
     const seguimientos: Prisma.SeguimientoTicketCreateManyInput[] = [];
@@ -286,16 +460,16 @@ function construirTickets(): {
         );
 
         const solicitante = obtenerElemento(
-            SOLICITANTES,
-            (indice * 3) % SOLICITANTES.length,
+            solicitantes,
+            (indice * 3) % solicitantes.length,
             `No existe un solicitante para el ticket ${numero}.`,
         );
 
         const categoriaIndice = (indice * 5) % CATEGORIA_PROBLEMA.length;
 
         const tecnico = obtenerElemento(
-            TECNICOS,
-            indice % TECNICOS.length,
+            tecnicos,
+            indice % tecnicos.length,
             `No existe un técnico para el ticket ${numero}.`,
         );
 
@@ -303,7 +477,10 @@ function construirTickets(): {
         const fechaCreacion = fechaEvento(diaCreacion, 8 + (indice % 4));
 
         const activosDisponibles = solicitante.activos.filter((activoId) => {
-            const traslado = TRASLADOS.find((item) => item.activoId === activoId);
+            const traslado = TRASLADOS.find(
+                (item) => catalogos.activos[item.activo] === activoId,
+            );
+
             return !traslado || fechaCreacion < traslado.fecha;
         });
 
@@ -315,6 +492,8 @@ function construirTickets(): {
                 `No existe un activo disponible para el ticket ${numero}.`,
             );
 
+        const esFinalizado = estado === 'RESUELTO' || estado === 'CERRADO';
+
         const fechaAsignacion = ['ASIGNADO', 'EN_PROGRESO', 'EN_ESPERA', 'RESUELTO', 'CERRADO'].includes(estado)
             ? fechaEvento(diaCreacion, 17)
             : null;
@@ -323,12 +502,23 @@ function construirTickets(): {
             ? fechaEvento(diaCreacion + 1, 10)
             : null;
 
-        const fechaResolucion = ['RESUELTO', 'CERRADO'].includes(estado)
-            ? fechaEvento(diaCreacion + 2, 14)
+        // Ticket 27: reparación de hardware con espera por disponibilidad de componente.
+        const esCasoHardwareExcepcional = numero === 27 && esFinalizado;
+
+        const duracionAtencionMin = esFinalizado
+            ? esCasoHardwareExcepcional
+                ? 360
+                : obtenerDuracionAtencionMinutos(categoriaIndice, numero)
             : null;
 
-        const fechaCierre = estado === 'CERRADO'
-            ? fechaEvento(diaCreacion + 2, 18)
+        const minutosEsperaHardware = esCasoHardwareExcepcional ? 270 : 0;
+
+        const fechaResolucion = esFinalizado && fechaInicio && duracionAtencionMin !== null
+            ? new Date(fechaInicio.getTime() + duracionAtencionMin * 60_000)
+            : null;
+
+        const fechaCierre = estado === 'CERRADO' && fechaResolucion
+            ? new Date(fechaResolucion.getTime() + 4 * 60 * 60_000)
             : null;
 
         const fechaActualizacion = fechaCierre ?? fechaResolucion ?? (
@@ -356,8 +546,6 @@ function construirTickets(): {
             `No existe una descripción para la categoría ${categoriaIndice}.`,
         )} Área solicitante: ${solicitante.nombre}.`;
 
-        const esFinalizado = estado === 'RESUELTO' || estado === 'CERRADO';
-
         tickets.push({
             id: ticketId,
             numero_ticket: `TIC-${ANIO}-${String(numero).padStart(4, '0')}`,
@@ -370,8 +558,8 @@ function construirTickets(): {
             fecha_asignacion: fechaAsignacion,
             fecha_inicio_atencion: fechaInicio,
             fecha_resolucion: fechaResolucion,
-            tiempo_atencion_min: esFinalizado && fechaInicio && fechaResolucion
-                ? Math.max(1, Math.round((fechaResolucion.getTime() - fechaInicio.getTime()) / 60000))
+            tiempo_atencion_min: duracionAtencionMin !== null
+                ? Math.max(1, duracionAtencionMin - minutosEsperaHardware)
                 : null,
             solucion_aplicada: esFinalizado
                 ? obtenerElemento(SOLUCIONES, categoriaIndice, 'Falta la solución de la categoría.')
@@ -380,7 +568,7 @@ function construirTickets(): {
             tecnico_id: ['PENDIENTE', 'CANCELADO'].includes(estado) ? null : tecnico,
             activo_id: activoId,
             categoria_id: obtenerElemento(
-                CATEGORIA_PROBLEMA,
+                catalogos.categoriasProblema,
                 categoriaIndice,
                 'Falta el identificador de la categoría del ticket.',
             ),
@@ -464,7 +652,7 @@ function construirTickets(): {
             agregarSeguimiento(
                 'asignacion',
                 'ASIGNACION',
-                USUARIO.admin,
+                catalogos.usuarios.admin,
                 fechaAsignacion,
                 'Ticket asignado al equipo técnico para su atención.',
                 'PENDIENTE',
@@ -499,6 +687,49 @@ function construirTickets(): {
                 fechaInicio,
                 'Atención iniciada',
                 `El ticket TIC-${ANIO}-${String(numero).padStart(4, '0')} está en atención.`,
+            );
+        }
+
+        if (esCasoHardwareExcepcional && fechaInicio) {
+            const fechaInicioEspera = new Date(fechaInicio.getTime() + 30 * 60_000);
+            const fechaFinEspera = new Date(fechaInicioEspera.getTime() + 270 * 60_000);
+
+            agregarSeguimiento(
+                'espera-hardware',
+                'CAMBIO_ESTADO',
+                tecnico,
+                fechaInicioEspera,
+                'Diagnóstico realizado. La reparación queda temporalmente en espera por la disponibilidad del componente de reemplazo.',
+                'EN_PROGRESO',
+                'EN_ESPERA',
+            );
+
+            notificar(
+                'espera-hardware',
+                'CAMBIO_ESTADO',
+                solicitante.id,
+                fechaInicioEspera,
+                'Reparación temporalmente en espera',
+                `El ticket TIC-${ANIO}-${String(numero).padStart(4, '0')} requiere un componente de reemplazo.`,
+            );
+
+            agregarSeguimiento(
+                'reanudar-hardware',
+                'CAMBIO_ESTADO',
+                tecnico,
+                fechaFinEspera,
+                'Se recibió el componente necesario y se reanudó la reparación del equipo.',
+                'EN_ESPERA',
+                'EN_PROGRESO',
+            );
+
+            notificar(
+                'reanudar-hardware',
+                'CAMBIO_ESTADO',
+                solicitante.id,
+                fechaFinEspera,
+                'Reparación reanudada',
+                `Se recibió el componente y se reanudó la atención del ticket TIC-${ANIO}-${String(numero).padStart(4, '0')}.`,
             );
         }
 
@@ -588,7 +819,7 @@ function construirTickets(): {
             agregarSeguimiento(
                 'cancelacion',
                 'CAMBIO_ESTADO',
-                USUARIO.admin,
+                catalogos.usuarios.admin,
                 fechaCancelacion,
                 'Solicitud cancelada por duplicidad o porque el requerimiento dejó de ser necesario.',
                 'PENDIENTE',
@@ -617,7 +848,7 @@ function construirTickets(): {
     };
 }
 
-function construirMantenimientos(): {
+function construirMantenimientos(catalogos: CatalogosDemo): {
     mantenimientos: Prisma.MantenimientoCreateManyInput[];
     notificaciones: Prisma.NotificacionCreateManyInput[];
     ids: string[];
@@ -635,9 +866,17 @@ function construirMantenimientos(): {
         'FINALIZADO',
     ];
 
-    for (let indiceActivo = 0; indiceActivo < ACTIVOS_MANTENIMIENTO.length; indiceActivo += 1) {
+    const activosMantenimiento = ACTIVOS_MANTENIMIENTO.map(
+        (codigo) => catalogos.activos[codigo],
+    );
+
+    const tecnicos = TECNICOS.map(
+        (tecnico) => catalogos.usuarios[tecnico],
+    );
+
+    for (let indiceActivo = 0; indiceActivo < activosMantenimiento.length; indiceActivo += 1) {
         const activoId = obtenerElemento(
-            ACTIVOS_MANTENIMIENTO,
+            activosMantenimiento,
             indiceActivo,
             `No existe el activo de mantenimiento en la posición ${indiceActivo}.`,
         );
@@ -659,8 +898,8 @@ function construirMantenimientos(): {
                 : null;
 
             const tecnico = obtenerElemento(
-                TECNICOS,
-                indice % TECNICOS.length,
+                tecnicos,
+                indice % tecnicos.length,
                 `No existe un técnico para el mantenimiento ${indice + 1}.`,
             );
 
@@ -684,7 +923,7 @@ function construirMantenimientos(): {
                             : 'Actividad programada y pendiente de ejecución.',
                 activo_id: activoId,
                 tecnico_id: tecnico,
-                programado_por_id: USUARIO.admin,
+                programado_por_id: catalogos.usuarios.admin,
             });
 
             notificaciones.push({
@@ -719,7 +958,7 @@ function construirMantenimientos(): {
                     fecha_creacion: fechaRealizada,
                     ticket_id: null,
                     mantenimiento_id: mantenimientoId,
-                    destinatario_id: USUARIO.admin,
+                    destinatario_id: catalogos.usuarios.admin,
                 });
             }
         }
@@ -734,20 +973,23 @@ function construirMantenimientos(): {
     };
 }
 
-function construirTraslados(): Prisma.TrasladoCreateManyInput[] {
+function construirTraslados(
+    catalogos: CatalogosDemo,
+): Prisma.TrasladoCreateManyInput[] {
     return TRASLADOS.map((traslado, indice) => ({
         id: uuidDeterminista(`traslado:${indice + 1}`),
         fecha_traslado: traslado.fecha,
         motivo: 'Reasignación de equipo para atender necesidades operativas y optimizar los recursos tecnológicos municipales.',
-        activo_id: traslado.activoId,
-        origen_area_id: traslado.areaOrigen,
-        destino_area_id: traslado.areaDestino,
-        usuario_autoriza_id: USUARIO.admin,
+        activo_id: catalogos.activos[traslado.activo],
+        origen_area_id: catalogos.areas[traslado.areaOrigen],
+        destino_area_id: catalogos.areas[traslado.areaDestino],
+        usuario_autoriza_id: catalogos.usuarios.admin,
     }));
 }
 
 async function validarConflictos(
     tx: Prisma.TransactionClient,
+    catalogos: CatalogosDemo,
     datosTickets: ReturnType<typeof construirTickets>,
     datosMantenimientos: ReturnType<typeof construirMantenimientos>,
     datosTraslados: Prisma.TrasladoCreateManyInput[],
@@ -841,7 +1083,9 @@ async function validarConflictos(
         `Se detectaron ${registrosDemoExistentes} registros relacionados con una ejecución demo previa. No se insertó ni modificó ningún registro. Verifica la base de datos antes de continuar.`,
     );
 
-    const idsActivosTrasladados = TRASLADOS.map((item) => item.activoId);
+    const idsActivosTrasladados = TRASLADOS.map(
+        (item) => catalogos.activos[item.activo],
+    );
 
     const activos = await tx.activo.findMany({
         where: { id: { in: idsActivosTrasladados } },
@@ -858,24 +1102,28 @@ async function validarConflictos(
     );
 
     for (const traslado of TRASLADOS) {
-        const activo = activos.find((item) => item.id === traslado.activoId);
+        const activoId = catalogos.activos[traslado.activo];
+        const areaOrigenId = catalogos.areas[traslado.areaOrigen];
+
+        const activo = activos.find((item) => item.id === activoId);
 
         exigir(
             activo !== undefined,
-            `No se encontró el activo ${traslado.activoId}.`,
+            `No se encontró el activo ${ACTIVO[traslado.activo]}.`,
         );
 
         exigir(
-            activo.area_id === traslado.areaOrigen,
-            `El activo ${traslado.activoId} no está en su área de origen. Se aborta para proteger el inventario.`,
+            activo.area_id === areaOrigenId,
+            `El activo ${ACTIVO[traslado.activo]} no está en su área de origen. Se aborta para proteger el inventario.`,
         );
     }
 
     const usuariosDestinoIds = [
         ...new Set(
             TRASLADOS
-                .map((item) => item.usuarioDestinoId)
-                .filter((id): id is string => id !== null),
+                .map((item) => item.usuarioDestino)
+                .filter((usuario): usuario is keyof typeof USUARIO => usuario !== null)
+                .map((usuario) => catalogos.usuarios[usuario]),
         ),
     ];
 
@@ -891,27 +1139,34 @@ async function validarConflictos(
     });
 
     for (const traslado of TRASLADOS) {
-        if (traslado.usuarioDestinoId === null) {
+        if (traslado.usuarioDestino === null) {
             continue;
         }
 
+        const usuarioId = catalogos.usuarios[traslado.usuarioDestino];
+        const areaDestinoId = catalogos.areas[traslado.areaDestino];
+
         const usuario = usuariosDestino.find(
-            (item) => item.id === traslado.usuarioDestinoId,
+            (item) => item.id === usuarioId,
         );
 
         exigir(
             usuario !== undefined,
-            `No existe el usuario receptor del traslado del activo ${traslado.activoId}.`,
+            `No existe el usuario receptor del traslado del activo ${ACTIVO[traslado.activo]}.`,
         );
 
         exigir(
-            usuario.activo && usuario.area_id === traslado.areaDestino,
-            `El usuario receptor del activo ${traslado.activoId} no está activo o no pertenece al área de destino.`,
+            usuario.activo && usuario.area_id === areaDestinoId,
+            `El usuario receptor del activo ${ACTIVO[traslado.activo]} no está activo o no pertenece al área de destino.`,
         );
     }
 
+    const idsActivosMantenimiento = ACTIVOS_MANTENIMIENTO.map(
+        (codigo) => catalogos.activos[codigo],
+    );
+
     const activosMantenimiento = await tx.activo.findMany({
-        where: { id: { in: [...ACTIVOS_MANTENIMIENTO] } },
+        where: { id: { in: idsActivosMantenimiento } },
         select: { id: true, estado: true },
     });
 
@@ -930,7 +1185,7 @@ async function validarConflictos(
 
     const mantenimientosAjeno = await tx.mantenimiento.findMany({
         where: {
-            activo_id: { in: [...ACTIVOS_MANTENIMIENTO] },
+            activo_id: { in: idsActivosMantenimiento },
             estado: { in: ['PROGRAMADO', 'EN_EJECUCION'] },
         },
         select: { id: true, activo_id: true },
@@ -940,28 +1195,60 @@ async function validarConflictos(
         mantenimientosAjeno.length === 0,
         'Hay mantenimientos activos ajenos al seed en los activos seleccionados. No se modificó nada.',
     );
+
+    // Protección explícita: ningún activo OTIC será trasladado por este seed.
+    const idsActivosOTIC = [
+        catalogos.activos.soporteYeico,
+        catalogos.activos.soporteLuis,
+        catalogos.activos.laptopAdmin,
+        catalogos.activos.servidor,
+        catalogos.activos.switch,
+    ];
+
+    const activosOTIC = await tx.activo.findMany({
+        where: { id: { in: idsActivosOTIC } },
+        select: { id: true, area_id: true },
+    });
+
+    exigir(
+        activosOTIC.length === idsActivosOTIC.length,
+        'No se encontraron todos los activos asignados a OTIC.',
+    );
+
+    exigir(
+        activosOTIC.every((activo) => activo.area_id === catalogos.areas.OTIC),
+        'Se detectó un activo OTIC fuera de su área. Se aborta para proteger el inventario.',
+    );
 }
 
 async function main(): Promise<void> {
-    const datosTickets = construirTickets();
-    const datosMantenimientos = construirMantenimientos();
-    const datosTraslados = construirTraslados();
-
-    exigir(datosTickets.tickets.length === 75, 'La generación de tickets no produjo 75 registros.');
-    exigir(datosTickets.evaluaciones.length === 42, 'La generación no produjo 42 evaluaciones.');
-    exigir(datosMantenimientos.mantenimientos.length === TOTAL_MANTENIMIENTOS, 'La generación no produjo 14 mantenimientos.');
-    exigir(datosTraslados.length === TOTAL_TRASLADOS, 'La generación no produjo 7 traslados.');
-
-    const notificaciones = [
-        ...datosTickets.notificaciones,
-        ...datosMantenimientos.notificaciones,
-    ];
-
+    const datosTicketsBase = construirTickets;
+    const datosMantenimientosBase = construirMantenimientos;
+    let totalNotificaciones = 0;
     await prisma.$transaction(async (tx) => {
-        await validarCatalogos(tx);
+        const catalogos = await resolverCatalogos(tx);
+
+        await validarCatalogos(tx, catalogos);
+
+        const datosTickets = datosTicketsBase(catalogos);
+        const datosMantenimientos = datosMantenimientosBase(catalogos);
+        const datosTraslados = construirTraslados(catalogos);
+
+        exigir(datosTickets.tickets.length === TOTAL_TICKETS, 'La generación de tickets no produjo 75 registros.');
+        exigir(datosTickets.evaluaciones.length === 42, 'La generación no produjo 42 evaluaciones.');
+        exigir(datosMantenimientos.mantenimientos.length === TOTAL_MANTENIMIENTOS, 'La generación no produjo 14 mantenimientos.');
+        exigir(datosTraslados.length === TOTAL_TRASLADOS, 'La generación no produjo 2 traslados.');
+
+        const notificaciones = [
+            ...datosTickets.notificaciones,
+            ...datosMantenimientos.notificaciones,
+        ];
+
+                totalNotificaciones = notificaciones.length;
 
         await validarConflictos(
             tx,
+            catalogos,
             datosTickets,
             datosMantenimientos,
             datosTraslados,
@@ -991,29 +1278,31 @@ async function main(): Promise<void> {
         for (const traslado of TRASLADOS) {
             const resultado = await tx.activo.updateMany({
                 where: {
-                    id: traslado.activoId,
-                    area_id: traslado.areaOrigen,
+                    id: catalogos.activos[traslado.activo],
+                    area_id: catalogos.areas[traslado.areaOrigen],
                 },
                 data: {
-                    area_id: traslado.areaDestino,
-                    usuario_asignado_id: traslado.usuarioDestinoId,
+                    area_id: catalogos.areas[traslado.areaDestino],
+                    usuario_asignado_id: traslado.usuarioDestino === null
+                        ? null
+                        : catalogos.usuarios[traslado.usuarioDestino],
                 },
             });
 
             exigir(
                 resultado.count === 1,
-                `No se pudo actualizar correctamente el activo ${traslado.activoId} durante el traslado.`,
+                `No se pudo actualizar correctamente el activo ${ACTIVO[traslado.activo]} durante el traslado.`,
             );
         }
 
         const activosEnMantenimiento = [
-            ACTIVOS_MANTENIMIENTO[0],
-            ACTIVOS_MANTENIMIENTO[1],
+            catalogos.activos.fiscalizacionComputadora,
+            catalogos.activos.fiscalizacionProyector,
         ];
 
         await tx.activo.updateMany({
             where: {
-                id: { in: [...activosEnMantenimiento] },
+                id: { in: activosEnMantenimiento },
                 estado: 'OPERATIVO',
             },
             data: { estado: 'EN_MANTENIMIENTO' },
@@ -1074,11 +1363,11 @@ async function main(): Promise<void> {
             }),
         ]);
 
-        exigir(tickets === 75, `Verificación final: se esperaban 75 tickets y se encontraron ${tickets}.`);
+        exigir(tickets === TOTAL_TICKETS, `Verificación final: se esperaban ${TOTAL_TICKETS} tickets y se encontraron ${tickets}.`);
         exigir(seguimientos === datosTickets.seguimientos.length, 'La cantidad de seguimientos no coincide con la generada.');
         exigir(evaluaciones === 42, `Verificación final: se esperaban 42 evaluaciones y se encontraron ${evaluaciones}.`);
-        exigir(mantenimientos === 14, `Verificación final: se esperaban 14 mantenimientos y se encontraron ${mantenimientos}.`);
-        exigir(traslados === 7, `Verificación final: se esperaban 7 traslados y se encontraron ${traslados}.`);
+        exigir(mantenimientos === TOTAL_MANTENIMIENTOS, `Verificación final: se esperaban ${TOTAL_MANTENIMIENTOS} mantenimientos y se encontraron ${mantenimientos}.`);
+        exigir(traslados === TOTAL_TRASLADOS, `Verificación final: se esperaban ${TOTAL_TRASLADOS} traslados y se encontraron ${traslados}.`);
         exigir(notifs === notificaciones.length, 'La cantidad de notificaciones no coincide con la generada.');
 
         const numerosTicket = datosTickets.tickets.map((ticket) => ticket.numero_ticket);
@@ -1140,7 +1429,9 @@ async function main(): Promise<void> {
 
         const activosTrasladados = await tx.activo.findMany({
             where: {
-                id: { in: TRASLADOS.map((item) => item.activoId) },
+                id: {
+                    in: TRASLADOS.map((item) => catalogos.activos[item.activo]),
+                },
             },
             select: {
                 id: true,
@@ -1150,20 +1441,26 @@ async function main(): Promise<void> {
         });
 
         for (const traslado of TRASLADOS) {
+            const activoId = catalogos.activos[traslado.activo];
+
             const activo = activosTrasladados.find(
-                (item) => item.id === traslado.activoId,
+                (item) => item.id === activoId,
             );
 
             exigir(
-                activo?.area_id === traslado.areaDestino &&
-                activo.usuario_asignado_id === traslado.usuarioDestinoId,
-                `La verificación final del traslado del activo ${traslado.activoId} no coincide con lo esperado.`,
+                activo?.area_id === catalogos.areas[traslado.areaDestino] &&
+                activo.usuario_asignado_id === (
+                    traslado.usuarioDestino === null
+                        ? null
+                        : catalogos.usuarios[traslado.usuarioDestino]
+                ),
+                `La verificación final del traslado del activo ${ACTIVO[traslado.activo]} no coincide con lo esperado.`,
             );
         }
 
         const cantidadActivosEnMantenimiento = await tx.activo.count({
             where: {
-                id: { in: [...activosEnMantenimiento] },
+                id: { in: activosEnMantenimiento },
                 estado: 'EN_MANTENIMIENTO',
             },
         });
@@ -1206,6 +1503,42 @@ async function main(): Promise<void> {
             registroContador.ultimo >= TOTAL_TICKETS,
             'El contador anual no quedó sincronizado correctamente.',
         );
+
+        // Comprobación final adicional de los cinco activos OTIC.
+        const activosOTICFinales = await tx.activo.findMany({
+            where: {
+                id: {
+                    in: [
+                        catalogos.activos.soporteYeico,
+                        catalogos.activos.soporteLuis,
+                        catalogos.activos.laptopAdmin,
+                        catalogos.activos.servidor,
+                        catalogos.activos.switch,
+                    ],
+                },
+            },
+            select: { id: true, area_id: true },
+        });
+
+        exigir(
+            activosOTICFinales.length === 5 &&
+            activosOTICFinales.every((activo) => activo.area_id === catalogos.areas.OTIC),
+            'La verificación final detectó cambios inesperados en los activos de OTIC.',
+        );
+
+        process.stdout.write([
+            '',
+            '========== VERIFICACIÓN INTERNA DEL SEED DEMO ==========',
+            `Tickets: ${tickets}`,
+            `Seguimientos: ${seguimientos}`,
+            `Evaluaciones: ${evaluaciones}`,
+            `Mantenimientos: ${mantenimientos}`,
+            `Traslados: ${traslados}`,
+            `Notificaciones: ${notifs}`,
+            'Activos OTIC conservados: 5',
+            'Contador anual TIC-2026: al menos 75',
+            '',
+        ].join('\n'));
     }, {
         maxWait: 15000,
         timeout: 120000,
@@ -1218,8 +1551,9 @@ async function main(): Promise<void> {
         'Prioridades: 15 BAJA, 30 MEDIA, 21 ALTA, 9 CRITICA',
         'Evaluaciones: 42',
         'Mantenimientos: 14',
-        'Traslados: 7',
-        `Notificaciones: ${notificaciones.length}`,
+        'Traslados: 2 (SJB-RH-001 y SJB-RH-002)',
+        'Activos OTIC conservados: 5',
+        `Notificaciones: ${totalNotificaciones}`,
         'Contador anual TIC-2026: al menos 75',
         'Los datos se confirmaron dentro de una única transacción.',
         '',

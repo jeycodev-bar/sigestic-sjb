@@ -22,6 +22,7 @@ export interface Activo {
     marca: string;
     modelo: string;
     numero_serie?: string | null;
+    direccion_ip?: string | null;
     estado: EstadoActivo;
     fecha_adquisicion?: string | null;
     valor_compra: number | null;
@@ -101,6 +102,7 @@ export interface CrearActivoDTO {
     marca: string;
     modelo: string;
     numero_serie?: string;
+    direccion_ip?: string | null; // null permite liberar la IP en update (Partial<CrearActivoDTO>)
     estado: EstadoActivo;
     fecha_adquisicion?: string;
     valor_compra?: number;

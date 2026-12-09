@@ -2,12 +2,18 @@
 import { z } from 'zod';
 import { EstadoActivo } from '#generated/prisma/index.js';
 
+const direccionIpSchema = z.preprocess(
+    (valor) => (typeof valor === 'string' ? valor.trim() || null : valor),
+    z.ipv4('Dirección IPv4 inválida').nullable(),
+);
+
 export const crearActivoSchema = z.object({
     codigo_patrimonial: z.string().min(1, 'El código patrimonial es obligatorio').max(50),
     nombre: z.string().max(100).optional(),
     marca: z.string().min(1, 'La marca es obligatoria').max(80),
     modelo: z.string().min(1, 'El modelo es obligatorio').max(80),
     numero_serie: z.string().max(100).optional(),
+    direccion_ip: direccionIpSchema.optional(),
     estado: z.enum(['OPERATIVO', 'EN_MANTENIMIENTO', 'DE_BAJA', 'EN_ALMACEN']).default('OPERATIVO'),
     fecha_adquisicion: z.string().optional(),
     valor_compra: z.coerce.number().positive('El valor debe ser positivo').optional(),
@@ -27,6 +33,7 @@ export const actualizarActivoSchema = z.object({
     // Campos nullable: pueden venir como string para setear o null para borrar
     nombre: z.string().max(100).nullable().optional(),
     numero_serie: z.string().max(100).nullable().optional(),
+    direccion_ip: direccionIpSchema.optional(), // string = setear, null = liberar, undefined = no tocar
     observaciones: z.string().max(1000).nullable().optional(),
     usuario_asignado_id: z.uuid().nullable().optional(),
     fecha_adquisicion: z.string().nullable().optional(),

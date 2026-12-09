@@ -259,6 +259,7 @@ model Activo {
   marca              String
   modelo             String
   numero_serie       String?      @unique // Nullable: algunos equipos no tienen
+  direccion_ip       String?      @unique @db.VarChar(15) // IPv4 estática; null = DHCP / sin red
   estado             EstadoActivo @default(OPERATIVO)
   fecha_adquisicion  DateTime?
   valor_compra       Decimal?     @db.Decimal(10, 2)

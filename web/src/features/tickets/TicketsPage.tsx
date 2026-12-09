@@ -220,6 +220,7 @@ export const TicketsPage = () => {
                     defaultAreaId={defaultAreaId}
                     defaultActivoId={defaultActivoId}
                     onSuccessCallback={cerrarModal}
+                    onCancel={cerrarModal}
                 />
             </ModalShell>
 

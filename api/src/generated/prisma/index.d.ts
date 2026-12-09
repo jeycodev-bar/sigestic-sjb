@@ -7435,6 +7435,7 @@ export namespace Prisma {
     marca: string | null
     modelo: string | null
     numero_serie: string | null
+    direccion_ip: string | null
     estado: $Enums.EstadoActivo | null
     fecha_adquisicion: Date | null
     valor_compra: Decimal | null
@@ -7454,6 +7455,7 @@ export namespace Prisma {
     marca: string | null
     modelo: string | null
     numero_serie: string | null
+    direccion_ip: string | null
     estado: $Enums.EstadoActivo | null
     fecha_adquisicion: Date | null
     valor_compra: Decimal | null
@@ -7473,6 +7475,7 @@ export namespace Prisma {
     marca: number
     modelo: number
     numero_serie: number
+    direccion_ip: number
     estado: number
     fecha_adquisicion: number
     valor_compra: number
@@ -7502,6 +7505,7 @@ export namespace Prisma {
     marca?: true
     modelo?: true
     numero_serie?: true
+    direccion_ip?: true
     estado?: true
     fecha_adquisicion?: true
     valor_compra?: true
@@ -7521,6 +7525,7 @@ export namespace Prisma {
     marca?: true
     modelo?: true
     numero_serie?: true
+    direccion_ip?: true
     estado?: true
     fecha_adquisicion?: true
     valor_compra?: true
@@ -7540,6 +7545,7 @@ export namespace Prisma {
     marca?: true
     modelo?: true
     numero_serie?: true
+    direccion_ip?: true
     estado?: true
     fecha_adquisicion?: true
     valor_compra?: true
@@ -7646,6 +7652,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie: string | null
+    direccion_ip: string | null
     estado: $Enums.EstadoActivo
     fecha_adquisicion: Date | null
     valor_compra: Decimal | null
@@ -7684,6 +7691,7 @@ export namespace Prisma {
     marca?: boolean
     modelo?: boolean
     numero_serie?: boolean
+    direccion_ip?: boolean
     estado?: boolean
     fecha_adquisicion?: boolean
     valor_compra?: boolean
@@ -7710,6 +7718,7 @@ export namespace Prisma {
     marca?: boolean
     modelo?: boolean
     numero_serie?: boolean
+    direccion_ip?: boolean
     estado?: boolean
     fecha_adquisicion?: boolean
     valor_compra?: boolean
@@ -7732,6 +7741,7 @@ export namespace Prisma {
     marca?: boolean
     modelo?: boolean
     numero_serie?: boolean
+    direccion_ip?: boolean
     estado?: boolean
     fecha_adquisicion?: boolean
     valor_compra?: boolean
@@ -7754,6 +7764,7 @@ export namespace Prisma {
     marca?: boolean
     modelo?: boolean
     numero_serie?: boolean
+    direccion_ip?: boolean
     estado?: boolean
     fecha_adquisicion?: boolean
     valor_compra?: boolean
@@ -7766,7 +7777,7 @@ export namespace Prisma {
     fecha_actualizacion?: boolean
   }
 
-  export type ActivoOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "nombre" | "codigo_patrimonial" | "marca" | "modelo" | "numero_serie" | "estado" | "fecha_adquisicion" | "valor_compra" | "observaciones" | "imagen_url" | "categoria_id" | "area_id" | "usuario_asignado_id" | "fecha_creacion" | "fecha_actualizacion", ExtArgs["result"]["activo"]>
+  export type ActivoOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "nombre" | "codigo_patrimonial" | "marca" | "modelo" | "numero_serie" | "direccion_ip" | "estado" | "fecha_adquisicion" | "valor_compra" | "observaciones" | "imagen_url" | "categoria_id" | "area_id" | "usuario_asignado_id" | "fecha_creacion" | "fecha_actualizacion", ExtArgs["result"]["activo"]>
   export type ActivoInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     categoria?: boolean | CategoriaActivoDefaultArgs<ExtArgs>
     area?: boolean | AreaDefaultArgs<ExtArgs>
@@ -7804,6 +7815,7 @@ export namespace Prisma {
       marca: string
       modelo: string
       numero_serie: string | null
+      direccion_ip: string | null
       estado: $Enums.EstadoActivo
       fecha_adquisicion: Date | null
       valor_compra: Prisma.Decimal | null
@@ -8249,6 +8261,7 @@ export namespace Prisma {
     readonly marca: FieldRef<"Activo", 'String'>
     readonly modelo: FieldRef<"Activo", 'String'>
     readonly numero_serie: FieldRef<"Activo", 'String'>
+    readonly direccion_ip: FieldRef<"Activo", 'String'>
     readonly estado: FieldRef<"Activo", 'EstadoActivo'>
     readonly fecha_adquisicion: FieldRef<"Activo", 'DateTime'>
     readonly valor_compra: FieldRef<"Activo", 'Decimal'>
@@ -18214,6 +18227,7 @@ export namespace Prisma {
     marca: 'marca',
     modelo: 'modelo',
     numero_serie: 'numero_serie',
+    direccion_ip: 'direccion_ip',
     estado: 'estado',
     fecha_adquisicion: 'fecha_adquisicion',
     valor_compra: 'valor_compra',
@@ -18929,6 +18943,7 @@ export namespace Prisma {
     marca?: StringFilter<"Activo"> | string
     modelo?: StringFilter<"Activo"> | string
     numero_serie?: StringNullableFilter<"Activo"> | string | null
+    direccion_ip?: StringNullableFilter<"Activo"> | string | null
     estado?: EnumEstadoActivoFilter<"Activo"> | $Enums.EstadoActivo
     fecha_adquisicion?: DateTimeNullableFilter<"Activo"> | Date | string | null
     valor_compra?: DecimalNullableFilter<"Activo"> | Decimal | DecimalJsLike | number | string | null
@@ -18954,6 +18969,7 @@ export namespace Prisma {
     marca?: SortOrder
     modelo?: SortOrder
     numero_serie?: SortOrderInput | SortOrder
+    direccion_ip?: SortOrderInput | SortOrder
     estado?: SortOrder
     fecha_adquisicion?: SortOrderInput | SortOrder
     valor_compra?: SortOrderInput | SortOrder
@@ -18976,6 +18992,7 @@ export namespace Prisma {
     id?: string
     codigo_patrimonial?: string
     numero_serie?: string
+    direccion_ip?: string
     AND?: ActivoWhereInput | ActivoWhereInput[]
     OR?: ActivoWhereInput[]
     NOT?: ActivoWhereInput | ActivoWhereInput[]
@@ -18998,7 +19015,7 @@ export namespace Prisma {
     tickets?: TicketListRelationFilter
     mantenimientos?: MantenimientoListRelationFilter
     traslados?: TrasladoListRelationFilter
-  }, "id" | "codigo_patrimonial" | "numero_serie">
+  }, "id" | "codigo_patrimonial" | "numero_serie" | "direccion_ip">
 
   export type ActivoOrderByWithAggregationInput = {
     id?: SortOrder
@@ -19007,6 +19024,7 @@ export namespace Prisma {
     marca?: SortOrder
     modelo?: SortOrder
     numero_serie?: SortOrderInput | SortOrder
+    direccion_ip?: SortOrderInput | SortOrder
     estado?: SortOrder
     fecha_adquisicion?: SortOrderInput | SortOrder
     valor_compra?: SortOrderInput | SortOrder
@@ -19034,6 +19052,7 @@ export namespace Prisma {
     marca?: StringWithAggregatesFilter<"Activo"> | string
     modelo?: StringWithAggregatesFilter<"Activo"> | string
     numero_serie?: StringNullableWithAggregatesFilter<"Activo"> | string | null
+    direccion_ip?: StringNullableWithAggregatesFilter<"Activo"> | string | null
     estado?: EnumEstadoActivoWithAggregatesFilter<"Activo"> | $Enums.EstadoActivo
     fecha_adquisicion?: DateTimeNullableWithAggregatesFilter<"Activo"> | Date | string | null
     valor_compra?: DecimalNullableWithAggregatesFilter<"Activo"> | Decimal | DecimalJsLike | number | string | null
@@ -20109,6 +20128,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -20131,6 +20151,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -20153,6 +20174,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -20175,6 +20197,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -20197,6 +20220,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -20216,6 +20240,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -20232,6 +20257,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -21419,6 +21445,7 @@ export namespace Prisma {
     marca?: SortOrder
     modelo?: SortOrder
     numero_serie?: SortOrder
+    direccion_ip?: SortOrder
     estado?: SortOrder
     fecha_adquisicion?: SortOrder
     valor_compra?: SortOrder
@@ -21442,6 +21469,7 @@ export namespace Prisma {
     marca?: SortOrder
     modelo?: SortOrder
     numero_serie?: SortOrder
+    direccion_ip?: SortOrder
     estado?: SortOrder
     fecha_adquisicion?: SortOrder
     valor_compra?: SortOrder
@@ -21461,6 +21489,7 @@ export namespace Prisma {
     marca?: SortOrder
     modelo?: SortOrder
     numero_serie?: SortOrder
+    direccion_ip?: SortOrder
     estado?: SortOrder
     fecha_adquisicion?: SortOrder
     valor_compra?: SortOrder
@@ -24289,6 +24318,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -24310,6 +24340,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -24641,6 +24672,7 @@ export namespace Prisma {
     marca?: StringFilter<"Activo"> | string
     modelo?: StringFilter<"Activo"> | string
     numero_serie?: StringNullableFilter<"Activo"> | string | null
+    direccion_ip?: StringNullableFilter<"Activo"> | string | null
     estado?: EnumEstadoActivoFilter<"Activo"> | $Enums.EstadoActivo
     fecha_adquisicion?: DateTimeNullableFilter<"Activo"> | Date | string | null
     valor_compra?: DecimalNullableFilter<"Activo"> | Decimal | DecimalJsLike | number | string | null
@@ -25044,6 +25076,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -25065,6 +25098,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -25509,6 +25543,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -25530,6 +25565,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -26067,6 +26103,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -26088,6 +26125,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -26261,6 +26299,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -26282,6 +26321,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -26425,6 +26465,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -26446,6 +26487,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -26612,6 +26654,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -26633,6 +26676,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -26895,6 +26939,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -26916,6 +26961,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -27248,6 +27294,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -27269,6 +27316,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -28303,6 +28351,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -28462,6 +28511,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -28483,6 +28533,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -28504,6 +28555,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -28725,6 +28777,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -29022,6 +29075,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -29043,6 +29097,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -29064,6 +29119,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -29200,6 +29256,7 @@ export namespace Prisma {
     marca: string
     modelo: string
     numero_serie?: string | null
+    direccion_ip?: string | null
     estado?: $Enums.EstadoActivo
     fecha_adquisicion?: Date | string | null
     valor_compra?: Decimal | DecimalJsLike | number | string | null
@@ -29218,6 +29275,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -29239,6 +29297,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -29260,6 +29319,7 @@ export namespace Prisma {
     marca?: StringFieldUpdateOperationsInput | string
     modelo?: StringFieldUpdateOperationsInput | string
     numero_serie?: NullableStringFieldUpdateOperationsInput | string | null
+    direccion_ip?: NullableStringFieldUpdateOperationsInput | string | null
     estado?: EnumEstadoActivoFieldUpdateOperationsInput | $Enums.EstadoActivo
     fecha_adquisicion?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     valor_compra?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null

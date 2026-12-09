@@ -9,6 +9,7 @@ import { useCreateTicket } from '../hooks/useTickets';
 import { LabelConTooltip } from '../../../components/ui/LabelConTooltip';
 
 import { CampoTextoConContador } from '../../../components/ui/CampoTextoConContador';
+import { FormActions } from '../../../components/ui/FormActions';
 
 const MAX_DESCRIPCION = 2000;
 
@@ -27,13 +28,14 @@ interface Props {
     defaultAreaId?: string;
     defaultActivoId?: string;
     onSuccessCallback?: () => void;
+    onCancel?: () => void;
 }
 
 const inputClass = (hasError: boolean) =>
     `block w-full rounded-md border ${hasError ? 'border-red-500' : 'border-ui-border'
     } bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition-colors`;
 
-export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccessCallback }: Props) => {
+export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccessCallback, onCancel }: Props) => {
     const { data: areas, isLoading: loadingAreas } = useAreas();
     const { data: categorias, isLoading: loadingCat } = useCategoriasProblema();
     const { data: activos, isLoading: loadingActivos } = useMisActivos();
@@ -72,6 +74,14 @@ export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccess
             { ...data, activo_id: data.activo_id === '' ? undefined : data.activo_id },
             { onSuccess: () => { reset(); onSuccessCallback?.(); } }
         );
+    };
+
+    // Cancelar descarta el borrador: si el contenedor mantiene el form montado,
+    // no debe reaparecer con datos a medias ni con el error de un intento anterior.
+    const handleCancel = () => {
+        reset();
+        createTicket.reset();
+        onCancel?.();
     };
 
     if (loadingAreas || loadingCat || loadingActivos) {
@@ -149,10 +159,10 @@ export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccess
                     </LabelConTooltip>
                     <select id="prioridad" {...register('prioridad')} className={inputClass(!!errors.prioridad)}>
                         <option value="">Seleccione prioridad...</option>
-                        <option value="BAJA">🟢 Baja — no interrumpe el trabajo</option>
-                        <option value="MEDIA">🟡 Media — dificulta el trabajo</option>
-                        <option value="ALTA">🟠 Alta — impide trabajar</option>
-                        <option value="CRITICA">🔴 Crítica — paraliza el área</option>
+                        <option value="BAJA">🟢 Baja (no interrumpe el trabajo)</option>
+                        <option value="MEDIA">🟡 Media (dificulta el trabajo)</option>
+                        <option value="ALTA">🟠 Alta (impide trabajar)</option>
+                        <option value="CRITICA">🔴 Crítica (paraliza el área)</option>
                     </select>
                     {errors.prioridad && <p className="mt-1 text-xs text-red-500">{errors.prioridad.message}</p>}
                 </div>
@@ -199,7 +209,7 @@ export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccess
                 </div>
             </div>
 
-            <div className="flex justify-end">
+            {/* <div className="flex justify-end">
                 <button
                     type="submit"
                     disabled={createTicket.isPending}
@@ -212,7 +222,13 @@ export const TicketForm = ({ defaultAreaId = '', defaultActivoId = '', onSuccess
                         </>
                     ) : 'Crear Ticket'}
                 </button>
-            </div>
+            </div> */}
+            <FormActions
+                submitLabel="Crear Ticket"
+                pendingLabel="Guardando..."
+                isPending={createTicket.isPending}
+                onCancel={onCancel ? handleCancel : undefined}
+            />
         </form>
     );
 };

@@ -1,9 +1,9 @@
 // api/src/modules/activo/activo.service.ts
-import type { Prisma } from '#generated/prisma/index.js';
 import prisma from '#shared/config/prisma.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
 import { NotFoundError, ConflictError, InvalidStateError, ForbiddenError } from '#shared/errors/index.js';
-import { EstadoActivo, RolUsuario, EstadoTicket } from '#generated/prisma/index.js';
+// import type { Prisma } from '#generated/prisma/index.js';
+import { Prisma, EstadoActivo, RolUsuario, EstadoTicket } from '#generated/prisma/index.js';
 import fs from 'fs';
 import path from 'path';
 import type {
@@ -13,6 +13,25 @@ import type {
     FiltrosActivoDTO,
     CambiarEstadoActivoDTO,
 } from './activo.schema.js';
+
+const CONFLICTOS_UNICOS = {
+    codigo_patrimonial: 'El código patrimonial ya está registrado',
+    numero_serie: 'El número de serie ya está registrado',
+    direccion_ip: 'Esta IP ya está en uso por otro activo',
+} as const;
+
+const camposUnicos = Object.keys(CONFLICTOS_UNICOS) as (keyof typeof CONFLICTOS_UNICOS)[];
+
+const traducirConflictoUnico = (error: unknown): never => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        // La forma de `meta` varía según el motor / driver adapter; se busca
+        // el nombre de la columna en el meta serializado en vez de asumir `target`.
+        const meta = JSON.stringify(error.meta ?? {});
+        const campo = camposUnicos.find((c) => meta.includes(c));
+        if (campo) throw new ConflictError(CONFLICTOS_UNICOS[campo], { campo });
+    }
+    throw error;
+};
 
 export class ActivoService {
 
@@ -35,6 +54,7 @@ export class ActivoService {
                 { marca: { contains: termino, mode: 'insensitive' } },
                 { modelo: { contains: termino, mode: 'insensitive' } },
                 { numero_serie: { contains: termino, mode: 'insensitive' } },
+                { direccion_ip: { contains: termino } },
                 { nombre: { contains: termino, mode: 'insensitive' } },
             ];
         }
@@ -134,33 +154,40 @@ export class ActivoService {
         });
         if (!categoria) throw new NotFoundError('Categoría');
 
-        return await prisma.activo.create({
-            data: {
-                codigo_patrimonial: data.codigo_patrimonial,
-                marca: data.marca,
-                modelo: data.modelo,
-                categoria_id: data.categoria_id,
-                area_id: data.area_id,
-                // Campos opcionales: convertimos undefined → null para Prisma
-                nombre: data.nombre ?? null,
-                numero_serie: data.numero_serie ?? null,
-                observaciones: data.observaciones ?? null,
-                usuario_asignado_id: data.usuario_asignado_id ?? null,
-                // El schema ya tiene .default('OPERATIVO') — Zod garantiza
-                // que data.estado nunca es undefined, así que un `?? 'OPERATIVO'`
-                // acá era código muerto (el tipo ya no incluye undefined).
-                estado: data.estado,
-                fecha_adquisicion: data.fecha_adquisicion
-                    ? new Date(data.fecha_adquisicion)
-                    : null,
-                valor_compra: data.valor_compra ?? null,
-            },
-            include: {
-                categoria: { select: { nombre: true } },
-                area: { select: { nombre: true } },
-                usuario_asignado: { select: { nombre: true } },
-            },
-        });
+        try {
+            return await prisma.activo.create({
+                data: {
+                    codigo_patrimonial: data.codigo_patrimonial,
+                    marca: data.marca,
+                    modelo: data.modelo,
+                    categoria_id: data.categoria_id,
+                    area_id: data.area_id,
+                    // Campos opcionales: convertimos undefined → null para Prisma
+                    nombre: data.nombre ?? null,
+                    numero_serie: data.numero_serie ?? null,
+
+                    direccion_ip: data.direccion_ip ?? null,
+
+                    observaciones: data.observaciones ?? null,
+                    usuario_asignado_id: data.usuario_asignado_id ?? null,
+                    // El schema ya tiene .default('OPERATIVO') — Zod garantiza
+                    // que data.estado nunca es undefined, así que un `?? 'OPERATIVO'`
+                    // acá era código muerto (el tipo ya no incluye undefined).
+                    estado: data.estado,
+                    fecha_adquisicion: data.fecha_adquisicion
+                        ? new Date(data.fecha_adquisicion)
+                        : null,
+                    valor_compra: data.valor_compra ?? null,
+                },
+                include: {
+                    categoria: { select: { nombre: true } },
+                    area: { select: { nombre: true } },
+                    usuario_asignado: { select: { nombre: true } },
+                },
+            });
+        } catch (error) {
+            return traducirConflictoUnico(error);
+        }
     }
 
     // ── ACTUALIZAR ACTIVO ─────────────────────────────────────────────────────
@@ -186,31 +213,38 @@ export class ActivoService {
         // para "no cambiar" y null para "borrar el valor". No usamos spread
         // de 'data' para evitar pasar undefined donde Prisma espera
         // string | null con exactOptionalPropertyTypes activo.
-        return await prisma.activo.update({
-            where: { id },
-            data: {
-                ...(data.marca !== undefined && { marca: data.marca }),
-                ...(data.modelo !== undefined && { modelo: data.modelo }),
-                ...(data.estado !== undefined && { estado: data.estado }),
-                ...(data.categoria_id !== undefined && { categoria_id: data.categoria_id }),
-                ...(data.area_id !== undefined && { area_id: data.area_id }),
-                ...(data.nombre !== undefined && { nombre: data.nombre ?? null }),
-                ...(data.numero_serie !== undefined && { numero_serie: data.numero_serie ?? null }),
-                ...(data.observaciones !== undefined && { observaciones: data.observaciones ?? null }),
-                ...(data.usuario_asignado_id !== undefined && { usuario_asignado_id: data.usuario_asignado_id ?? null }),
-                ...(data.valor_compra !== undefined && { valor_compra: data.valor_compra ?? null }),
-                ...(data.fecha_adquisicion !== undefined && {
-                    fecha_adquisicion: data.fecha_adquisicion
-                        ? new Date(data.fecha_adquisicion)
-                        : null,
-                }),
-            },
-            include: {
-                categoria: { select: { nombre: true } },
-                area: { select: { nombre: true } },
-                usuario_asignado: { select: { nombre: true } },
-            },
-        });
+        try {
+            return await prisma.activo.update({
+                where: { id },
+                data: {
+                    ...(data.marca !== undefined && { marca: data.marca }),
+                    ...(data.modelo !== undefined && { modelo: data.modelo }),
+                    ...(data.estado !== undefined && { estado: data.estado }),
+                    ...(data.categoria_id !== undefined && { categoria_id: data.categoria_id }),
+                    ...(data.area_id !== undefined && { area_id: data.area_id }),
+                    ...(data.nombre !== undefined && { nombre: data.nombre ?? null }),
+                    ...(data.numero_serie !== undefined && { numero_serie: data.numero_serie ?? null }),
+
+                    ...(data.direccion_ip !== undefined && { direccion_ip: data.direccion_ip }),
+
+                    ...(data.observaciones !== undefined && { observaciones: data.observaciones ?? null }),
+                    ...(data.usuario_asignado_id !== undefined && { usuario_asignado_id: data.usuario_asignado_id ?? null }),
+                    ...(data.valor_compra !== undefined && { valor_compra: data.valor_compra ?? null }),
+                    ...(data.fecha_adquisicion !== undefined && {
+                        fecha_adquisicion: data.fecha_adquisicion
+                            ? new Date(data.fecha_adquisicion)
+                            : null,
+                    }),
+                },
+                include: {
+                    categoria: { select: { nombre: true } },
+                    area: { select: { nombre: true } },
+                    usuario_asignado: { select: { nombre: true } },
+                },
+            });
+        } catch (error) {
+            return traducirConflictoUnico(error);
+        }
     }
 
     // ── REGISTRAR TRASLADO ────────────────────────────────────────────────────
