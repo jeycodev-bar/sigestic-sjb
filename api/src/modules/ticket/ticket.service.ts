@@ -1,5 +1,5 @@
 // api/src/modules/ticket/ticket.service.ts
-import { condicionVisibilidad, puedeAccederTicket } from './ticket.politica.js';
+import { condicionVisibilidad, puedeAccederTicket, puedeLeerTicket } from './ticket.politica.js';
 import prisma from '#shared/config/prisma.js';
 import type { Prisma } from '#generated/prisma/index.js';
 import {
@@ -267,7 +267,7 @@ export class TicketService {
 
         if (!ticket) throw new NotFoundError('Ticket');
 
-        if (!puedeAccederTicket(ticket, usuarioId, usuarioRol)) {
+        if (!puedeLeerTicket(ticket, usuarioId, usuarioRol)) {
             throw new ForbiddenError('No tienes permiso para ver este ticket');
         }
 

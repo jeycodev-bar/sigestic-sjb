@@ -1,4 +1,5 @@
-// Regla única de acceso a un ticket: la usan el listado, el detalle y las acciones.
+// Reglas de acceso a un ticket. Listado y acciones comparten la regla estricta;
+// el detalle admite además lectura desde el historial de un activo.
 // Las dos funciones expresan la MISMA regla (consulta y objeto ya cargado).
 import { EstadoTicket, RolUsuario, type Prisma } from '#generated/prisma/index.js';
 
@@ -31,4 +32,16 @@ export function puedeAccederTicket(
         case RolUsuario.ADMINISTRADOR:
             return true;
     }
+}
+
+/** Solo lectura: además, el técnico consulta los tickets del historial de cualquier activo. */
+export function puedeLeerTicket(
+    ticket: { solicitante_id?: string; tecnico_id: string | null; estado: EstadoTicket; activo_id: string | null },
+    usuarioId: string,
+    rol: RolUsuario
+): boolean {
+    return (
+        puedeAccederTicket(ticket, usuarioId, rol) ||
+        (rol === RolUsuario.TECNICO && Boolean(ticket.activo_id))
+    );
 }

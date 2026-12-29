@@ -118,6 +118,18 @@ describe('flujos principales', () => {
         token = (await llamar('POST', '/auth/login', { email: correo, password: clave })).cuerpo.data.token;
         expect((await llamar('GET', `/tickets/${id}`)).status).toBe(403);
         expect((await llamar('POST', `/tickets/${id}/comentarios`, { comentario: 'Intruso' })).status).toBe(403);
+
+        // Con un equipo vinculado entra en su historial: solo lectura
+        const equipo = await prisma.activo.create({
+            data: {
+                codigo_patrimonial: `HIS-${sufijo}`, marca: 'Marca', modelo: 'Modelo',
+                categoria_id: categoriaActivoId, area_id: areaId,
+            },
+        });
+        await prisma.ticket.update({ where: { id }, data: { activo_id: equipo.id } });
+        expect((await llamar('GET', `/tickets/${id}`)).status).toBe(200);
+        expect((await llamar('POST', `/tickets/${id}/comentarios`, { comentario: 'Intruso' })).status).toBe(403);
+        expect((await llamar('PATCH', `/tickets/${id}/activo`, { activo_id: null })).status).toBe(403);
         token = admin;
     });
 
