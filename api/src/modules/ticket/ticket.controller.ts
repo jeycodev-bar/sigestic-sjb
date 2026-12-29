@@ -188,6 +188,7 @@ export class TicketController {
                 comentario,
                 es_publico,
                 usuario_id: usuarioAutenticado(req).id,
+                usuario_rol: usuarioAutenticado(req).rol,
             });
             res.status(201).json({ success: true, data: seguimiento });
         } catch (error) {
@@ -201,7 +202,8 @@ export class TicketController {
             if (id === null) return;
 
             const { activo_id } = req.body as VincularActivoInput;
-            const ticket = await TicketService.vincularActivo(id, activo_id, usuarioAutenticado(req).id);
+            const usuario = usuarioAutenticado(req);
+            const ticket = await TicketService.vincularActivo(id, activo_id, usuario.id, usuario.rol);
             res.json({
                 success: true,
                 data: ticket,

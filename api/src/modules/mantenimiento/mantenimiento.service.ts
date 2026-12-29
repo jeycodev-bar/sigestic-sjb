@@ -253,27 +253,34 @@ export class MantenimientoService {
         }
 
         const resultado = await prisma.$transaction(async (tx) => {
-            const estadoActivo = (() => {
-                if (data.estado === EstadoMantenimiento.EN_EJECUCION) return EstadoActivo.EN_MANTENIMIENTO;
-                if (
-                    data.estado === EstadoMantenimiento.FINALIZADO ||
-                    data.estado === EstadoMantenimiento.CANCELADO
-                ) return EstadoActivo.OPERATIVO;
-                return null;
-            })();
-
-            if (estadoActivo !== null) {
-                await tx.activo.update({
-                    where: { id: mantenimiento.activo_id },
-                    data: { estado: estadoActivo },
+            if (data.estado === EstadoMantenimiento.EN_EJECUCION) {
+                const { count } = await tx.activo.updateMany({
+                    where: { id: mantenimiento.activo_id, estado: { not: EstadoActivo.DE_BAJA } },
+                    data: { estado: EstadoActivo.EN_MANTENIMIENTO },
                 });
+                if (count === 0) throw new InvalidStateError('El activo está de baja');
+            } else if (mantenimiento.estado === EstadoMantenimiento.EN_EJECUCION) {
+                // Solo se libera si no queda otro mantenimiento en curso
+                const otros = await tx.mantenimiento.count({
+                    where: {
+                        activo_id: mantenimiento.activo_id,
+                        estado: EstadoMantenimiento.EN_EJECUCION,
+                        id: { not: id },
+                    },
+                });
+                if (otros === 0) {
+                    await tx.activo.updateMany({
+                        where: { id: mantenimiento.activo_id, estado: EstadoActivo.EN_MANTENIMIENTO },
+                        data: { estado: EstadoActivo.OPERATIVO },
+                    });
+                }
             }
 
             return await tx.mantenimiento.update({
                 where: { id },
                 data: {
                     estado: data.estado,
-                    observaciones: data.observaciones ?? null,
+                    ...(data.observaciones !== undefined && { observaciones: data.observaciones }),
                     ...(data.fecha_realizada && {
                         fecha_realizada: new Date(data.fecha_realizada),
                     }),

@@ -6,7 +6,7 @@ export default defineConfig({
         environment: 'node',
         globals: true,
         // Sin esto Vitest también ejecuta las pruebas compiladas de dist/ (las duplicaba)
-        exclude: [...configDefaults.exclude, 'dist/**'],
+        exclude: [...configDefaults.exclude, 'dist/**', 'test/integration/**'],
         // Espeja el alias `#*` que ya usas en tsconfig.json / package.json
         // "imports" — sin esto, Vitest no resolvería tus imports #shared/...
         alias: {

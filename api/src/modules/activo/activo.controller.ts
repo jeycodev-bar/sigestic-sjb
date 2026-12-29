@@ -1,4 +1,5 @@
 // api/src/modules/activo/activo.controller.ts
+import { rm } from 'fs/promises';
 import type { Request, Response, NextFunction } from 'express';
 import { ActivoService } from './activo.service.js';
 import { ValidationError, NotFoundError } from '#shared/errors/index.js';
@@ -197,7 +198,11 @@ export class ActivoController {
                 return;
             }
 
-            const resultado = await ActivoService.subirImagen(id, req.file.path);
+            const ruta = req.file.path;
+            const resultado = await ActivoService.subirImagen(id, ruta).catch(async (error: unknown) => {
+                await rm(ruta, { force: true }); // no dejar archivos huérfanos
+                throw error;
+            });
             res.json({
                 success: true,
                 data: resultado,

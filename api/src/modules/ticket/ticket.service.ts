@@ -1,4 +1,5 @@
 // api/src/modules/ticket/ticket.service.ts
+import { condicionVisibilidad, puedeAccederTicket, puedeLeerTicket } from './ticket.politica.js';
 import prisma from '#shared/config/prisma.js';
 import type { Prisma } from '#generated/prisma/index.js';
 import {
@@ -81,6 +82,7 @@ export interface AgregarComentarioInput {
     comentario: string;
     es_publico: boolean;
     usuario_id: string;
+    usuario_rol: RolUsuario;
 }
 
 interface SeguimientoInput {
@@ -172,23 +174,6 @@ export class TicketService {
         return tx.ticket.findUniqueOrThrow({ where: { id: ticketId }, include: INCLUDE_TICKET_LISTA });
     }
 
-    /** Qué tickets puede ver cada rol; se combina con AND junto a los filtros del usuario. */
-    private static condicionVisibilidad(usuarioId: string, rol: RolUsuario): Prisma.TicketWhereInput {
-        switch (rol) {
-            case RolUsuario.SOLICITANTE:
-                return { solicitante_id: usuarioId };
-            case RolUsuario.TECNICO:
-                return {
-                    OR: [
-                        { tecnico_id: usuarioId },
-                        { estado: EstadoTicket.PENDIENTE, tecnico_id: null },
-                    ],
-                };
-            case RolUsuario.ADMINISTRADOR:
-                return {};
-        }
-    }
-
     // ── Lectura ───────────────────────────────────────────────────────────────
 
     static async obtenerTodosLosTickets(
@@ -214,7 +199,7 @@ export class TicketService {
 
         const termino = filtros.busqueda?.trim();
         const condiciones: Prisma.TicketWhereInput[] = [
-            TicketService.condicionVisibilidad(usuarioId, usuarioRol),
+            condicionVisibilidad(usuarioId, usuarioRol),
             filtrosUsuario,
             ...(termino
                 ? [{
@@ -282,7 +267,7 @@ export class TicketService {
 
         if (!ticket) throw new NotFoundError('Ticket');
 
-        if (esSolicitante && ticket.solicitante_id !== usuarioId) {
+        if (!puedeLeerTicket(ticket, usuarioId, usuarioRol)) {
             throw new ForbiddenError('No tienes permiso para ver este ticket');
         }
 
@@ -788,9 +773,12 @@ export class TicketService {
     static async agregarComentario(ticketId: string, data: AgregarComentarioInput) {
         const ticket = await prisma.ticket.findUnique({
             where: { id: ticketId },
-            select: { id: true, estado: true },
+            select: { id: true, estado: true, solicitante_id: true, tecnico_id: true },
         });
         if (!ticket) throw new NotFoundError('Ticket');
+        if (!puedeAccederTicket(ticket, data.usuario_id, data.usuario_rol)) {
+            throw new ForbiddenError('No tienes permiso sobre este ticket');
+        }
 
         if (ticket.estado === EstadoTicket.CERRADO || ticket.estado === EstadoTicket.CANCELADO) {
             throw new InvalidStateError('No se pueden agregar comentarios a tickets cerrados o cancelados');
@@ -808,9 +796,17 @@ export class TicketService {
         });
     }
 
-    static async vincularActivo(ticketId: string, activoId: string | null, usuarioId: string) {
+    static async vincularActivo(
+        ticketId: string,
+        activoId: string | null,
+        usuarioId: string,
+        usuarioRol: RolUsuario
+    ) {
         return prisma.$transaction(async (tx) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
+            if (!puedeAccederTicket(snapshot, usuarioId, usuarioRol)) {
+                throw new ForbiddenError('No tienes permiso sobre este ticket');
+            }
 
             if (snapshot.estado === EstadoTicket.CERRADO || snapshot.estado === EstadoTicket.CANCELADO) {
                 throw new InvalidStateError('No se puede modificar un ticket cerrado o cancelado');

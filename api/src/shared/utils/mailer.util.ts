@@ -1,5 +1,6 @@
 // api/src/shared/utils/mailer.util.ts
 import nodemailer from 'nodemailer';
+import { textoAHtml } from '#shared/utils/correo.util.js';
 import { env } from '#shared/config/env.js';
 
 const transporter = nodemailer.createTransport({
@@ -34,7 +35,7 @@ export const enviarCorreoSMTP = async (opciones: OpcionesCorreo): Promise<void> 
             to: opciones.to,
             subject: opciones.subject,
             text: opciones.text,
-            html: opciones.html ?? `<p>${opciones.text.replace(/\n/g, '<br>')}</p>`,
+            html: opciones.html ?? textoAHtml(opciones.text),
         });
     } catch (error) {
         console.error('[Nodemailer] Error al enviar el correo:', error);

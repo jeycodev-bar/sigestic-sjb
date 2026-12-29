@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import { createServer } from 'http';
 import app from './app.js';
+import { reencolarPendientes } from '#shared/workers/email.reconciliador.js';
 import prisma from '#shared/config/prisma.js';
 import { env } from '#shared/config/env.js';
 import { inicializarSocketServer } from '#shared/sockets/socketServer.js';
@@ -9,7 +10,8 @@ import { socketAuthMiddleware } from '#shared/sockets/socketAuth.middleware.js';
 import { registrarHandlers } from '#shared/sockets/socketHandlers.js';
 import { crearLogger } from '#shared/utils/logger.util.js';
 
-import '#shared/workers/email.worker.js'; // Esto inicializa el consumidor de BullMQ
+import { emailWorker } from '#shared/workers/email.worker.js';
+import { emailQueue, redisConnection } from '#shared/config/queue.config.js';
 
 const log = crearLogger('Server');
 
@@ -30,29 +32,32 @@ const startServer = () => {
             registrarHandlers(io, socket);
         });
 
-        const shutdownAsync = async () => {
-            log.info('Cerrando servidor de forma segura...');
-
-            // Socket.io Server#close() devuelve Promise<void> (con o sin
-            // callback) en esta versión — sin await quedaba como floating
-            // promise: un fallo al cerrar los sockets podía no propagarse
-            // antes de continuar con el resto del apagado.
-            await io.close();
-            log.info('WebSockets cerrados.');
-
-            await prisma.$disconnect();
-
-            httpServer.close(() => {
-                log.info('Conexiones HTTP cerradas. Adiós.');
-                process.exit(0);
+        // Solo con SMTP configurado: sin él no hay nada que enviar
+        const reconciliar = () => {
+            if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) return;
+            reencolarPendientes().catch((error: unknown) => {
+                log.error('No se pudieron reencolar los correos pendientes', error);
             });
         };
+        const reconciliador = setInterval(reconciliar, 5 * 60_000);
+        reconciliar();
 
-        // process.on espera un listener síncrono ((...) => void). Pasarle
-        // shutdownAsync directamente dispara no-misused-promises: si esa
-        // promesa rechaza (ej. prisma.$disconnect() falla), Node nunca se
-        // entera — justo en el camino de apagado, el peor lugar para
-        // perder un error silenciosamente.
+        const shutdownAsync = async () => {
+            clearInterval(reconciliador);
+            log.info('Cerrando servidor de forma segura...');
+            // Plazo máximo: ante una dependencia colgada se sale igualmente
+            setTimeout(() => { process.exit(1); }, 10_000).unref();
+
+            await io.close(); // cierra WebSockets y deja de aceptar HTTP
+            await emailWorker.close(); // espera el correo en curso
+            await emailQueue.close();
+            await redisConnection.quit();
+            await prisma.$disconnect();
+
+            log.info('Servidor detenido.');
+            process.exit(0);
+        };
+
         const shutdown = () => {
             shutdownAsync().catch((error: unknown) => {
                 log.error('Error durante el apagado del servidor:', error);
@@ -64,7 +69,7 @@ const startServer = () => {
         process.on('SIGTERM', shutdown);
 
         httpServer.listen(env.PORT, () => {
-            log.info(`Servidor SIGESTIC corriendo en http://localhost:${env.PORT}`);
+            log.info(`Servidor SIGETIC corriendo en http://localhost:${env.PORT}`);
             log.info(`WebSocket disponible en ws://localhost:${env.PORT}`);
             log.info(`Healthcheck: http://localhost:${env.PORT}/api/v1/health`);
         });

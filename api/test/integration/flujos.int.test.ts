@@ -1,0 +1,149 @@
+import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import bcrypt from 'bcrypt';
+
+// Protección: estas pruebas escriben datos
+if (!/_test(\?|$)/.test(process.env.DATABASE_URL ?? '')) {
+    throw new Error('DATABASE_URL debe apuntar a una base cuyo nombre termine en _test');
+}
+
+// Base lógica de Redis aparte: los correos de prueba no llegan al worker de desarrollo
+const redis = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+redis.pathname = '/15';
+process.env.REDIS_URL = redis.toString();
+
+const { default: app } = await import('../../src/app.js');
+const { default: prisma } = await import('#shared/config/prisma.js');
+const { emailQueue } = await import('#shared/config/queue.config.js');
+const { inicializarSocketServer } = await import('#shared/sockets/socketServer.js');
+
+const sufijo = randomUUID().slice(0, 8);
+const clave = 'Prueba-Integracion-1';
+let server: Server;
+let base: string;
+let token: string;
+let areaId: string;
+let categoriaId: string;
+let categoriaActivoId: string;
+let tecnicoId: string;
+
+interface Respuesta {
+    success: boolean;
+    data: { id: string; token: string; numero_ticket: string; estado: string };
+}
+
+async function llamar(metodo: string, ruta: string, cuerpo?: object) {
+    const res = await fetch(`${base}/api/v1${ruta}`, {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+        ...(cuerpo && { body: JSON.stringify(cuerpo) }),
+    });
+    return { status: res.status, cuerpo: (await res.json()) as Respuesta };
+}
+
+const nuevoTicket = () => ({
+    titulo: 'Impresora sin conexión',
+    descripcion: 'La impresora del área no responde desde la mañana',
+    prioridad: 'MEDIA',
+    categoria_id: categoriaId,
+    area_id: areaId,
+});
+
+beforeAll(async () => {
+    areaId = (await prisma.area.create({ data: { nombre: `Área ${sufijo}` } })).id;
+    categoriaId = (await prisma.categoriaProblema.create({ data: { nombre: `Problema ${sufijo}` } })).id;
+    categoriaActivoId = (await prisma.categoriaActivo.create({ data: { nombre: `Equipo ${sufijo}` } })).id;
+    const password = await bcrypt.hash(clave, 4);
+    const crear = (rol: 'ADMINISTRADOR' | 'TECNICO') =>
+        prisma.usuario.create({
+            data: { nombre: rol, email: `${rol.toLowerCase()}-${sufijo}@prueba.pe`, password, rol, area_id: areaId },
+        });
+    await crear('ADMINISTRADOR');
+    tecnicoId = (await crear('TECNICO')).id;
+
+    server = app.listen(0);
+    inicializarSocketServer(server);
+    await new Promise((r) => server.once('listening', r));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+    server.close();
+    await emailQueue.obliterate({ force: true });
+    await emailQueue.close();
+    await prisma.$disconnect();
+});
+
+describe('flujos principales', () => {
+    it('informa que las dependencias responden', async () => {
+        const res = await fetch(`${base}/api/v1/health/ready`, { headers: { 'X-Request-Id': 'prueba-123456' } });
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-request-id')).toBe('prueba-123456');
+    });
+
+    it('inicia sesión', async () => {
+        const res = await llamar('POST', '/auth/login', { email: `administrador-${sufijo}@prueba.pe`, password: clave });
+        expect(res.status).toBe(200);
+        token = res.cuerpo.data.token;
+    });
+
+    it('genera códigos únicos al registrar tickets en paralelo', async () => {
+        const res = await Promise.all(Array.from({ length: 10 }, () => llamar('POST', '/tickets', nuevoTicket())));
+        expect(res.map((r) => r.status)).toEqual(Array(10).fill(201));
+        expect(new Set(res.map((r) => r.cuerpo.data.numero_ticket)).size).toBe(10);
+    });
+
+    it('recorre el ciclo de un ticket hasta resolverlo', async () => {
+        const { cuerpo } = await llamar('POST', '/tickets', nuevoTicket());
+        const id = cuerpo.data.id;
+        expect((await llamar('PATCH', `/tickets/${id}/asignar`, { tecnico_id: tecnicoId })).status).toBe(200);
+
+        // Solo el técnico asignado atiende: se cambia de sesión
+        const admin = token;
+        const sesion = await llamar('POST', '/auth/login', { email: `tecnico-${sufijo}@prueba.pe`, password: clave });
+        token = sesion.cuerpo.data.token;
+        expect((await llamar('PATCH', `/tickets/${id}/iniciar`)).status).toBe(200);
+        const fin = await llamar('PATCH', `/tickets/${id}/resolver`, {
+            solucion_aplicada: 'Se reconfiguró la dirección de red del equipo',
+        });
+        expect(fin.cuerpo.data.estado).toBe('RESUELTO');
+
+        // Otro técnico no puede ver ni comentar un ticket ajeno
+        const correo = `otro-${sufijo}@prueba.pe`;
+        await prisma.usuario.create({
+            data: { nombre: 'Otro', email: correo, password: await bcrypt.hash(clave, 4), rol: 'TECNICO' },
+        });
+        token = (await llamar('POST', '/auth/login', { email: correo, password: clave })).cuerpo.data.token;
+        expect((await llamar('GET', `/tickets/${id}`)).status).toBe(403);
+        expect((await llamar('POST', `/tickets/${id}/comentarios`, { comentario: 'Intruso' })).status).toBe(403);
+
+        // Con un equipo vinculado entra en su historial: solo lectura
+        const equipo = await prisma.activo.create({
+            data: {
+                codigo_patrimonial: `HIS-${sufijo}`, marca: 'Marca', modelo: 'Modelo',
+                categoria_id: categoriaActivoId, area_id: areaId,
+            },
+        });
+        await prisma.ticket.update({ where: { id }, data: { activo_id: equipo.id } });
+        expect((await llamar('GET', `/tickets/${id}`)).status).toBe(200);
+        expect((await llamar('POST', `/tickets/${id}/comentarios`, { comentario: 'Intruso' })).status).toBe(403);
+        expect((await llamar('PATCH', `/tickets/${id}/activo`, { activo_id: null })).status).toBe(403);
+        token = admin;
+    });
+
+    it('no permite reactivar un activo dado de baja', async () => {
+        const activo = await llamar('POST', '/activos', {
+            codigo_patrimonial: `INT-${sufijo}`,
+            marca: 'Marca',
+            modelo: 'Modelo',
+            categoria_id: categoriaActivoId,
+            area_id: areaId,
+        });
+        expect(activo.status).toBe(201);
+        const ruta = `/activos/${activo.cuerpo.data.id}/estado`;
+        expect((await llamar('PATCH', ruta, { estado: 'DE_BAJA' })).status).toBe(200);
+        expect((await llamar('PATCH', ruta, { estado: 'OPERATIVO' })).status).toBeGreaterThanOrEqual(400);
+    });
+});

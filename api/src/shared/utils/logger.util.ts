@@ -1,5 +1,6 @@
 // api/src/shared/utils/logger.util.ts
 import { env } from '#shared/config/env.js';
+import { contextoPeticion } from './contexto.util.js';
 
 type NivelLog = 'debug' | 'info' | 'warn' | 'error';
 
@@ -70,7 +71,9 @@ function formatear(
     // Producción: una línea JSON por evento — pensado para que un agregador
     // de logs (CloudWatch, Loki, ELK) lo parsee sin regex sobre texto libre.
     if (env.NODE_ENV === 'production') {
-        const payload: Record<string, unknown> = { timestamp, nivel, contexto, mensaje };
+        const payload: Record<string, unknown> = {
+            timestamp, nivel, contexto, mensaje, ...contextoPeticion.getStore(),
+        };
         if (detalle instanceof Error) {
             payload.error = { nombre: detalle.name, mensaje: detalle.message, stack: detalle.stack };
         } else if (detalle) {

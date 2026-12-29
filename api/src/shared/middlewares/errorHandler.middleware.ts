@@ -1,7 +1,7 @@
 // api/src/shared/middlewares/errorHandler.middleware.ts
 import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '#shared/errors/AppError.js';
-import { env } from '#shared/config/env.js';
+import { crearLogger } from '#shared/utils/logger.util.js';
 
 // Nombres de error que Prisma puede lanzar y que NUNCA deben exponer su
 // mensaje crudo al cliente — contienen rutas de archivo, queries SQL,
@@ -13,6 +13,8 @@ const NOMBRES_ERROR_PRISMA_SENSIBLES = new Set([
     'PrismaClientValidationError',
     'PrismaClientRustPanicError',
 ]);
+
+const log = crearLogger('Errores');
 
 export const errorHandler = (
     err: Error,
@@ -26,6 +28,15 @@ export const errorHandler = (
             error: err.message,
             ...(err.code && { code: err.code }),
             ...(err.details && { details: err.details }),
+        });
+        return;
+    }
+
+    if (err.name === 'MulterError') {
+        const excede = (err as { code?: string }).code === 'LIMIT_FILE_SIZE';
+        res.status(excede ? 413 : 400).json({
+            success: false,
+            error: excede ? 'El archivo supera el máximo de 5 MB' : 'Carga de archivo inválida',
         });
         return;
     }
@@ -65,12 +76,7 @@ export const errorHandler = (
     // reenvía err.message, porque ese mensaje incluye rutas de archivo del
     // servidor, fragmentos de código y detalles de infraestructura interna.
     if (NOMBRES_ERROR_PRISMA_SENSIBLES.has(err.name)) {
-        console.error('[ERROR DE BASE DE DATOS]', {
-            name: err.name,
-            message: err.message,
-            path: req.path,
-            method: req.method,
-        });
+        log.error(`Error de base de datos en ${req.method} ${req.path}`, err);
         res.status(503).json({
             success: false,
             error: 'El servicio no está disponible en este momento. Inténtalo más tarde.',
@@ -83,13 +89,7 @@ export const errorHandler = (
     // su origen o el controlador que lo haya dejado escapar, nunca expone
     // err.message al cliente. El detalle completo solo va a los logs del
     // servidor, jamás a la respuesta HTTP.
-    console.error('[ERROR NO MANEJADO]', {
-        name: err.name,
-        message: err.message,
-        stack: env.NODE_ENV === 'development' ? err.stack : undefined,
-        path: req.path,
-        method: req.method,
-    });
+    log.error(`Error no manejado en ${req.method} ${req.path}`, err);
 
     res.status(500).json({
         success: false,

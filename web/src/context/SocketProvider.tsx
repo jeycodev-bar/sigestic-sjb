@@ -1,4 +1,5 @@
 // web/src/context/SocketProvider.tsx
+import { SOCKET_URL } from '../config/env';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { io } from 'socket.io-client';
@@ -6,8 +7,6 @@ import { SocketContext, type AppSocket } from './SocketContext';
 import { useAuth } from '../hooks/useAuth';
 import { EVENTOS_SERVIDOR } from '../config/socketEvents';
 
-// const SOCKET_URL = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000';
-const SOCKET_URL = import.meta.env.VITE_WS_URL ?? import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 interface Props {
     children: ReactNode;

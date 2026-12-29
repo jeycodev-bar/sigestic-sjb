@@ -1,11 +1,11 @@
 // web/src/features/inventario/components/ImagenActivoUploader.tsx
+import { API_ORIGIN as API_BASE } from '../../../config/env';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { Camera, Loader2, Trash2, ImageOff, ZoomIn, Upload, AlertCircle } from 'lucide-react';
 import { useActivoImagen } from '../hooks/useActivoImagen';
 import { Lightbox } from '../../../components/ui/Lightbox';
 import { toast } from 'sonner';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 const CONFIG_ARCHIVO = {
     LIMITE_MB: 5,
     LIMITE_BYTES: 5 * 1024 * 1024,
