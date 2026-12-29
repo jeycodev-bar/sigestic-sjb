@@ -11,17 +11,15 @@ import {
     type Prioridad,
 } from '#generated/prisma/index.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
-import { crearLogger } from '#shared/utils/logger.util.js';
 import { anioActualLima } from '#shared/utils/fecha.util.js';
 import { emitirTicketNuevo, emitirTicketActualizado } from '#shared/sockets/socketEmitter.js';
 import type { PayloadTicketActualizado } from '#shared/sockets/eventos.js';
-import { NotificacionService, type CrearNotificacionDTO } from '#modules/notificacion/notificacion.service.js';
+import { transaccionConAvisos } from '#modules/notificacion/notificacion.transaccion.js';
 import { NotFoundError, ForbiddenError, InvalidStateError, ConflictError } from '#shared/errors/index.js';
 import type { ResolverTicketInput, FiltrosTicket } from './ticket.schema.js';
 import { ACCION_TICKET, permiteAccion, type AccionTicket } from './ticket.estados.js';
 import { calcularTiempoAtencionMinutos } from './ticket.tiempo.js';
 
-const log = crearLogger('TicketService');
 
 type Tx = Prisma.TransactionClient;
 
@@ -121,12 +119,6 @@ export class TicketService {
             areaId: ticket.area_id,
             timestamp: new Date().toISOString(),
         };
-    }
-
-    private static notificar(dto: CrearNotificacionDTO): void {
-        void NotificacionService.emitir(dto).catch((error: unknown) => {
-            log.error(`No se pudo emitir la notificación "${dto.titulo}"`, error);
-        });
     }
 
     private static async cargarSnapshot(tx: Tx, ticketId: string): Promise<SnapshotTicket> {
@@ -296,7 +288,7 @@ export class TicketService {
             }
         }
 
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             // Contador por año (hora de Lima), incrementado de forma atómica dentro de la
             // misma transacción: se reinicia cada año y, si la creación falla, no deja huecos.
             const anio = anioActualLima();
@@ -330,61 +322,44 @@ export class TicketService {
                 a: EstadoTicket.PENDIENTE,
             });
 
+
+            await avisar({
+                ticket_id: nuevo.id,
+                destinatario_id: nuevo.solicitante_id,
+                tipo: TipoNotificacion.CREACION_TICKET,
+                titulo: `Ticket ${nuevo.numero_ticket} registrado`,
+                mensaje: 'Tu ticket fue registrado. Te notificaremos cuando sea asignado.',
+            });
+
+            // Cada técnico o administrador recibe la suya, sin correo: un correo por
+            // ticket nuevo a todo el equipo sería spam
+            const staff = await tx.usuario.findMany({
+                where: { rol: { in: [RolUsuario.TECNICO, RolUsuario.ADMINISTRADOR] }, activo: true },
+                select: { id: true },
+            });
+            for (const miembro of staff) {
+                await avisar({
+                    ticket_id: nuevo.id,
+                    destinatario_id: miembro.id,
+                    tipo: TipoNotificacion.CREACION_TICKET,
+                    titulo: `Nuevo ticket: ${nuevo.numero_ticket}`,
+                    mensaje: `${nuevo.titulo} — Prioridad ${nuevo.prioridad}.`,
+                    enviar_email: false,
+                });
+            }
+
             return nuevo;
         });
 
         emitirTicketNuevo(TicketService.buildSocketPayload(ticket));
 
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.CREACION_TICKET,
-            titulo: `Ticket ${ticket.numero_ticket} registrado`,
-            mensaje: 'Tu ticket fue registrado. Te notificaremos cuando sea asignado.',
-        });
-
-        void TicketService.notificarStaffTicketNuevo(ticket);
-
         return ticket;
-    }
-
-    /** Fan-out on write: cada técnico/administrador activo recibe su propia notificación. */
-    private static async notificarStaffTicketNuevo(ticket: {
-        id: string;
-        numero_ticket: string;
-        titulo: string;
-        prioridad: Prioridad;
-    }): Promise<void> {
-        try {
-            const staff = await prisma.usuario.findMany({
-                where: {
-                    rol: { in: [RolUsuario.TECNICO, RolUsuario.ADMINISTRADOR] },
-                    activo: true,
-                },
-                select: { id: true },
-            });
-
-            for (const miembro of staff) {
-                TicketService.notificar({
-                    ticket_id: ticket.id,
-                    destinatario_id: miembro.id,
-                    tipo: TipoNotificacion.CREACION_TICKET,
-                    titulo: `Nuevo ticket: ${ticket.numero_ticket}`,
-                    mensaje: `${ticket.titulo} — Prioridad ${ticket.prioridad}.`,
-                    // Un correo por ticket nuevo a todo el staff sería spam;
-                    // la campana y el socket cubren la urgencia.
-                    enviar_email: false,
-                });
-            }
-        } catch (error) {
-            log.error('Error notificando al staff sobre un ticket nuevo', error);
-        }
     }
 
     // ── Transiciones ──────────────────────────────────────────────────────────
 
     static async tomarTicket(ticketId: string, tecnicoId: string) {
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion('TOMAR', snapshot.estado, 'Solo se pueden tomar tickets en estado PENDIENTE');
 
@@ -404,18 +379,18 @@ export class TicketService {
                 a: ACCION_TICKET.TOMAR.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.ASIGNACION_TICKET,
+                titulo: `Ticket ${ticket.numero_ticket} — En atención`,
+                mensaje: 'Un técnico tomó tu ticket y comenzará la atención.',
+            });
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.ASIGNACION_TICKET,
-            titulo: `Ticket ${ticket.numero_ticket} — En atención`,
-            mensaje: 'Un técnico tomó tu ticket y comenzará la atención.',
-        });
 
         return ticket;
     }
@@ -426,7 +401,7 @@ export class TicketService {
             select: { id: true, nombre: true, rol: true, activo: true },
         });
 
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion(
                 'ASIGNAR',
@@ -457,35 +432,35 @@ export class TicketService {
                 a: ACCION_TICKET.ASIGNAR.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.ASIGNACION_TICKET,
+                titulo: `Ticket ${ticket.numero_ticket} — Técnico asignado`,
+                mensaje: 'Un técnico ha sido asignado a tu ticket y comenzará la atención pronto.',
+            });
+
+            if (ticket.tecnico_id) {
+                await avisar({
+                    ticket_id: ticket.id,
+                    destinatario_id: ticket.tecnico_id,
+                    tipo: TipoNotificacion.ASIGNACION_TICKET,
+                    titulo: `Nuevo ticket asignado: ${ticket.numero_ticket}`,
+                    mensaje: `Se te asignó el ticket "${ticket.titulo}". Revísalo en el panel.`,
+                    enviar_email: true,
+                });
+            }
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.ASIGNACION_TICKET,
-            titulo: `Ticket ${ticket.numero_ticket} — Técnico asignado`,
-            mensaje: 'Un técnico ha sido asignado a tu ticket y comenzará la atención pronto.',
-        });
-
-        if (ticket.tecnico_id) {
-            TicketService.notificar({
-                ticket_id: ticket.id,
-                destinatario_id: ticket.tecnico_id,
-                tipo: TipoNotificacion.ASIGNACION_TICKET,
-                titulo: `Nuevo ticket asignado: ${ticket.numero_ticket}`,
-                mensaje: `Se te asignó el ticket "${ticket.titulo}". Revísalo en el panel.`,
-                enviar_email: true,
-            });
-        }
 
         return ticket;
     }
 
     static async iniciarTrabajo(ticketId: string, tecnicoId: string) {
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion(
                 'INICIAR',
@@ -509,25 +484,25 @@ export class TicketService {
                 a: ACCION_TICKET.INICIAR.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.CAMBIO_ESTADO,
+                titulo: `Ticket ${ticket.numero_ticket} — Atención iniciada`,
+                mensaje: 'El técnico inició la atención de tu ticket.',
+                enviar_email: false,
+            });
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.CAMBIO_ESTADO,
-            titulo: `Ticket ${ticket.numero_ticket} — Atención iniciada`,
-            mensaje: 'El técnico inició la atención de tu ticket.',
-            enviar_email: false,
-        });
 
         return ticket;
     }
 
     static async ponerEnEspera(ticketId: string, tecnicoId: string, motivo: string) {
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion(
                 'PONER_EN_ESPERA',
@@ -548,25 +523,25 @@ export class TicketService {
                 a: ACCION_TICKET.PONER_EN_ESPERA.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.CAMBIO_ESTADO,
+                titulo: `Ticket ${ticket.numero_ticket} — En espera`,
+                mensaje: `Tu ticket está en espera. Motivo: ${motivo}`,
+                enviar_email: true,
+            });
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.CAMBIO_ESTADO,
-            titulo: `Ticket ${ticket.numero_ticket} — En espera`,
-            mensaje: `Tu ticket está en espera. Motivo: ${motivo}`,
-            enviar_email: true,
-        });
 
         return ticket;
     }
 
     static async reanudar(ticketId: string, tecnicoId: string) {
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion('REANUDAR', snapshot.estado, 'Solo se pueden reanudar tickets EN_ESPERA');
             if (snapshot.tecnico_id !== tecnicoId) {
@@ -583,25 +558,25 @@ export class TicketService {
                 a: ACCION_TICKET.REANUDAR.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.CAMBIO_ESTADO,
+                titulo: `Ticket ${ticket.numero_ticket} — Reanudado`,
+                mensaje: 'La atención de tu ticket fue reanudada.',
+                enviar_email: false,
+            });
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.CAMBIO_ESTADO,
-            titulo: `Ticket ${ticket.numero_ticket} — Reanudado`,
-            mensaje: 'La atención de tu ticket fue reanudada.',
-            enviar_email: false,
-        });
 
         return ticket;
     }
 
     static async resolverTicket(ticketId: string, tecnicoId: string, data: ResolverTicketInput) {
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion('RESOLVER', snapshot.estado, 'Solo se pueden resolver tickets en estado EN_PROGRESO');
             if (snapshot.tecnico_id !== tecnicoId) {
@@ -637,19 +612,19 @@ export class TicketService {
                 a: ACCION_TICKET.RESOLVER.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.RESOLUCION_TICKET,
+                titulo: `Ticket ${ticket.numero_ticket} — Resuelto ✓`,
+                mensaje: 'Tu ticket fue resuelto. Por favor evalúa la atención recibida para cerrarlo.',
+                enviar_email: true,
+            });
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.RESOLUCION_TICKET,
-            titulo: `Ticket ${ticket.numero_ticket} — Resuelto ✓`,
-            mensaje: 'Tu ticket fue resuelto. Por favor evalúa la atención recibida para cerrarlo.',
-            enviar_email: true,
-        });
 
         return ticket;
     }
@@ -660,7 +635,7 @@ export class TicketService {
         calificacion: number,
         comentario?: string
     ) {
-        const { ticket, evaluacion } = await prisma.$transaction(async (tx) => {
+        const { ticket, evaluacion } = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion('CERRAR', snapshot.estado, 'Solo se pueden evaluar tickets en estado RESUELTO');
             if (snapshot.solicitante_id !== solicitanteId) {
@@ -688,21 +663,21 @@ export class TicketService {
                 a: ACCION_TICKET.CERRAR.hacia,
             });
 
-            return { ticket: await TicketService.recargar(tx, ticketId), evaluacion: evaluacionCreada };
+            const ticket = await TicketService.recargar(tx, ticketId);
+            if (ticket.tecnico_id) {
+                await avisar({
+                    ticket_id: ticket.id,
+                    destinatario_id: ticket.tecnico_id,
+                    tipo: TipoNotificacion.CIERRE_TICKET,
+                    titulo: `Ticket ${ticket.numero_ticket} — Evaluado y cerrado`,
+                    mensaje: `El solicitante evaluó tu atención con ${calificacion}/5 estrellas.`,
+                    enviar_email: false,
+                });
+            }
+            return { ticket, evaluacion: evaluacionCreada };
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        if (ticket.tecnico_id) {
-            TicketService.notificar({
-                ticket_id: ticket.id,
-                destinatario_id: ticket.tecnico_id,
-                tipo: TipoNotificacion.CIERRE_TICKET,
-                titulo: `Ticket ${ticket.numero_ticket} — Evaluado y cerrado`,
-                mensaje: `El solicitante evaluó tu atención con ${calificacion}/5 estrellas.`,
-                enviar_email: false,
-            });
-        }
 
         return { ticket, evaluacion };
     }
@@ -713,7 +688,7 @@ export class TicketService {
         usuarioRol: RolUsuario,
         motivo: string
     ) {
-        const ticket = await prisma.$transaction(async (tx) => {
+        const ticket = await transaccionConAvisos(async (tx, avisar) => {
             const snapshot = await TicketService.cargarSnapshot(tx, ticketId);
             TicketService.exigirAccion(
                 'CANCELAR',
@@ -740,30 +715,30 @@ export class TicketService {
                 a: ACCION_TICKET.CANCELAR.hacia,
             });
 
-            return TicketService.recargar(tx, ticketId);
+            const ticket = await TicketService.recargar(tx, ticketId);
+            await avisar({
+                ticket_id: ticket.id,
+                destinatario_id: ticket.solicitante_id,
+                tipo: TipoNotificacion.CAMBIO_ESTADO,
+                titulo: `Ticket ${ticket.numero_ticket} — Cancelado`,
+                mensaje: `Tu ticket fue cancelado. Motivo: ${motivo}`,
+                enviar_email: true,
+            });
+
+            if (ticket.tecnico_id) {
+                await avisar({
+                    ticket_id: ticket.id,
+                    destinatario_id: ticket.tecnico_id,
+                    tipo: TipoNotificacion.CAMBIO_ESTADO,
+                    titulo: `Ticket cancelado: ${ticket.numero_ticket}`,
+                    mensaje: `El ticket "${ticket.titulo}" que tenías asignado ha sido cancelado por administración.`,
+                    enviar_email: false,
+                });
+            }
+            return ticket;
         });
 
         emitirTicketActualizado(TicketService.buildSocketPayload(ticket));
-
-        TicketService.notificar({
-            ticket_id: ticket.id,
-            destinatario_id: ticket.solicitante_id,
-            tipo: TipoNotificacion.CAMBIO_ESTADO,
-            titulo: `Ticket ${ticket.numero_ticket} — Cancelado`,
-            mensaje: `Tu ticket fue cancelado. Motivo: ${motivo}`,
-            enviar_email: true,
-        });
-
-        if (ticket.tecnico_id) {
-            TicketService.notificar({
-                ticket_id: ticket.id,
-                destinatario_id: ticket.tecnico_id,
-                tipo: TipoNotificacion.CAMBIO_ESTADO,
-                titulo: `Ticket cancelado: ${ticket.numero_ticket}`,
-                mensaje: `El ticket "${ticket.titulo}" que tenías asignado ha sido cancelado por administración.`,
-                enviar_email: false,
-            });
-        }
 
         return ticket;
     }

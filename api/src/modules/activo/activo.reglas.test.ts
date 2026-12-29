@@ -3,7 +3,7 @@ const { db } = vi.hoisted(() => {
     process.env.JWT_SECRET = 'secreto-solo-para-pruebas-0123456789abcdef';
     const modelo = () => ({ findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), count: vi.fn() });
     const db = {
-        activo: modelo(), mantenimiento: modelo(), ticket: modelo(),
+        activo: modelo(), mantenimiento: modelo(), ticket: modelo(), notificacion: { create: vi.fn() },
         $transaction: vi.fn(),
     };
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));
@@ -34,6 +34,7 @@ beforeEach(() => {
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));
     db.activo.updateMany.mockResolvedValue({ count: 1 });
     db.ticket.count.mockResolvedValue(0);
+    db.notificacion.create.mockResolvedValue({ id: 'n1', fecha_creacion: new Date() });
 });
 
 describe('PATCH de activos', () => {

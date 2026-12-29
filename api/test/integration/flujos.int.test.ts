@@ -16,6 +16,7 @@ process.env.REDIS_URL = redis.toString();
 
 const { default: app } = await import('../../src/app.js');
 const { default: prisma } = await import('#shared/config/prisma.js');
+const { transaccionConAvisos } = await import('#modules/notificacion/notificacion.transaccion.js');
 const { emailQueue } = await import('#shared/config/queue.config.js');
 const { inicializarSocketServer } = await import('#shared/sockets/socketServer.js');
 
@@ -93,6 +94,23 @@ describe('flujos principales', () => {
         const res = await Promise.all(Array.from({ length: 10 }, () => llamar('POST', '/tickets', nuevoTicket())));
         expect(res.map((r) => r.status)).toEqual(Array(10).fill(201));
         expect(new Set(res.map((r) => r.cuerpo.data.numero_ticket)).size).toBe(10);
+    });
+
+    it('revierte el cambio si no puede guardar su notificación', async () => {
+        const nombre = `Revertida ${sufijo}`;
+        await expect(
+            transaccionConAvisos(async (tx, avisar) => {
+                await tx.area.create({ data: { nombre } });
+                await avisar({
+                    ticket_id: randomUUID(), // no existe: viola la clave foránea
+                    destinatario_id: tecnicoId,
+                    tipo: 'CAMBIO_ESTADO',
+                    titulo: 'x',
+                    mensaje: 'x',
+                });
+            })
+        ).rejects.toThrow();
+        expect(await prisma.area.count({ where: { nombre } })).toBe(0);
     });
 
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {

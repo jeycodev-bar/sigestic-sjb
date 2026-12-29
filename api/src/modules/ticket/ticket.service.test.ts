@@ -13,7 +13,7 @@ vi.mock('#shared/sockets/socketEmitter.js', () => ({
 }));
 
 vi.mock('#modules/notificacion/notificacion.service.js', () => ({
-    NotificacionService: { emitir: vi.fn() },
+    NotificacionService: { registrar: vi.fn(), despachar: vi.fn() },
 }));
 
 vi.mock('#shared/utils/logger.util.js', () => ({
@@ -101,7 +101,7 @@ beforeEach(() => {
     prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.seguimientoTicket.create.mockResolvedValue({});
     prismaMock.usuario.findMany.mockResolvedValue([]);
-    vi.mocked(NotificacionService.emitir).mockResolvedValue(undefined);
+    vi.mocked(NotificacionService.registrar).mockResolvedValue({ id: 'n1' } as never);
 });
 
 afterEach(() => {
@@ -154,7 +154,7 @@ describe('TicketService.tomarTicket', () => {
 
         await expect(TicketService.tomarTicket('t1', 'tec-1')).rejects.toMatchObject({ name: 'ConflictError' });
         expect(prismaMock.seguimientoTicket.create).not.toHaveBeenCalled();
-        expect(NotificacionService.emitir).not.toHaveBeenCalled();
+        expect(NotificacionService.registrar).not.toHaveBeenCalled();
         expect(emitirTicketActualizado).not.toHaveBeenCalled();
     });
 
@@ -288,7 +288,7 @@ describe('TicketService.iniciarTrabajo', () => {
                 data: { estado: EstadoTicket.EN_PROGRESO, fecha_inicio_atencion: expect.any(Date) },
             })
         );
-        expect(NotificacionService.emitir).toHaveBeenCalledWith(expect.objectContaining({ enviar_email: false }));
+        expect(NotificacionService.registrar).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ enviar_email: false }));
     });
 });
 
@@ -454,7 +454,7 @@ describe('TicketService.cerrarYEvaluar', () => {
 
         expect(ticket.estado).toBe(EstadoTicket.CERRADO);
         expect(evaluacion.calificacion).toBe(4);
-        expect(NotificacionService.emitir).toHaveBeenCalledWith(
+        expect(NotificacionService.registrar).toHaveBeenCalledWith(expect.anything(),
             expect.objectContaining({ destinatario_id: 'tec-1', mensaje: expect.stringContaining('4/5') })
         );
     });
@@ -499,7 +499,7 @@ describe('TicketService.cancelarTicket', () => {
         const resultado = await TicketService.cancelarTicket('t1', 'admin-1', RolUsuario.ADMINISTRADOR, 'Duplicado de otro ticket');
 
         expect(resultado.estado).toBe(EstadoTicket.CANCELADO);
-        expect(NotificacionService.emitir).toHaveBeenCalledTimes(2);
+        expect(NotificacionService.registrar).toHaveBeenCalledTimes(2);
     });
 
     it('cancelar y resolver a la vez: solo prevalece una de las dos operaciones', async () => {
