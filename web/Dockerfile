@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY api/package.json api/
 COPY web/package.json web/
+COPY packages packages
 RUN pnpm install --frozen-lockfile --filter web
 COPY web web
 # Vacío: la web y la API comparten origen (nginx hace de proxy)
