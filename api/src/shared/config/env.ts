@@ -15,6 +15,9 @@ const envSchema = z.object({
     // URL del Frontend (Soluciona el error en socketServer.ts)
     FRONTEND_URL: z.url('FRONTEND_URL debe ser una URL válida').default('http://localhost:5173'),
 
+    // Proxies inversos delante de la API (nginx, balanceador)
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
     // Colas (Redis)
     REDIS_URL: z.url('REDIS_URL debe ser una URL válida').default('redis://localhost:6379'),
 

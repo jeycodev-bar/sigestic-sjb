@@ -1,44 +1,45 @@
 // api/src/shared/middlewares/upload.middleware.ts
 import multer from 'multer';
 import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
-import type { Request } from 'express';
+import type { Request, Response, NextFunction, RequestHandler } from 'express';
+import { ValidationError } from '#shared/errors/index.js';
 
-// Crear carpetas si no existen
-['uploads/', 'uploads/activos/', 'uploads/adjuntos/'].forEach((dir) => {
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+const DIRECTORIO = 'uploads/activos';
+fs.mkdirSync(DIRECTORIO, { recursive: true });
+
+// El tipo se deduce de los primeros bytes: el nombre y el Content-Type
+// los decide el cliente y no son confiables.
+function detectarExtension(b: Buffer): 'jpg' | 'png' | 'webp' | null {
+    if (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'jpg';
+    if (b.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'png';
+    if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+    return null;
+}
+
+const recibir = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5, parts: 6 },
 });
 
-const storage = multer.diskStorage({
-    destination: (_req: Request, file, cb) => {
-        const destino = file.mimetype.startsWith('image/')
-            ? 'uploads/activos/'
-            : 'uploads/adjuntos/';
-        cb(null, destino);
-    },
-    filename: (_req: Request, file, cb) => {
-        const ext = path.extname(file.originalname).toLowerCase();
-        const nombre = `${crypto.randomUUID()}${ext}`;
-        cb(null, nombre);
-    },
-});
-
-const fileFilter = (
-    _req: Request,
-    file: Express.Multer.File,
-    cb: multer.FileFilterCallback
-) => {
-    const permitidos = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-    if (permitidos.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(new Error('Tipo de archivo no permitido. Use JPG, PNG, WebP o PDF.'));
+async function guardar(req: Request, _res: Response, next: NextFunction): Promise<void> {
+    try {
+        if (!req.file) {
+            next();
+            return;
+        }
+        const extension = detectarExtension(req.file.buffer);
+        if (!extension) {
+            next(new ValidationError('Tipo de archivo no permitido. Use JPG, PNG o WebP.'));
+            return;
+        }
+        const ruta = `${DIRECTORIO}/${crypto.randomUUID()}.${extension}`;
+        await fs.promises.writeFile(ruta, req.file.buffer, { flag: 'wx' });
+        req.file.path = ruta;
+        next();
+    } catch (error) {
+        next(error);
     }
-};
+}
 
-export const uploadMiddleware = multer({
-    storage,
-    fileFilter,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
-});
+export const subirImagenUnica = (campo: string): RequestHandler[] => [recibir.single(campo), guardar];

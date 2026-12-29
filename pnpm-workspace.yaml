@@ -7,3 +7,6 @@ onlyBuiltDependencies:
   - bcrypt
   - esbuild
   - prisma
+
+# No instalar versiones publicadas hace menos de 14 días
+minimumReleaseAge: 20160

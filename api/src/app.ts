@@ -2,6 +2,12 @@
 import express from 'express';
 import type { Application, Request, Response } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import { registrarPeticion } from '#shared/middlewares/peticion.middleware.js';
+import { verificarDependencias } from '#shared/utils/salud.util.js';
+import { env } from '#shared/config/env.js';
+import { limitarPeticiones } from '#shared/middlewares/rateLimit.middleware.js';
+import { exigirFirma, firmarRuta } from '#shared/utils/archivoFirmado.util.js';
 
 import { errorHandler } from '#shared/middlewares/errorHandler.middleware.js';
 import activoRoutes from '#modules/activo/activo.routes.js';
@@ -17,30 +23,38 @@ import notificacionRoutes from '#modules/notificacion/notificacion.routes.js';
 
 const app: Application = express();
 
-// ==============================================================================================================
-// Detalle importante para producción — trust proxy
-// Si este backend corre detrás de un reverse proxy (nginx, un load balancer, o un servicio como Render/Railway
-// que inyecta X-Forwarded-For), req.ip por defecto devuelve la IP del proxy, no la del cliente real —
-// inutilizando el límite por IP (todos los intentos parecerían venir de la misma IP: la del proxy).
-// Cuando se llegue a ese despliegue, en app.ts necesitaremos habilitar:
-// app.set('trust proxy', 1); // o el número de saltos de proxy exactos
-// No lo agregamos ahora porque en desarrollo local no aplica y hacerlo sin conocer la topología real del
-// despliegue podría introducir un problema de spoofing de IP si se configura mal (trust proxy mal puesto
-// permite que un cliente falsifique su IP vía el header X-Forwarded-For). Se deja anotado para cuando
-// se defina el entorno de producción.
-// ==============================================================================================================
 
-app.use(cors());
+// Número de proxies inversos delante de la API (0 = ninguno)
+app.set('trust proxy', env.TRUST_PROXY);
+app.use(registrarPeticion);
+
+// Toda respuesta JSON entrega las imágenes con URL firmada
+app.set('json replacer', (clave: string, valor: unknown) =>
+    clave === 'imagen_url' && typeof valor === 'string' && valor.startsWith('/uploads/')
+        ? firmarRuta(valor)
+        : valor
+);
+
+// cross-origin: el frontend (otro origen) debe poder mostrar las imágenes
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(cors({ origin: new URL(env.FRONTEND_URL).origin }));
+app.use('/api', limitarPeticiones);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', exigirFirma, express.static('uploads'));
 
 app.get('/api/v1/health', (req: Request, res: Response) => {
     res.status(200).json({
         success: true,
-        message: 'API de SIGESTIC funcionando correctamente',
+        message: 'API de SIGETIC funcionando correctamente',
         timestamp: new Date().toISOString()
     });
+});
+
+// Disponibilidad: ¿responden las dependencias?
+app.get('/api/v1/health/ready', async (_req: Request, res: Response) => {
+    const { listo, ...dependencias } = await verificarDependencias();
+    res.status(listo ? 200 : 503).json({ success: listo, data: dependencias });
 });
 
 // Rutas principales

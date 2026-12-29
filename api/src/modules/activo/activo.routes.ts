@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { ActivoController } from './activo.controller.js';
 import { AuthMiddleware } from '#shared/middlewares/auth.middleware.js';
 import { validate } from '#shared/middlewares/validate.middleware.js';
-import { uploadMiddleware } from '#shared/middlewares/upload.middleware.js';
+import { subirImagenUnica } from '#shared/middlewares/upload.middleware.js';
 import { RolUsuario } from '#generated/prisma/index.js';
 import {
     crearActivoSchema,
@@ -93,7 +93,7 @@ router.patch(
 router.post(
     '/:id/imagen',
     soloTecnicoOAdmin,
-    uploadMiddleware.single('imagen'),
+    ...subirImagenUnica('imagen'),
     ActivoController.subirImagen
 );
 

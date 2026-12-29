@@ -16,7 +16,8 @@ const adapter = new PrismaPg(pool);
 // 3. Instanciamos Prisma pasándole el adaptador (cliente base de Prisma)
 const prisma = new PrismaClient({
     adapter,
-    log: ['query', 'info', 'warn', 'error'],
+    // Las consultas solo se imprimen en desarrollo
+    log: env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['warn', 'error'],
 });
 
 export default prisma;

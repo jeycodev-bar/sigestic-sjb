@@ -1,4 +1,5 @@
 // web/src/config/axios.ts
+import { API_URL } from './env';
 import axios, { type AxiosError } from 'axios';
 import { toast } from 'sonner';
 
@@ -10,7 +11,6 @@ interface CuerpoErrorApi {
 }
 
 // La URL base. Lo ideal es usar variables de entorno en producción.
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
 
 export const api = axios.create({
     baseURL: API_URL,

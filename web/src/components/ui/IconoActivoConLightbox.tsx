@@ -1,9 +1,9 @@
 // web/src/components/ui/IconoActivoConLightbox.tsx
+import { API_ORIGIN as API_BASE } from '../../config/env';
 import { useState } from 'react';
 import { ZoomIn } from 'lucide-react';
 import { Lightbox } from './Lightbox';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export interface ActivoIconoMinimo {
     id: string;
