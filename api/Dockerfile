@@ -8,6 +8,7 @@ FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY api/package.json api/
 COPY web/package.json web/
+COPY packages packages
 RUN pnpm install --frozen-lockfile --filter api
 COPY api api
 # URL ficticia: generate y build no se conectan a la base

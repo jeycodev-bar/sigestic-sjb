@@ -1,0 +1,8 @@
+{
+  "name": "@sigetic/contratos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tipos compartidos entre la API y la web. Solo declaraciones: no genera código.",
+  "types": "./index.d.ts",
+  "exports": { ".": { "types": "./index.d.ts" } }
+}

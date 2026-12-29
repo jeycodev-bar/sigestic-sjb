@@ -1,4 +1,5 @@
 // web/src/features/inventario/api/inventario.api.ts
+import type { EstadoActivo } from '@sigetic/contratos';
 import { api } from '../../../config/axios';
 import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
 import type { PaginatedResult } from '../../../utils/api-pagination.util';
@@ -11,9 +12,10 @@ import type { ApiResponse } from '../../../types';
 import type { EstadoTicket, Prioridad } from '../../tickets/api/tickets.api';
 import type { TipoMantenimiento, EstadoMantenimiento } from '../../mantenimientos/api/mantenimiento.api';
 
+export type { EstadoActivo };
+
 // inventario es el dueño de estas entidades. Cualquier otro feature
 // (catalogos, dashboard) las importa desde aquí.
-export type EstadoActivo = 'OPERATIVO' | 'EN_MANTENIMIENTO' | 'DE_BAJA' | 'EN_ALMACEN';
 
 export interface Activo {
     id: string;

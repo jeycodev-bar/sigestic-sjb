@@ -1,3 +1,6 @@
+import type { PayloadNotificacion, PayloadTicketActualizado, PayloadMantenimientoActualizado, TipoNotificacion } from '@sigetic/contratos';
+
+export type { PayloadNotificacion, PayloadTicketActualizado, PayloadMantenimientoActualizado, TipoNotificacion };
 // web/src/config/socketEvents.ts
 /**
  * Constantes de runtime compartidas con el backend.
@@ -24,48 +27,6 @@ export const EVENTOS_CLIENTE = {
 // Debe reflejar EXACTAMENTE el enum TipoNotificacion de api/prisma/schema.prisma.
 // Sin fallback a `string` — así TypeScript fuerza a actualizar esto si el
 // enum de Prisma cambia, en vez de fallar en silencio en runtime.
-export type TipoNotificacion =
-    | 'CREACION_TICKET'
-    | 'ASIGNACION_TICKET'
-    | 'CAMBIO_ESTADO'
-    | 'COMENTARIO_PUBLICO'
-    | 'RESOLUCION_TICKET'
-    | 'CIERRE_TICKET'
-    | 'MANTENIMIENTO_PROXIMO'
-    | 'MANTENIMIENTO_ASIGNADO'      // ← NUEVO
-    | 'MANTENIMIENTO_COMPLETADO';   // ← NUEVO
-
-export interface PayloadNotificacion {
-    id: string;
-    tipo: TipoNotificacion;
-    titulo: string;
-    mensaje: string;
-    ticketId: string | null;         // ← ahora nullable
-    mantenimientoId: string | null;  // ← NUEVO
-    timestamp: string;
-    leida: boolean;
-}
-
-export interface PayloadTicketActualizado {
-    ticketId: string;
-    numeroTicket: string;
-    titulo: string;
-    estado: string;
-    prioridad: string;
-    tecnicoId: string | null;
-    solicitanteId: string;
-    areaId: string;
-    timestamp: string;
-}
-
-export interface PayloadMantenimientoActualizado {
-    mantenimientoId: string;
-    activoId: string;
-    tecnicoId: string;
-    estado: string;
-    fechaRealizada: string | null;
-    timestamp: string;
-}
 
 // ── Contratos de Eventos Socket.IO ────────────────────────────────────────────
 

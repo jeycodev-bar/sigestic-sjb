@@ -1,3 +1,6 @@
+import type { RolUsuario } from '@sigetic/contratos';
+
+export type { RolUsuario };
 // web/src/types/index.ts
 
 //-----------TIPOS PARA LA PAGINACIÓN
@@ -52,4 +55,3 @@ export type ApiResponse<T = unknown> =
  * Mantenimiento, etc., que sí tienen un feature responsable de su ciclo
  * de vida completo, RolUsuario no pertenece a ningún dominio transaccional.
  */
-export type RolUsuario = 'ADMINISTRADOR' | 'TECNICO' | 'SOLICITANTE';

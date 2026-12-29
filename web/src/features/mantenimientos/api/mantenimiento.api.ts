@@ -1,14 +1,15 @@
 // web/src/features/mantenimientos/api/mantenimiento.api.ts
+import type { TipoMantenimiento, EstadoMantenimiento } from '@sigetic/contratos';
 import { api } from '../../../config/axios';
 import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
 import type { PaginatedResult } from '../../../utils/api-pagination.util';
 import type { ApiResponse } from '../../../types';
+
+export type { TipoMantenimiento, EstadoMantenimiento };
 // import type { EstadoActivo } from '../../inventario/api/inventario.api';
 
 // mantenimientos es el dueño de estas entidades. Cualquier otro feature
 // (inventario, dashboard) las importa desde aquí.
-export type TipoMantenimiento = 'PREVENTIVO' | 'CORRECTIVO';
-export type EstadoMantenimiento = 'PROGRAMADO' | 'EN_EJECUCION' | 'FINALIZADO' | 'CANCELADO';
 
 export interface Mantenimiento {
     id: string;
