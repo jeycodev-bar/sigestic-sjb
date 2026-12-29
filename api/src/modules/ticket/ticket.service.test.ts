@@ -622,16 +622,16 @@ describe('TicketService.crearTicket', () => {
 describe('TicketService.vincularActivo', () => {
     it.each([EstadoTicket.CERRADO, EstadoTicket.CANCELADO])('rechaza modificar un ticket %s', async (estado) => {
         prismaMock.ticket.findUnique.mockResolvedValue(snapshot({ estado }));
-        await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1')).rejects.toMatchObject({ name: 'InvalidStateError' });
+        await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1', 'ADMINISTRADOR')).rejects.toMatchObject({ name: 'InvalidStateError' });
     });
 
     it('lanza NotFoundError si el equipo no existe y InvalidStateError si está de baja', async () => {
         prismaMock.ticket.findUnique.mockResolvedValue(snapshot());
         prismaMock.activo.findUnique.mockResolvedValue(null);
-        await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1')).rejects.toMatchObject({ name: 'NotFoundError' });
+        await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1', 'ADMINISTRADOR')).rejects.toMatchObject({ name: 'NotFoundError' });
 
         prismaMock.activo.findUnique.mockResolvedValue({ id: 'act-1', estado: EstadoActivo.DE_BAJA });
-        await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1')).rejects.toMatchObject({ name: 'InvalidStateError' });
+        await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1', 'ADMINISTRADOR')).rejects.toMatchObject({ name: 'InvalidStateError' });
     });
 
     it('vincula un equipo operativo y deja un seguimiento interno', async () => {
@@ -639,7 +639,7 @@ describe('TicketService.vincularActivo', () => {
         prismaMock.activo.findUnique.mockResolvedValue({ id: 'act-1', estado: EstadoActivo.OPERATIVO });
         prismaMock.ticket.findUniqueOrThrow.mockResolvedValue(ticketCompleto());
 
-        await TicketService.vincularActivo('t1', 'act-1', 'tec-1');
+        await TicketService.vincularActivo('t1', 'act-1', 'tec-1', 'ADMINISTRADOR');
 
         expect(prismaMock.ticket.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { activo_id: 'act-1' } }));
         expect(prismaMock.seguimientoTicket.create).toHaveBeenCalledWith({
@@ -651,7 +651,7 @@ describe('TicketService.vincularActivo', () => {
         prismaMock.ticket.findUnique.mockResolvedValue(snapshot());
         prismaMock.ticket.findUniqueOrThrow.mockResolvedValue(ticketCompleto());
 
-        await TicketService.vincularActivo('t1', null, 'tec-1');
+        await TicketService.vincularActivo('t1', null, 'tec-1', 'ADMINISTRADOR');
 
         expect(prismaMock.activo.findUnique).not.toHaveBeenCalled();
         expect(prismaMock.ticket.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { activo_id: null } }));
@@ -662,7 +662,7 @@ describe('TicketService.vincularActivo', () => {
 describe('TicketService.agregarComentario', () => {
     it('rechaza comentar en un ticket cerrado o cancelado', async () => {
         prismaMock.ticket.findUnique.mockResolvedValue({ id: 't1', estado: EstadoTicket.CERRADO });
-        await expect(TicketService.agregarComentario('t1', { comentario: 'Hola', es_publico: false, usuario_id: 'tec-1' }))
+        await expect(TicketService.agregarComentario('t1', { comentario: 'Hola', es_publico: false, usuario_id: 'tec-1', usuario_rol: 'ADMINISTRADOR' }))
             .rejects.toMatchObject({ name: 'InvalidStateError' });
     });
 });

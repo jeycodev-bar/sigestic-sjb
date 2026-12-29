@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import { createServer } from 'http';
 import app from './app.js';
+import { reencolarPendientes } from '#shared/workers/email.reconciliador.js';
 import prisma from '#shared/config/prisma.js';
 import { env } from '#shared/config/env.js';
 import { inicializarSocketServer } from '#shared/sockets/socketServer.js';
@@ -31,7 +32,18 @@ const startServer = () => {
             registrarHandlers(io, socket);
         });
 
+        // Solo con SMTP configurado: sin él no hay nada que enviar
+        const reconciliar = () => {
+            if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) return;
+            reencolarPendientes().catch((error: unknown) => {
+                log.error('No se pudieron reencolar los correos pendientes', error);
+            });
+        };
+        const reconciliador = setInterval(reconciliar, 5 * 60_000);
+        reconciliar();
+
         const shutdownAsync = async () => {
+            clearInterval(reconciliador);
             log.info('Cerrando servidor de forma segura...');
             // Plazo máximo: ante una dependencia colgada se sale igualmente
             setTimeout(() => { process.exit(1); }, 10_000).unref();

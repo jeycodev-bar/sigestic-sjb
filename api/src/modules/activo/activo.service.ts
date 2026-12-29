@@ -1,9 +1,10 @@
 // api/src/modules/activo/activo.service.ts
+import { validarCambioEstado } from './activo.estados.js';
 import type { Prisma } from '#generated/prisma/index.js';
 import prisma from '#shared/config/prisma.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
-import { NotFoundError, ConflictError, InvalidStateError, ForbiddenError } from '#shared/errors/index.js';
-import { EstadoActivo, RolUsuario, EstadoTicket } from '#generated/prisma/index.js';
+import { NotFoundError, ConflictError, InvalidStateError } from '#shared/errors/index.js';
+import { EstadoActivo, type RolUsuario, EstadoTicket } from '#generated/prisma/index.js';
 import fs from 'fs';
 import path from 'path';
 import type {
@@ -379,33 +380,8 @@ export class ActivoService {
         });
         if (!activo) throw new NotFoundError('Activo');
 
-        // La baja es definitiva: un bien dado de baja no vuelve al inventario
-        if (activo.estado === EstadoActivo.DE_BAJA) {
-            throw new InvalidStateError('El activo está de baja y ya no admite cambios de estado');
-        }
+        validarCambioEstado(activo.estado, dto.estado, usuarioRol);
 
-        // Reglas de negocio por estado y rol:
-        // TÉCNICO solo puede pasar a EN_MANTENIMIENTO y de vuelta a OPERATIVO.
-        // ADMIN puede cambiar a cualquier estado.
-        const transicionesPermitidas: Partial<Record<RolUsuario, EstadoActivo[]>> = {
-            [RolUsuario.TECNICO]: [
-                EstadoActivo.OPERATIVO,
-                EstadoActivo.EN_MANTENIMIENTO,
-            ],
-            [RolUsuario.ADMINISTRADOR]: [
-                EstadoActivo.OPERATIVO,
-                EstadoActivo.EN_MANTENIMIENTO,
-                EstadoActivo.EN_ALMACEN,
-                EstadoActivo.DE_BAJA,
-            ],
-        };
-
-        const permitidos = transicionesPermitidas[usuarioRol] ?? [];
-        if (!permitidos.includes(dto.estado)) {
-            throw new ForbiddenError(`Tu rol no tiene permiso para cambiar el activo al estado ${dto.estado}`);
-        }
-
-        // No dar de baja con tickets activos
         if (dto.estado === EstadoActivo.DE_BAJA) {
             const ticketsAbiertos = await prisma.ticket.count({
                 where: {
@@ -501,4 +477,4 @@ export class ActivoService {
             data: { imagen_url: null },
         });
     }
-}
+}

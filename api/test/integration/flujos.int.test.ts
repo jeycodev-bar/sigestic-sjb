@@ -109,6 +109,15 @@ describe('flujos principales', () => {
             solucion_aplicada: 'Se reconfiguró la dirección de red del equipo',
         });
         expect(fin.cuerpo.data.estado).toBe('RESUELTO');
+
+        // Otro técnico no puede ver ni comentar un ticket ajeno
+        const correo = `otro-${sufijo}@prueba.pe`;
+        await prisma.usuario.create({
+            data: { nombre: 'Otro', email: correo, password: await bcrypt.hash(clave, 4), rol: 'TECNICO' },
+        });
+        token = (await llamar('POST', '/auth/login', { email: correo, password: clave })).cuerpo.data.token;
+        expect((await llamar('GET', `/tickets/${id}`)).status).toBe(403);
+        expect((await llamar('POST', `/tickets/${id}/comentarios`, { comentario: 'Intruso' })).status).toBe(403);
         token = admin;
     });
 

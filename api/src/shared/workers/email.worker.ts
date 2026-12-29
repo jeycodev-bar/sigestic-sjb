@@ -2,7 +2,7 @@
 import { Worker } from 'bullmq';
 import type { Job } from 'bullmq'; // Import type-only
 import prisma from '#shared/config/prisma.js';
-import { redisConnection } from '#shared/config/redis.connection.js';
+import { redisConnection } from '#shared/config/queue.config.js';
 import type { EmailJobData } from '#shared/config/queue.config.js'; // Import type-only
 import { enviarCorreoSMTP } from '#shared/utils/mailer.util.js'; // Importamos con .js al final
 import { crearLogger } from '#shared/utils/logger.util.js';
@@ -19,9 +19,20 @@ export const emailWorker = new Worker<EmailJobData>(
                 where: { id: destinatario_id },
                 select: { email: true, nombre: true, activo: true },
             });
+            const previa = await prisma.notificacion.findUnique({
+                where: { id: notificacion_id },
+                select: { estado_email: true },
+            });
+            if (previa?.estado_email === 'ENVIADO') return; // no reenviar
 
             if (!usuario) throw new Error(`Usuario ${destinatario_id} no encontrado.`);
-            if (!usuario.activo) return; // Omitimos si está inactivo sin lanzar error
+            if (!usuario.activo) {
+                await prisma.notificacion.update({
+                    where: { id: notificacion_id },
+                    data: { estado_email: 'FALLIDO', error_mensaje: 'Destinatario inactivo' },
+                });
+                return;
+            } 
 
             // Enviamos el correo
             await enviarCorreoSMTP({
@@ -57,4 +68,4 @@ emailWorker.on('completed', (job: Job<EmailJobData>) => {
 emailWorker.on('failed', (job: Job<EmailJobData> | undefined, err: Error) => {
     // console.error(`[BullMQ] Fallo (Job ${job?.id}): ${err.message}`);
     log.error(`Fallo al enviar correo (Job ${job?.id ?? 'desconocido'})`, err);
-});
+});

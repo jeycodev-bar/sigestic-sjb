@@ -4,6 +4,7 @@ import { emailQueue } from '#shared/config/queue.config.js';
 import { emitirNotificacion } from '#shared/sockets/socketEmitter.js';
 import type { TipoNotificacion } from '#generated/prisma/index.js';
 import { AppError, NotFoundError } from '#shared/errors/index.js';
+import { idTrabajoCorreo } from '#shared/utils/correo.util.js';
 import { env } from '#shared/config/env.js';
 import { getPaginationParams } from '#shared/utils/pagination.util.js';
 
@@ -71,7 +72,7 @@ export class NotificacionService {
                     destinatario_id: data.destinatario_id,
                     titulo: data.titulo,
                     mensaje: data.mensaje,
-                });
+                }, { jobId: idTrabajoCorreo(notificacion.id) });
             } catch (error) {
                 console.error('[BullMQ] No se pudo encolar el email:', error);
             }
@@ -148,4 +149,4 @@ export class NotificacionService {
             data: { leida: true, fecha_lectura: new Date() },
         });
     }
-}
+}
