@@ -8,7 +8,7 @@ import {
 } from '#generated/prisma/index.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
 import { NotFoundError, ConflictError, InvalidStateError, ForbiddenError } from '#shared/errors/index.js';
-import { NotificacionService } from '#modules/notificacion/notificacion.service.js';
+import { transaccionConAvisos } from '#modules/notificacion/notificacion.transaccion.js';
 import { TipoNotificacion } from '#generated/prisma/index.js';
 import {
     emitirMantenimientoNuevo,
@@ -166,30 +166,33 @@ export class MantenimientoService {
             throw new ConflictError('Ya existe un mantenimiento activo para ese activo en esa fecha');
         }
 
-        const nuevoMantenimiento = await prisma.mantenimiento.create({
-            data: {
-                activo_id: data.activo_id,
-                tecnico_id: data.tecnico_id,
-                programado_por_id: programadoPorId,
-                tipo: data.tipo,
-                descripcion: data.descripcion,
-                fecha_programada: new Date(data.fecha_programada),
-                estado: EstadoMantenimiento.PROGRAMADO,
-                observaciones: data.observaciones ?? null,
-            },
-            include: INCLUDE_MANTENIMIENTO,
+        const nuevoMantenimiento = await transaccionConAvisos(async (tx, avisar) => {
+            const creado = await tx.mantenimiento.create({
+                data: {
+                    activo_id: data.activo_id,
+                    tecnico_id: data.tecnico_id,
+                    programado_por_id: programadoPorId,
+                    tipo: data.tipo,
+                    descripcion: data.descripcion,
+                    fecha_programada: new Date(data.fecha_programada),
+                    estado: EstadoMantenimiento.PROGRAMADO,
+                    observaciones: data.observaciones ?? null,
+                },
+                include: INCLUDE_MANTENIMIENTO,
+            });
+
+            await avisar({
+                mantenimiento_id: creado.id,
+                destinatario_id: creado.tecnico_id,
+                tipo: TipoNotificacion.MANTENIMIENTO_ASIGNADO,
+                titulo: 'Nuevo mantenimiento asignado',
+                mensaje: `Se te asignó un mantenimiento ${creado.tipo.toLowerCase()} para el equipo ${activo.codigo_patrimonial}, programado para ${new Date(data.fecha_programada).toLocaleDateString('es-PE')}.`,
+                enviar_email: true,
+            });
+            return creado;
         });
 
         emitirMantenimientoNuevo(nuevoMantenimiento.id);
-
-        void NotificacionService.emitir({
-            mantenimiento_id: nuevoMantenimiento.id,
-            destinatario_id: nuevoMantenimiento.tecnico_id,
-            tipo: TipoNotificacion.MANTENIMIENTO_ASIGNADO,
-            titulo: 'Nuevo mantenimiento asignado',
-            mensaje: `Se te asignó un mantenimiento ${nuevoMantenimiento.tipo.toLowerCase()} para el equipo ${activo.codigo_patrimonial}, programado para ${new Date(data.fecha_programada).toLocaleDateString('es-PE')}.`,
-            enviar_email: true,
-        }).catch(console.error);
 
         return nuevoMantenimiento;
     }
@@ -252,7 +255,7 @@ export class MantenimientoService {
             throw new ForbiddenError('Solo el técnico asignado puede modificar el estado de este mantenimiento');
         }
 
-        const resultado = await prisma.$transaction(async (tx) => {
+        const resultado = await transaccionConAvisos(async (tx, avisar) => {
             if (data.estado === EstadoMantenimiento.EN_EJECUCION) {
                 const { count } = await tx.activo.updateMany({
                     where: { id: mantenimiento.activo_id, estado: { not: EstadoActivo.DE_BAJA } },
@@ -276,7 +279,7 @@ export class MantenimientoService {
                 }
             }
 
-            return await tx.mantenimiento.update({
+            const actualizado = await tx.mantenimiento.update({
                 where: { id },
                 data: {
                     estado: data.estado,
@@ -287,6 +290,18 @@ export class MantenimientoService {
                 },
                 include: INCLUDE_MANTENIMIENTO,
             });
+
+            if (data.estado === EstadoMantenimiento.FINALIZADO) {
+                await avisar({
+                    mantenimiento_id: actualizado.id,
+                    destinatario_id: mantenimiento.programado_por_id,
+                    tipo: TipoNotificacion.MANTENIMIENTO_COMPLETADO,
+                    titulo: 'Mantenimiento completado',
+                    mensaje: `El mantenimiento ${mantenimiento.tipo.toLowerCase()} del equipo ${actualizado.activo.codigo_patrimonial} fue finalizado por ${actualizado.tecnico.nombre}.`,
+                    enviar_email: false,
+                });
+            }
+            return actualizado;
         });
 
         emitirMantenimientoActualizado({
@@ -297,16 +312,6 @@ export class MantenimientoService {
             timestamp: new Date().toISOString(),
         });
 
-        if (data.estado === EstadoMantenimiento.FINALIZADO) {
-            void NotificacionService.emitir({
-                mantenimiento_id: resultado.id,
-                destinatario_id: mantenimiento.programado_por_id,
-                tipo: TipoNotificacion.MANTENIMIENTO_COMPLETADO,
-                titulo: 'Mantenimiento completado',
-                mensaje: `El mantenimiento ${mantenimiento.tipo.toLowerCase()} del equipo ${resultado.activo.codigo_patrimonial} fue finalizado por ${resultado.tecnico.nombre}.`,
-                enviar_email: false,
-            }).catch(console.error);
-        }
 
         return resultado;
     }

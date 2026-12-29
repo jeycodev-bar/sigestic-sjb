@@ -2,12 +2,14 @@
 import prisma from '#shared/config/prisma.js';
 import { emailQueue } from '#shared/config/queue.config.js';
 import { emitirNotificacion } from '#shared/sockets/socketEmitter.js';
-import type { TipoNotificacion } from '#generated/prisma/index.js';
+import type { Notificacion, Prisma, TipoNotificacion } from '#generated/prisma/index.js';
+import { crearLogger } from '#shared/utils/logger.util.js';
 import { AppError, NotFoundError } from '#shared/errors/index.js';
 import { idTrabajoCorreo } from '#shared/utils/correo.util.js';
 import { env } from '#shared/config/env.js';
 import { getPaginationParams } from '#shared/utils/pagination.util.js';
 
+const log = crearLogger('Notificaciones');
 const SMTP_CONFIGURADO = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 
 export interface CrearNotificacionDTO {
@@ -27,22 +29,17 @@ export class NotificacionService {
      * Si WebSocket o BullMQ fallan, la notificación ya está en BD
      * y el usuario la verá en su próxima sesión.
      */
-    static async emitir(data: CrearNotificacionDTO): Promise<void> {
+    /** Guarda la notificación usando la transacción del cambio que la origina. */
+    static async registrar(tx: Prisma.TransactionClient, data: CrearNotificacionDTO): Promise<Notificacion> {
         if (!data.ticket_id && !data.mantenimiento_id) {
-            // Se mantiene como AppError genérico (no una subclase de dominio):
-            // esto no es un error de negocio del usuario ni de datos externos,
-            // es una violación de invariante del propio código llamador — un
-            // bug de programación (un servicio olvidó vincular la notificación
-            // a su entidad de origen). Un 500 puro es semánticamente correcto.
             throw new AppError(
                 'Toda notificación debe estar vinculada a un ticket o a un mantenimiento',
                 500
             );
         }
-
         const enviarEmail = data.enviar_email ?? true;
 
-        const notificacion = await prisma.notificacion.create({
+        return tx.notificacion.create({
             data: {
                 ...(data.ticket_id && { ticket_id: data.ticket_id }),
                 ...(data.mantenimiento_id && { mantenimiento_id: data.mantenimiento_id }),
@@ -51,46 +48,46 @@ export class NotificacionService {
                 titulo: data.titulo,
                 mensaje: data.mensaje,
                 enviar_email: enviarEmail,
+                ...(enviarEmail && !SMTP_CONFIGURADO && {
+                    estado_email: 'FALLIDO' as const,
+                    error_mensaje: 'SMTP no configurado en este entorno',
+                }),
             },
         });
+    }
 
-        emitirNotificacion(data.destinatario_id, {
-            id: notificacion.id,
-            tipo: notificacion.tipo,
-            titulo: notificacion.titulo,
-            mensaje: notificacion.mensaje,
-            ticketId: notificacion.ticket_id,
-            mantenimientoId: notificacion.mantenimiento_id,
-            timestamp: notificacion.fecha_creacion.toISOString(),
-            leida: false,
-        });
+    /** Aviso en vivo y correo. Llamar solo tras confirmar la transacción; nunca lanza. */
+    static async despachar(notificacion: Notificacion): Promise<void> {
+        try {
+            emitirNotificacion(notificacion.destinatario_id, {
+                id: notificacion.id,
+                tipo: notificacion.tipo,
+                titulo: notificacion.titulo,
+                mensaje: notificacion.mensaje,
+                ticketId: notificacion.ticket_id,
+                mantenimientoId: notificacion.mantenimiento_id,
+                timestamp: notificacion.fecha_creacion.toISOString(),
+                leida: false,
+            });
 
-        if (enviarEmail && SMTP_CONFIGURADO) {
-            try {
-                await emailQueue.add('enviar-correo', {
-                    notificacion_id: notificacion.id,
-                    destinatario_id: data.destinatario_id,
-                    titulo: data.titulo,
-                    mensaje: data.mensaje,
-                }, { jobId: idTrabajoCorreo(notificacion.id) });
-            } catch (error) {
-                console.error('[BullMQ] No se pudo encolar el email:', error);
+            if (notificacion.enviar_email && SMTP_CONFIGURADO) {
+                await emailQueue.add(
+                    'enviar-correo',
+                    {
+                        notificacion_id: notificacion.id,
+                        destinatario_id: notificacion.destinatario_id,
+                        titulo: notificacion.titulo,
+                        mensaje: notificacion.mensaje,
+                    },
+                    { jobId: idTrabajoCorreo(notificacion.id) }
+                );
             }
-        } else if (enviarEmail && !SMTP_CONFIGURADO) {
-            // Deja constancia en BD sin generar tráfico de cola inútil —
-            // así el campo estado_email sigue siendo veraz (no dice "ENVIADO"
-            // cuando en realidad nunca se intentó).
-            await prisma.notificacion.update({
-                where: { id: notificacion.id },
-                data: { estado_email: 'FALLIDO', error_mensaje: 'SMTP no configurado en este entorno' },
-            }).catch(console.error);
+        } catch (error) {
+            // El reconciliador reencola los correos que queden PENDIENTE
+            log.error(`No se pudo despachar la notificación ${notificacion.id}`, error);
         }
     }
 
-    /**
-     * Obtiene una página de notificaciones del usuario, junto al contador
-     * de no leídas — usado por la campana de notificaciones en el frontend.
-     */
     static async obtenerMisNotificaciones(usuarioId: string, page: number, limit: number) {
         const { skip, take } = getPaginationParams(page, limit);
 
@@ -149,4 +146,4 @@ export class NotificacionService {
             data: { leida: true, fecha_lectura: new Date() },
         });
     }
-}
+}
