@@ -1,5 +1,5 @@
 // web/src/features/tickets/api/tickets.api.ts
-import type { EstadoTicket, Prioridad, TipoAccion, ActivoEnTicket, Ticket, TicketBase, CrearTicketDTO as CreateTicketDTO, SeguimientoTicket, AdjuntoTicket, EvaluacionTicket, TicketDetalle, CierreTicket } from '@sigetic/contratos';
+import type { EstadoTicket, Prioridad, TipoAccion, ActivoEnTicket, Ticket, TicketBase, CrearTicketDTO as CreateTicketDTO, SeguimientoTicket, AdjuntoTicket, EvaluacionTicket, TicketDetalle, CierreTicket, ClasificarTicketDTO } from '@sigetic/contratos';
 import { api } from '../../../config/axios';
 import { buildQueryParams, fetchPaginated } from '../../../utils/api-pagination.util';
 import type { PaginatedResult } from '../../../utils/api-pagination.util';
@@ -48,6 +48,12 @@ export const TicketsAPI = {
 
     getById: async (id: string): Promise<TicketDetalle> => {
         const { data: response } = await api.get<ApiResponse<TicketDetalle>>(`/tickets/${id}`);
+        if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
+        return response.data;
+    },
+
+    clasificar: async ({ id, ...datos }: ClasificarTicketDTO & { id: string }): Promise<Ticket> => {
+        const { data: response } = await api.patch<ApiResponse<Ticket>>(`/tickets/${id}/clasificacion`, datos);
         if (!response.success || !response.data) throw new Error(response.error ?? 'Violación de contrato: Sin data');
         return response.data;
     },

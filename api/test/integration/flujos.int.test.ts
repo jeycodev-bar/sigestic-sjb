@@ -47,9 +47,9 @@ async function llamar(metodo: string, ruta: string, cuerpo?: object) {
 const nuevoTicket = () => ({
     titulo: 'Impresora sin conexión',
     descripcion: 'La impresora del área no responde desde la mañana',
-    prioridad: 'MEDIA',
+    impacto: 'MEDIO',
+    urgencia: 'ALTA',
     categoria_id: categoriaId,
-    area_id: areaId,
 });
 
 beforeAll(async () => {
@@ -111,6 +111,59 @@ describe('flujos principales', () => {
             })
         ).rejects.toThrow();
         expect(await prisma.area.count({ where: { nombre } })).toBe(0);
+    });
+
+    it('calcula la prioridad, registra a nombre de otro y permite reclasificar', async () => {
+        const solicitante = await prisma.usuario.create({
+            data: { nombre: 'Vecina', email: `sol-${sufijo}@prueba.pe`, password: 'x', rol: 'SOLICITANTE', area_id: areaId },
+        });
+        const res = await llamar('POST', '/tickets', {
+            ...nuevoTicket(), prioridad: 'BAJA', solicitante_id: solicitante.id, canal: 'TELEFONO',
+        });
+        expect(res.status).toBe(201);
+        const guardado = await prisma.ticket.findUniqueOrThrow({ where: { id: res.cuerpo.data.id } });
+        expect(guardado).toMatchObject({
+            prioridad: 'ALTA', // la enviada por el cliente se ignora
+            area_id: areaId, solicitante_id: solicitante.id, canal: 'TELEFONO', tipo: 'INCIDENTE',
+        });
+        expect(guardado.registrado_por_id).not.toBeNull();
+
+        const cambio = await llamar('PATCH', `/tickets/${guardado.id}/clasificacion`, {
+            tipo: 'INCIDENTE', impacto: 'ALTO', urgencia: 'ALTA', motivo: 'Afecta la atención al público',
+        });
+        expect(cambio.status).toBe(200);
+        expect((await prisma.ticket.findUniqueOrThrow({ where: { id: guardado.id } })).prioridad).toBe('CRITICA');
+    });
+
+    it('solo permite reclasificar al técnico asignado', async () => {
+        const admin = token;
+        const iniciarSesion = async (email: string) =>
+            (await llamar('POST', '/auth/login', { email, password: clave })).cuerpo.data.token;
+        const ajeno = `no-asignado-${sufijo}@prueba.pe`;
+        await prisma.usuario.create({
+            data: { nombre: 'No asignado', email: ajeno, password: await bcrypt.hash(clave, 4), rol: 'TECNICO' },
+        });
+
+        const { cuerpo } = await llamar('POST', '/tickets', nuevoTicket());
+        const id = cuerpo.data.id;
+        expect((await llamar('PATCH', `/tickets/${id}/asignar`, { tecnico_id: tecnicoId })).status).toBe(200);
+        const reclasificar = (impacto: string, urgencia: string) =>
+            llamar('PATCH', `/tickets/${id}/clasificacion`, {
+                tipo: 'INCIDENTE', impacto, urgencia, motivo: 'Comprobación de permisos',
+            });
+        const prioridad = async () => (await prisma.ticket.findUniqueOrThrow({ where: { id } })).prioridad;
+
+        try {
+            token = await iniciarSesion(ajeno);
+            expect((await reclasificar('BAJO', 'BAJA')).status).toBe(403);
+            expect(await prioridad()).toBe('ALTA'); // sin cambios
+
+            token = await iniciarSesion(`tecnico-${sufijo}@prueba.pe`);
+            expect((await reclasificar('ALTO', 'ALTA')).status).toBe(200);
+            expect(await prioridad()).toBe('CRITICA');
+        } finally {
+            token = admin;
+        }
     });
 
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {

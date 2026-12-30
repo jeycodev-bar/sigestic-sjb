@@ -4,7 +4,7 @@ import type * as C from '@sigetic/contratos';
 import type { z } from 'zod';
 import type * as P from '#generated/prisma/index.js';
 import type * as E from '#shared/sockets/eventos.js';
-import type { crearTicketSchema } from '#modules/ticket/ticket.schema.js';
+import type { crearTicketSchema, clasificarTicketSchema } from '#modules/ticket/ticket.schema.js';
 import type { TicketService } from '#modules/ticket/ticket.service.js';
 
 type Exigir<T extends true> = T;
@@ -35,6 +35,12 @@ export type VerificacionesDeContrato = [
     Exigir<Igual<C.PayloadMantenimientoActualizado, E.PayloadMantenimientoActualizado>>,
     Exigir<Igual<C.PayloadNotificacion['id' | 'titulo' | 'leida'], E.PayloadNotificacion['id' | 'titulo' | 'leida']>>,
     Exigir<Cumple<C.PayloadNotificacion, E.PayloadNotificacion>>,
+    Exigir<Igual<C.TipoTicket, P.TipoTicket>>,
+    Exigir<Igual<C.Impacto, P.Impacto>>,
+    Exigir<Igual<C.Urgencia, P.Urgencia>>,
+    Exigir<Igual<C.CanalTicket, P.CanalTicket>>,
+    Exigir<Igual<C.ClasificarTicketDTO, z.input<typeof clasificarTicketSchema>>>,
+    Exigir<Cumple<Respuesta<'clasificarTicket'>, C.Ticket>>,
     Exigir<Igual<C.CrearTicketDTO, z.input<typeof crearTicketSchema>>>,
     Exigir<Cumple<Respuesta<'crearTicket'>, C.TicketBase>>,
     Exigir<Cumple<Respuesta<'obtenerTodosLosTickets'>['data'][number], C.Ticket>>,

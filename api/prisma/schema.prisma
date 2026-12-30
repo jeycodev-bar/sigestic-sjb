@@ -58,6 +58,37 @@ enum Prioridad {
 }
 
 // Tipo de acción registrada en el historial de seguimiento
+enum TipoTicket {
+  INCIDENTE
+  SOLICITUD
+
+  @@map("tipo_ticket")
+}
+
+enum Impacto {
+  ALTO
+  MEDIO
+  BAJO
+
+  @@map("impacto")
+}
+
+enum Urgencia {
+  ALTA
+  MEDIA
+  BAJA
+
+  @@map("urgencia")
+}
+
+enum CanalTicket {
+  WEB
+  TELEFONO
+  PRESENCIAL
+
+  @@map("canal_ticket")
+}
+
 enum TipoAccion {
   CREACION      // Registro inicial del ticket
   ASIGNACION    // Técnico asignado o reasignado
@@ -65,6 +96,7 @@ enum TipoAccion {
   COMENTARIO    // Nota sin cambio de estado
   RESOLUCION    // Cierre técnico con solución documentada
   EVALUACION    // Solicitante calificó la atención
+  CAMBIO_PRIORIDAD
 
   @@map("tipo_accion")
 }
@@ -182,6 +214,7 @@ model Usuario {
 
   // ── Relaciones Help Desk ──────────────────────────────────────────────────
   tickets_solicitados   Ticket[]            @relation("SolicitanteTickets")
+  tickets_registrados Ticket[] @relation("RegistradorTickets")
   tickets_atendidos     Ticket[]            @relation("TecnicoTickets")
   seguimientos          SeguimientoTicket[]
   evaluaciones_dadas    Evaluacion[]
@@ -375,6 +408,11 @@ model Ticket {
   titulo        String
   descripcion   String       @db.Text
   prioridad     Prioridad
+  tipo      TipoTicket  @default(INCIDENTE)
+  impacto   Impacto?
+  urgencia  Urgencia?
+  canal     CanalTicket @default(WEB)
+  registrado_por_id String? @db.Uuid
   estado        EstadoTicket @default(PENDIENTE)
 
   // Campos calculados o registrados en transiciones de estado
@@ -393,6 +431,8 @@ model Ticket {
   area_id        String  @db.Uuid // Área que origina el ticket
 
   solicitante Usuario           @relation("SolicitanteTickets", fields: [solicitante_id], references: [id], onDelete: Restrict)
+
+  registrado_por Usuario? @relation("RegistradorTickets", fields: [registrado_por_id], references: [id], onDelete: SetNull)
   tecnico     Usuario?          @relation("TecnicoTickets", fields: [tecnico_id], references: [id], onDelete: SetNull)
   activo      Activo?           @relation(fields: [activo_id], references: [id], onDelete: SetNull)
   categoria   CategoriaProblema @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
@@ -404,6 +444,10 @@ model Ticket {
   evaluacion     Evaluacion?         // Relación 1:1 — un ticket tiene máximo una evaluación
 
   @@index([solicitante_id])
+
+  @@index([registrado_por_id])
+
+  @@index([tipo])
   @@index([tecnico_id])
   @@index([activo_id])
   @@index([categoria_id])

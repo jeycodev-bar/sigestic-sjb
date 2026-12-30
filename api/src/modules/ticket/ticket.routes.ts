@@ -13,6 +13,7 @@ import {
     cerrarTicketSchema,
     asignarTecnicoSchema,
     vincularActivoSchema,
+    clasificarTicketSchema,
 } from './ticket.schema.js';
 
 const router = Router();
@@ -63,6 +64,7 @@ router.post(
     TicketController.agregarComentario
 );
 
+router.patch('/:id/clasificacion', soloTecnicoOAdmin, validate(clasificarTicketSchema), TicketController.clasificarTicket);
 router.patch('/:id/activo', soloTecnicoOAdmin, validate(vincularActivoSchema), TicketController.vincularActivo);
 
 export default router;

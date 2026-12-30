@@ -1,12 +1,12 @@
 // api/src/modules/ticket/ticket.controller.ts
 import type { Request, Response, NextFunction } from 'express';
 import { TicketService } from './ticket.service.js';
-import type { CrearTicketInput } from './ticket.service.js';
 import type {
     ResolverTicketInput,
     FiltrosTicket,
     MotivoTicketInput,
     CrearTicketDTO,
+    ClasificarTicketDTO,
     AgregarComentarioInput,
     CerrarTicketInput,
     AsignarTecnicoInput,
@@ -47,24 +47,27 @@ export class TicketController {
         }
     }
 
+    static async clasificarTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, rol } = usuarioAutenticado(req);
+            const ticket = await TicketService.clasificarTicket(
+                req.params.id as string,
+                { id, rol },
+                req.body as ClasificarTicketDTO
+            );
+            res.json({ success: true, data: ticket, message: 'Clasificación actualizada' });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async crearTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const solicitante_id = usuarioAutenticado(req).id;
-            const { titulo, descripcion, prioridad, categoria_id, area_id, activo_id } =
-                req.body as CrearTicketDTO;
-
-            // exactOptionalPropertyTypes: activo_id no debe existir si no viene
-            const input: CrearTicketInput = {
-                titulo,
-                descripcion,
-                prioridad,
-                categoria_id,
-                area_id,
-                solicitante_id,
-                ...(activo_id && { activo_id }),
-            };
-
-            const nuevoTicket = await TicketService.crearTicket(input);
+            const { id, rol } = usuarioAutenticado(req);
+            const nuevoTicket = await TicketService.crearTicket({
+                ...(req.body as CrearTicketDTO),
+                actor: { id, rol },
+            });
             res.status(201).json({ success: true, data: nuevoTicket, message: 'Ticket creado exitosamente' });
         } catch (error) {
             next(error);

@@ -8,6 +8,8 @@ import type {
 } from '../api/tickets.api';
 import type { Ticket } from '../api/tickets.api';
 
+import type { ClasificarTicketDTO } from '@sigetic/contratos';
+
 const TICKETS_KEY = 'tickets' as const;
 
 // ── Hook de listado con paginación ───────────────────────────────────────────
@@ -80,6 +82,9 @@ export const useTomarTicket = () =>
 
 export const useIniciarTrabajo = () =>
     useTicketMutation((id: string) => TicketsAPI.iniciarTrabajo(id));
+
+export const useClasificarTicket = () =>
+    useTicketMutation((p: ClasificarTicketDTO & { id: string }) => TicketsAPI.clasificar(p));
 
 export const useReanudar = () =>
     useTicketMutation((id: string) => TicketsAPI.reanudar(id));

@@ -1,14 +1,48 @@
 // api/src/modules/ticket/ticket.schema.ts
 import { z } from 'zod';
 
-export const crearTicketSchema = z.object({
-    titulo: z.string().min(5, 'El título debe tener al menos 5 caracteres').max(100, 'Máximo 100 caracteres'),
-    descripcion: z.string().min(10, 'Detalla más el problema (mínimo 10 caracteres)').max(2000, 'Máximo 2000 caracteres'),
-    prioridad: z.enum(['BAJA', 'MEDIA', 'ALTA', 'CRITICA']),
-    categoria_id: z.uuid('ID de categoría inválido'),
-    area_id: z.uuid('ID de área inválido'),
-    activo_id: z.uuid('ID de activo inválido').optional(),
-});
+const tipo = z.enum(['INCIDENTE', 'SOLICITUD']);
+const impacto = z.enum(['ALTO', 'MEDIO', 'BAJO']);
+const urgencia = z.enum(['ALTA', 'MEDIA', 'BAJA']);
+
+function exigirImpactoYUrgencia(
+    datos: { tipo: z.infer<typeof tipo>; impacto?: unknown; urgencia?: unknown },
+    ctx: z.RefinementCtx
+): void {
+    if (datos.tipo !== 'INCIDENTE') return;
+    for (const campo of ['impacto', 'urgencia'] as const) {
+        if (!datos[campo]) {
+            ctx.addIssue({ code: 'custom', path: [campo], message: `Indica ${campo === 'impacto' ? 'el impacto' : 'la urgencia'}` });
+        }
+    }
+}
+
+// La prioridad no se recibe: se calcula en el servidor
+export const crearTicketSchema = z
+    .object({
+        titulo: z.string().min(5, 'El título debe tener al menos 5 caracteres').max(100, 'Máximo 100 caracteres'),
+        descripcion: z.string().min(10, 'Detalla más el problema (mínimo 10 caracteres)').max(2000, 'Máximo 2000 caracteres'),
+        tipo: tipo.default('INCIDENTE'),
+        impacto: impacto.optional(),
+        urgencia: urgencia.optional(),
+        categoria_id: z.uuid('ID de categoría inválido'),
+        activo_id: z.uuid('ID de activo inválido').optional(),
+        // Solo personal de TIC (registro por teléfono o presencial)
+        solicitante_id: z.uuid('ID de solicitante inválido').optional(),
+        area_id: z.uuid('ID de área inválido').optional(),
+        canal: z.enum(['WEB', 'TELEFONO', 'PRESENCIAL']).optional(),
+    })
+    .superRefine(exigirImpactoYUrgencia);
+
+export const clasificarTicketSchema = z
+    .object({
+        tipo,
+        impacto: impacto.optional(),
+        urgencia: urgencia.optional(),
+        motivo: z.string().trim().min(10, 'El motivo debe tener al menos 10 caracteres').max(500, 'Máximo 500 caracteres'),
+    })
+    .superRefine(exigirImpactoYUrgencia);
+export type ClasificarTicketDTO = z.infer<typeof clasificarTicketSchema>;
 
 export type CrearTicketDTO = z.infer<typeof crearTicketSchema>;
 
