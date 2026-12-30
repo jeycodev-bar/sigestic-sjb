@@ -55,18 +55,25 @@ describe('crearTicketSchema', () => {
     const valido = {
         titulo: 'Impresora sin red',
         descripcion: 'La impresora dejó de responder',
-        prioridad: 'MEDIA',
+        impacto: 'MEDIO',
+        urgencia: 'MEDIA',
         categoria_id: UUID,
         area_id: UUID,
     };
+
+    it('exige impacto y urgencia solo en incidentes', () => {
+        const sinClasificar = { ...valido, impacto: undefined, urgencia: undefined };
+        expect(crearTicketSchema.safeParse(sinClasificar).success).toBe(false);
+        expect(crearTicketSchema.safeParse({ ...sinClasificar, tipo: 'SOLICITUD' }).success).toBe(true);
+    });
 
     it('acepta un ticket válido con o sin equipo', () => {
         expect(crearTicketSchema.safeParse(valido).success).toBe(true);
         expect(crearTicketSchema.safeParse({ ...valido, activo_id: UUID }).success).toBe(true);
     });
 
-    it('rechaza prioridades inventadas y títulos demasiado cortos', () => {
-        expect(crearTicketSchema.safeParse({ ...valido, prioridad: 'URGENTE' }).success).toBe(false);
+    it('rechaza impactos inventados y títulos demasiado cortos', () => {
+        expect(crearTicketSchema.safeParse({ ...valido, impacto: 'ENORME' }).success).toBe(false);
         expect(crearTicketSchema.safeParse({ ...valido, titulo: 'abc' }).success).toBe(false);
     });
 });

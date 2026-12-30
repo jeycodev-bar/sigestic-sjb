@@ -10,7 +10,11 @@ export type EstadoTicket =
 export type Prioridad = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 export type TipoAccion =
     | 'CREACION' | 'ASIGNACION' | 'CAMBIO_ESTADO'
-    | 'COMENTARIO' | 'RESOLUCION' | 'EVALUACION';
+    | 'COMENTARIO' | 'RESOLUCION' | 'EVALUACION' | 'CAMBIO_PRIORIDAD';
+export type TipoTicket = 'INCIDENTE' | 'SOLICITUD';
+export type Impacto = 'ALTO' | 'MEDIO' | 'BAJO';
+export type Urgencia = 'ALTA' | 'MEDIA' | 'BAJA';
+export type CanalTicket = 'WEB' | 'TELEFONO' | 'PRESENCIAL';
 export type EstadoActivo = 'OPERATIVO' | 'EN_MANTENIMIENTO' | 'DE_BAJA' | 'EN_ALMACEN';
 export type TipoMantenimiento = 'PREVENTIVO' | 'CORRECTIVO';
 export type EstadoMantenimiento = 'PROGRAMADO' | 'EN_EJECUCION' | 'FINALIZADO' | 'CANCELADO';
@@ -27,6 +31,11 @@ export interface TicketBase {
     titulo: string;
     descripcion: string;
     prioridad: Prioridad;
+    tipo: TipoTicket;
+    impacto: Impacto | null;
+    urgencia: Urgencia | null;
+    canal: CanalTicket;
+    registrado_por_id: string | null;
     estado: EstadoTicket;
     fecha_creacion: string;
     fecha_asignacion: string | null;
@@ -100,10 +109,23 @@ export interface CierreTicket {
 export interface CrearTicketDTO {
     titulo: string;
     descripcion: string;
-    prioridad: Prioridad;
+    /** Por defecto INCIDENTE, que exige impacto y urgencia. */
+    tipo?: TipoTicket | undefined;
+    impacto?: Impacto | undefined;
+    urgencia?: Urgencia | undefined;
     categoria_id: string;
-    area_id: string;
     activo_id?: string | undefined;
+    /** Solo personal de TIC. */
+    solicitante_id?: string | undefined;
+    area_id?: string | undefined;
+    canal?: CanalTicket | undefined;
+}
+
+export interface ClasificarTicketDTO {
+    tipo: TipoTicket;
+    impacto?: Impacto | undefined;
+    urgencia?: Urgencia | undefined;
+    motivo: string;
 }
 
 // ── Eventos WebSocket ────────────────────────────────────────────────────────

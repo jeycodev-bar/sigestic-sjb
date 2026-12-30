@@ -15,6 +15,8 @@ import { useTicketDetalle, useAgregarComentario } from './hooks/useTickets';
 import { EvaluarTicketModal } from './components/EvaluarTicketModal';
 import { VincularActivoModal } from './components/VincularActivoModal';
 import { useAuth } from '../../hooks/useAuth';
+import { ReclasificarTicketModal } from './components/ReclasificarTicketModal';
+import { TIPO_LABEL, CANAL_LABEL } from './utils/clasificacion';
 import { api } from '../../config/axios';
 import type { Prioridad } from './api/tickets.api';
 import { formatearFechaHora, formatearDuracion } from '../../utils/formato.util';
@@ -38,6 +40,7 @@ const TIPO_ACCION_LABEL: Record<string, string> = {
     CAMBIO_ESTADO: 'Cambio de estado',
     COMENTARIO: 'Comentario',
     RESOLUCION: 'Resolución',
+    CAMBIO_PRIORIDAD: 'Reclasificación',
     EVALUACION: 'Evaluación',
 };
 
@@ -51,6 +54,7 @@ export const TicketDetallePage = () => {
     const { id } = useParams<{ id: string }>();
     const ticketId = id ?? '';
     const { user } = useAuth();
+    const [reclasificando, setReclasificando] = useState(false);
 
     const { data: ticket, isLoading, isError } = useTicketDetalle(ticketId);
     const agregarComentario = useAgregarComentario(ticketId);
@@ -113,6 +117,19 @@ export const TicketDetallePage = () => {
                                 <BadgeAlert className="h-4 w-4" />
                                 {PRIORIDAD_CONFIG[ticket.prioridad].label}
                             </span>
+                            <span className="text-sm text-text-muted">
+                                {TIPO_LABEL[ticket.tipo]} · {CANAL_LABEL[ticket.canal]}
+                            </span>
+                            {(user?.rol === 'ADMINISTRADOR' || (user?.rol === 'TECNICO' && ticket.tecnico?.id === user.id)) &&
+                                !['RESUELTO', 'CERRADO', 'CANCELADO'].includes(ticket.estado) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setReclasificando(true); }}
+                                        className="text-xs font-medium text-brand-primary hover:underline"
+                                    >
+                                        Reclasificar
+                                    </button>
+                                )}
                         </>
                     }
                 />
@@ -344,6 +361,9 @@ export const TicketDetallePage = () => {
                     ticketId={ticket.id}
                     areaId={ticket.area_id}
                 />
+            )}
+            {reclasificando && (
+                <ReclasificarTicketModal ticket={ticket} onClose={() => { setReclasificando(false); }} />
             )}
         </div>
     );

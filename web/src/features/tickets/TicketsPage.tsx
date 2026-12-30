@@ -59,7 +59,6 @@ export const TicketsPage = () => {
     const { data: misActivos } = useMisActivos();
 
     const defaultActivoId = misActivos?.find((a) => a.usuario_asignado_id === user?.id)?.id ?? '';
-    const defaultAreaId = user?.area_id ?? '';
 
     const rol = (user?.rol ?? 'SOLICITANTE');
     const esAdmin = rol === 'ADMINISTRADOR';
@@ -217,7 +216,6 @@ export const TicketsPage = () => {
             <ModalShell isOpen={modal?.tipo === 'crear'} onClose={cerrarModal} titulo="Registrar Nuevo Ticket" maxWidth="max-w-3xl">
                 <TicketForm
                     key={user?.id ?? 'sin-usuario'}
-                    defaultAreaId={defaultAreaId}
                     defaultActivoId={defaultActivoId}
                     onSuccessCallback={cerrarModal}
                     onCancel={cerrarModal}

@@ -523,13 +523,15 @@ describe('TicketService.crearTicket', () => {
     const datos = {
         titulo: 'Impresora sin red',
         descripcion: 'La impresora dejó de responder desde la red',
-        prioridad: 'MEDIA' as const,
+        tipo: 'INCIDENTE' as const,
+        impacto: 'MEDIO' as const,
+        urgencia: 'MEDIA' as const,
         categoria_id: 'cat-1',
-        area_id: 'area-1',
-        solicitante_id: 'sol-1',
+        actor: { id: 'sol-1', rol: 'SOLICITANTE' as const },
     };
 
     beforeEach(() => {
+        prismaMock.usuario.findUnique.mockResolvedValue({ id: 'sol-1', activo: true, area_id: 'area-1' });
         prismaMock.categoriaProblema.findUnique.mockResolvedValue({ id: 'cat-1', activo: true });
         prismaMock.area.findUnique.mockResolvedValue({ id: 'area-1', activo: true });
         prismaMock.$queryRaw.mockResolvedValue([{ ultimo: 24 }]);
@@ -562,7 +564,7 @@ describe('TicketService.crearTicket', () => {
     });
 
     it('rechaza vincular un equipo dado de baja al crear', async () => {
-        prismaMock.activo.findUnique.mockResolvedValue({ id: 'act-1', estado: EstadoActivo.DE_BAJA });
+        prismaMock.activo.findUnique.mockResolvedValue({ id: 'act-1', estado: EstadoActivo.DE_BAJA, area_id: 'area-1' });
         await expect(TicketService.crearTicket({ ...datos, activo_id: 'act-1' }))
             .rejects.toMatchObject({ name: 'InvalidStateError' });
     });
@@ -630,7 +632,7 @@ describe('TicketService.vincularActivo', () => {
         prismaMock.activo.findUnique.mockResolvedValue(null);
         await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1', 'ADMINISTRADOR')).rejects.toMatchObject({ name: 'NotFoundError' });
 
-        prismaMock.activo.findUnique.mockResolvedValue({ id: 'act-1', estado: EstadoActivo.DE_BAJA });
+        prismaMock.activo.findUnique.mockResolvedValue({ id: 'act-1', estado: EstadoActivo.DE_BAJA, area_id: 'area-1' });
         await expect(TicketService.vincularActivo('t1', 'act-1', 'tec-1', 'ADMINISTRADOR')).rejects.toMatchObject({ name: 'InvalidStateError' });
     });
 
