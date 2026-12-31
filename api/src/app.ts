@@ -41,6 +41,8 @@ app.use(cors({ origin: new URL(env.FRONTEND_URL).origin }));
 app.use('/api', limitarPeticiones);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// Los adjuntos solo salen por su endpoint autenticado
+app.use('/uploads/adjuntos', (_req: Request, res: Response) => { res.status(404).end(); });
 app.use('/uploads', exigirFirma, express.static('uploads'));
 
 app.get('/api/v1/health', (req: Request, res: Response) => {

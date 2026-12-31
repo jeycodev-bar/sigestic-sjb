@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import bcrypt from 'bcrypt';
@@ -301,6 +302,69 @@ describe('flujos principales', () => {
             expect(JSON.stringify(detalle.cuerpo.data)).not.toContain('Interno sobre el pedido');
         } finally {
             token = admin;
+        }
+    });
+
+    it('adjuntos: permisos, contenido real, máximo, descarga y retirada', async () => {
+        const admin = token;
+        const vecino = await prisma.usuario.create({
+            data: { nombre: 'Con archivos', email: `adj-${sufijo}@prueba.pe`, password: await bcrypt.hash(clave, 4), rol: 'SOLICITANTE', area_id: areaId },
+        });
+        const id = (await llamar('POST', '/tickets', { ...nuevoTicket(), solicitante_id: vecino.id })).cuerpo.data.id;
+        const url = `${base}/api/v1/tickets/${id}/adjuntos`;
+        const PDF = '%PDF-1.7 contenido';
+        const subir = async (contenido = PDF, nombre = 'informe año.pdf', publico = false) => {
+            const form = new FormData();
+            form.append('es_publico', String(publico));
+            form.append('archivo', new Blob([contenido], { type: 'application/pdf' }), nombre);
+            const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+            return { status: res.status, cuerpo: (await res.json()) as { data: { id: string; nombre_archivo: string; es_publico: boolean } } };
+        };
+        const pedir = (adjunto: string, method = 'GET') =>
+            fetch(`${url}/${adjunto}`, { method, headers: { Authorization: `Bearer ${token}` } });
+
+        try {
+            const interno = await subir();
+            expect(interno.status).toBe(201);
+            expect(interno.cuerpo.data).toMatchObject({ nombre_archivo: 'informe año.pdf', es_publico: false });
+            expect((await subir('<script>x</script>')).status).toBe(422);
+
+            token = (await llamar('POST', '/auth/login', { email: vecino.email, password: clave })).cuerpo.data.token;
+            expect((await pedir(interno.cuerpo.data.id)).status).toBe(404);
+            const propio = await subir(PDF, 'captura.pdf', false);
+            expect(propio.cuerpo.data.es_publico).toBe(true);
+            const descarga = await pedir(propio.cuerpo.data.id);
+            expect(descarga.headers.get('content-disposition')).toContain('attachment');
+            expect(await descarga.text()).toBe(PDF);
+            const detalle = JSON.stringify((await llamar('GET', `/tickets/${id}`)).cuerpo.data);
+            expect(detalle).not.toContain('informe año');
+            expect(detalle).not.toContain('uploads/adjuntos');
+
+            // Sin sesión o por la carpeta pública no sale nada
+            expect((await fetch(`${url}/${propio.cuerpo.data.id}`)).status).toBe(401);
+            const guardado = await prisma.adjuntoTicket.findUniqueOrThrow({ where: { id: propio.cuerpo.data.id } });
+            expect((await fetch(`${base}/${guardado.ruta}`)).status).toBe(404);
+
+            // Quedan 3 cupos: de 6 subidas simultáneas solo entran 3
+            const tanda = await Promise.all(Array.from({ length: 6 }, () => subir()));
+            expect(tanda.filter((r) => r.status === 201)).toHaveLength(3);
+
+            // El solicitante no ve los internos, pero sabe que ya no hay cupo
+            const lleno = (await llamar('GET', `/tickets/${id}`)).cuerpo.data as unknown as {
+                admite_adjuntos: boolean; adjuntos: unknown[];
+            };
+            expect(lleno).toMatchObject({ admite_adjuntos: false });
+            expect(lleno.adjuntos).toHaveLength(4); // el quinto es interno
+
+            expect((await pedir(interno.cuerpo.data.id, 'DELETE')).status).toBe(403); // ajeno
+            expect((await pedir(propio.cuerpo.data.id, 'DELETE')).status).toBe(200);
+            expect((await pedir(propio.cuerpo.data.id)).status).toBe(404);
+            const retirado = await prisma.adjuntoTicket.findUniqueOrThrow({ where: { id: propio.cuerpo.data.id } });
+            expect(retirado.retirado_por_id).toBe(vecino.id);
+        } finally {
+            token = admin;
+            const creados = await prisma.adjuntoTicket.findMany({ where: { ticket_id: id }, select: { ruta: true } });
+            await Promise.all(creados.map((a) => rm(a.ruta, { force: true })));
         }
     });
 

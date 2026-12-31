@@ -97,6 +97,7 @@ enum TipoAccion {
   RESOLUCION    // Cierre técnico con solución documentada
   EVALUACION    // Solicitante calificó la atención
   CAMBIO_PRIORIDAD
+  ADJUNTO
 
   @@map("tipo_accion")
 }
@@ -230,6 +231,8 @@ model Usuario {
 
   fecha_creacion      DateTime @default(now())
   fecha_actualizacion DateTime @updatedAt
+  adjuntos_subidos   AdjuntoTicket[] @relation("AdjuntosSubidos")
+  adjuntos_retirados AdjuntoTicket[] @relation("AdjuntosRetirados")
 
   @@index([area_id])
   @@index([email])
@@ -485,6 +488,7 @@ model SeguimientoTicket {
 
   ticket  Ticket  @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
   usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  adjuntos AdjuntoTicket[]
 
   @@index([ticket_id])
   @@index([usuario_id])
@@ -509,6 +513,17 @@ model AdjuntoTicket {
 
   ticket_id String @db.Uuid
   ticket    Ticket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+
+  subido_por_id   String?   @db.Uuid
+  seguimiento_id  String?   @db.Uuid
+  es_publico      Boolean   @default(false)
+  sha256          String?
+  retirado_en     DateTime?
+  retirado_por_id String?   @db.Uuid
+
+  subido_por   Usuario?           @relation("AdjuntosSubidos", fields: [subido_por_id], references: [id], onDelete: SetNull)
+  retirado_por Usuario?           @relation("AdjuntosRetirados", fields: [retirado_por_id], references: [id], onDelete: SetNull)
+  seguimiento  SeguimientoTicket? @relation(fields: [seguimiento_id], references: [id], onDelete: SetNull)
 
   @@index([ticket_id])
   @@map("adjuntos_ticket")

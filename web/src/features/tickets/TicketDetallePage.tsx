@@ -2,7 +2,7 @@
 import { useParams } from 'react-router-dom';
 import {
     Ticket as TicketIcon, User, Clock,
-    CheckCircle2, MessageSquare, Paperclip, Star,
+    CheckCircle2, MessageSquare, Star,
     Loader2, Send, Monitor, BadgeAlert,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -15,9 +15,9 @@ import { useTicketDetalle, useAgregarComentario } from './hooks/useTickets';
 import { EvaluarTicketModal } from './components/EvaluarTicketModal';
 import { VincularActivoModal } from './components/VincularActivoModal';
 import { useAuth } from '../../hooks/useAuth';
+import { AdjuntosTicket } from './components/AdjuntosTicket';
 import { ReclasificarTicketModal } from './components/ReclasificarTicketModal';
 import { TIPO_LABEL, CANAL_LABEL } from './utils/clasificacion';
-import { api } from '../../config/axios';
 import type { Prioridad } from './api/tickets.api';
 import { formatearFechaHora, formatearDuracion } from '../../utils/formato.util';
 import { BackLink, DetailField, DetailHeaderCard, DetailPageStatus, StatusBadge } from '../../components/ui';
@@ -41,6 +41,7 @@ const TIPO_ACCION_LABEL: Record<string, string> = {
     COMENTARIO: 'Comentario',
     RESOLUCION: 'Resolución',
     CAMBIO_PRIORIDAD: 'Reclasificación',
+    ADJUNTO: 'Archivo',
     EVALUACION: 'Evaluación',
 };
 
@@ -250,37 +251,15 @@ export const TicketDetallePage = () => {
                 </div>
             )}
 
-            {ticket.adjuntos.length > 0 && (
-                <div className="bg-surface-main rounded-xl border border-ui-border shadow-sm p-5">
-                    <div className="flex items-center gap-2 mb-4">
-                        <Paperclip className="h-5 w-5 text-text-muted" />
-                        <h2 className="text-sm font-semibold text-text-main">Archivos adjuntos ({ticket.adjuntos.length})</h2>
-                    </div>
-                    <div className="space-y-2">
-                        {ticket.adjuntos.map((adj) => (
-                            <div key={adj.id} className="flex items-center justify-between p-3 bg-surface-muted rounded-lg border border-ui-divider">
-                                <div className="flex items-center gap-3">
-                                    <Paperclip className="h-4 w-4 text-text-muted" />
-                                    <div>
-                                        <p className="text-sm font-medium text-text-main">{adj.nombre_archivo}</p>
-                                        <p className="text-xs text-text-muted">
-                                            {(adj.tamanio_bytes / 1024).toFixed(1)} KB · {formatearFechaHora(adj.fecha_subida)}
-                                        </p>
-                                    </div>
-                                </div>
-                                <a
-                                    href={`${api.defaults.baseURL}${adj.ruta}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-xs text-brand-primary hover:underline font-medium"
-                                >
-                                    Descargar
-                                </a>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
+            <AdjuntosTicket
+                ticketId={ticket.id}
+                adjuntos={ticket.adjuntos}
+                usuarioId={user?.id ?? ''}
+                esAdmin={esAdmin}
+                puedeAportar={puedeCommentar}
+                admiteMas={ticket.admite_adjuntos}
+                gestiona={gestiona}
+            />
 
             <div className="bg-surface-main rounded-xl border border-ui-border shadow-sm overflow-hidden">
                 <div className="flex items-center gap-2 px-5 py-4 border-b border-ui-divider">

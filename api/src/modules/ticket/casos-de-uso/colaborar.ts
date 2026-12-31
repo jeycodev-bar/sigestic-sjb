@@ -4,7 +4,8 @@ import { transaccionConAvisos } from '#modules/notificacion/notificacion.transac
 import { emitirTicketActualizado, emitirNotaInterna } from '#shared/sockets/socketEmitter.js';
 import prisma from '#shared/config/prisma.js';
 import { NotFoundError, ForbiddenError, InvalidStateError } from '#shared/errors/index.js';
-import { EstadoTicket, EstadoActivo, TipoAccion, RolUsuario, TipoNotificacion } from '#generated/prisma/index.js';
+import { EstadoTicket, EstadoActivo, TipoAccion, type RolUsuario, TipoNotificacion } from '#generated/prisma/index.js';
+import { destinatariosDeRespuesta } from '../ticket.conversacion.js';
 import { puedeAccederTicket, puedeGestionarTicket } from '../ticket.politica.js';
 import { cargarSnapshot, aplicarSiNoCambio, registrarSeguimiento, recargar, buildSocketPayload } from '../ticket.comun.js';
 
@@ -58,22 +59,11 @@ export async function agregarComentario(ticketId: string, data: AgregarComentari
         });
 
         // Las notas internas no generan avisos
-        let destinatarios: string[] = [];
-        if (gestiona && esPublico) {
-            destinatarios = [ticket.solicitante_id];
-        } else if (!gestiona) {
-            if (ticket.tecnico_id && ticket.tecnico?.activo) {
-                destinatarios = [ticket.tecnico_id];
-            } else {
-                const administradores = await tx.usuario.findMany({
-                    where: { rol: RolUsuario.ADMINISTRADOR, activo: true },
-                    select: { id: true },
-                });
-                destinatarios = administradores.map((a) => a.id);
-            }
-        }
+        const destinatarios = esPublico
+            ? await destinatariosDeRespuesta(tx, ticket, data.usuario_id, gestiona)
+            : [];
 
-        for (const destinatario_id of destinatarios.filter((id) => id !== data.usuario_id)) {
+        for (const destinatario_id of destinatarios) {
             await avisar({
                 ticket_id: ticketId,
                 destinatario_id,
