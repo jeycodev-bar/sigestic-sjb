@@ -3,9 +3,9 @@
 import prisma from '#shared/config/prisma.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
 import { NotFoundError, ForbiddenError } from '#shared/errors/index.js';
-import { RolUsuario } from '#generated/prisma/index.js';
+import { RolUsuario, TipoAccion } from '#generated/prisma/index.js';
 import type { Prisma } from '#generated/prisma/index.js';
-import { condicionVisibilidad, puedeLeerTicket } from '../ticket.politica.js';
+import { condicionVisibilidad, puedeLeerTicket, veSoloLoPublico } from '../ticket.politica.js';
 import type { FiltrosTicket } from '../ticket.schema.js';
 import { INCLUDE_TICKET_LISTA } from '../ticket.comun.js';
 
@@ -61,7 +61,6 @@ export async function obtenerTodosLosTickets(
 }
 
 export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioRol: RolUsuario) {
-    const esSolicitante = usuarioRol === RolUsuario.SOLICITANTE;
 
     const ticket = await prisma.ticket.findUnique({
         where: { id },
@@ -69,7 +68,6 @@ export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioR
             ...INCLUDE_TICKET_LISTA,
             seguimientos: {
                 // Solicitante: solo notas públicas. Técnico/Admin: todas.
-                where: esSolicitante ? { es_publico: true } : {},
                 select: {
                     id: true,
                     tipo_accion: true,
@@ -102,6 +100,14 @@ export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioR
 
     if (!puedeLeerTicket(ticket, usuarioId, usuarioRol)) {
         throw new ForbiddenError('No tienes permiso para ver este ticket');
+    }
+
+    if (veSoloLoPublico(ticket, usuarioId, usuarioRol)) {
+        // Las reclasificaciones antiguas se guardaron como públicas: se excluyen por tipo
+        const publicos = ticket.seguimientos.filter(
+            (s) => s.es_publico && s.tipo_accion !== TipoAccion.CAMBIO_PRIORIDAD
+        );
+        return { ...ticket, seguimientos: publicos };
     }
 
     return ticket;

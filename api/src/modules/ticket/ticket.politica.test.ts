@@ -1,4 +1,4 @@
-import { puedeAccederTicket, puedeLeerTicket } from './ticket.politica.js';
+import { puedeAccederTicket, puedeGestionarTicket, puedeLeerTicket, veSoloLoPublico } from './ticket.politica.js';
 
 const ajeno = { solicitante_id: 's1', tecnico_id: 't1', estado: 'EN_PROGRESO' as const };
 const libre = { solicitante_id: 's1', tecnico_id: null, estado: 'PENDIENTE' as const };
@@ -26,5 +26,20 @@ describe('lectura desde el historial de un activo', () => {
     it('no amplía el acceso sin activo ni a otros solicitantes', () => {
         expect(puedeLeerTicket({ ...ajeno, activo_id: null }, 't2', 'TECNICO')).toBe(false);
         expect(puedeLeerTicket(conActivo, 's2', 'SOLICITANTE')).toBe(false);
+    });
+});
+
+describe('participación como solicitante', () => {
+    const propio = { solicitante_id: 't9', tecnico_id: 't1', estado: 'EN_PROGRESO' as const };
+
+    it('un técnico que es el solicitante participa, sin gestionar y viendo solo lo público', () => {
+        expect(puedeAccederTicket(propio, 't9', 'TECNICO')).toBe(true);
+        expect(puedeGestionarTicket(propio, 't9', 'TECNICO')).toBe(false);
+        expect(veSoloLoPublico(propio, 't9', 'TECNICO')).toBe(true);
+    });
+    it('el técnico asignado y la lectura desde un activo ven todo', () => {
+        expect(veSoloLoPublico(propio, 't1', 'TECNICO')).toBe(false);
+        expect(veSoloLoPublico(propio, 't2', 'TECNICO')).toBe(false);
+        expect(puedeGestionarTicket(propio, 't2', 'TECNICO')).toBe(false);
     });
 });

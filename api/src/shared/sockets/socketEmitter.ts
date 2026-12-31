@@ -22,6 +22,15 @@ export function emitirTicketActualizado(payload: PayloadTicketActualizado): void
     }
 }
 
+/** Cambio que solo debe ver el personal (p. ej. una nota interna). */
+export function emitirNotaInterna(payload: PayloadTicketActualizado): void {
+    try {
+        getSocketServer().to(sala.poolStaff()).emit(EVENTOS_SERVIDOR.TICKET_ACTUALIZADO, payload);
+    } catch (error) {
+        console.error('Error emitiendo ticket:actualizado:', error);
+    }
+}
+
 export function emitirTicketNuevo(payload: PayloadTicketActualizado): void {
     try {
         const io = getSocketServer();

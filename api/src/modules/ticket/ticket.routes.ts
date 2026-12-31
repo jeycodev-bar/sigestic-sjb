@@ -57,9 +57,9 @@ router.patch('/:id/cerrar', validate(cerrarTicketSchema), TicketController.cerra
 router.patch('/:id/cancelar', soloAdminOSolicitante, validate(motivoTicketSchema), TicketController.cancelarTicket);
 
 // ── Complementos ──────────────────────────────────────────────────────────────
+// Abierto a todos los roles: la política del ticket decide quién participa
 router.post(
     '/:id/comentarios',
-    soloTecnicoOAdmin,
     validate(agregarComentarioSchema),
     TicketController.agregarComentario
 );
