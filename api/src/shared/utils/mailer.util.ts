@@ -31,7 +31,7 @@ interface OpcionesCorreo {
 export const enviarCorreoSMTP = async (opciones: OpcionesCorreo): Promise<void> => {
     try {
         await transporter.sendMail({
-            from: env.SMTP_FROM,
+            from: env.SMTP_FROM ?? env.SMTP_USER,
             to: opciones.to,
             subject: opciones.subject,
             text: opciones.text,

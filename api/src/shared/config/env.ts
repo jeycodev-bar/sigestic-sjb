@@ -1,6 +1,11 @@
 // api/src/shared/config/env.ts
 import { z } from 'zod';
 
+// El correo es opcional: una variable vacía (p. ej. "SMTP_PORT=") equivale a no definirla
+function opcional<T extends z.ZodType>(esquema: T) {
+    return z.preprocess((valor) => (valor === '' ? undefined : valor), esquema.optional());
+}
+
 const envSchema = z.object({
     // Base de datos
     DATABASE_URL: z.url('DATABASE_URL debe ser una URL válida'),
@@ -26,11 +31,11 @@ const envSchema = z.object({
     // una configuración real: si no están presentes en .env, quedan
     // `undefined`, y el sistema debe tratar eso como "SMTP no configurado",
     // no simular una conexión válida hacia un correo/host que no existe.
-    SMTP_HOST: z.string().optional(),
-    SMTP_PORT: z.coerce.number().int().positive().optional(),
-    SMTP_USER: z.string().optional(),
-    SMTP_PASS: z.string().optional(),
-    SMTP_FROM: z.string().optional(),
+    SMTP_HOST: opcional(z.string()),
+    SMTP_PORT: opcional(z.coerce.number().int().positive()),
+    SMTP_USER: opcional(z.string()),
+    SMTP_PASS: opcional(z.string()),
+    SMTP_FROM: opcional(z.string()),
 });
 
 const resultado = envSchema.safeParse(process.env);
@@ -44,3 +49,6 @@ if (!resultado.success) {
 }
 
 export const env = resultado.data;
+
+/** Única definición de "hay correo". Sin ella, los avisos quedan solo en la aplicación. */
+export const correoHabilitado = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);

@@ -4,7 +4,7 @@ import { createServer } from 'http';
 import app from './app.js';
 import { reencolarPendientes } from '#shared/workers/email.reconciliador.js';
 import prisma from '#shared/config/prisma.js';
-import { env } from '#shared/config/env.js';
+import { env, correoHabilitado } from '#shared/config/env.js';
 import { inicializarSocketServer } from '#shared/sockets/socketServer.js';
 import { socketAuthMiddleware } from '#shared/sockets/socketAuth.middleware.js';
 import { registrarHandlers } from '#shared/sockets/socketHandlers.js';
@@ -34,7 +34,7 @@ const startServer = () => {
 
         // Solo con SMTP configurado: sin él no hay nada que enviar
         const reconciliar = () => {
-            if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) return;
+            if (!correoHabilitado) return;
             reencolarPendientes().catch((error: unknown) => {
                 log.error('No se pudieron reencolar los correos pendientes', error);
             });
