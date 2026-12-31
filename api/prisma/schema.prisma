@@ -271,6 +271,7 @@ model CategoriaProblema {
   activo             Boolean   @default(true)
 
   tickets Ticket[]
+  servicios Servicio[]
 
   fecha_creacion      DateTime @default(now())
   fecha_actualizacion DateTime @updatedAt
@@ -428,6 +429,7 @@ model Ticket {
   tecnico_id     String? @db.Uuid // Nullable: el ticket puede estar sin asignar
   activo_id      String? @db.Uuid // Nullable: no todo ticket tiene activo vinculado
   categoria_id   String  @db.Uuid
+  servicio_id String? @db.Uuid
   area_id        String  @db.Uuid // Área que origina el ticket
 
   solicitante Usuario           @relation("SolicitanteTickets", fields: [solicitante_id], references: [id], onDelete: Restrict)
@@ -436,6 +438,7 @@ model Ticket {
   tecnico     Usuario?          @relation("TecnicoTickets", fields: [tecnico_id], references: [id], onDelete: SetNull)
   activo      Activo?           @relation(fields: [activo_id], references: [id], onDelete: SetNull)
   categoria   CategoriaProblema @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  servicio Servicio? @relation(fields: [servicio_id], references: [id], onDelete: Restrict)
   area        Area               @relation(fields: [area_id], references: [id], onDelete: Restrict)
 
   seguimientos   SeguimientoTicket[]
@@ -448,6 +451,8 @@ model Ticket {
   @@index([registrado_por_id])
 
   @@index([tipo])
+
+  @@index([servicio_id])
   @@index([tecnico_id])
   @@index([activo_id])
   @@index([categoria_id])
@@ -584,4 +589,24 @@ model TicketContador {
   ultimo Int @default(0)
 
   @@map("ticket_contador")
+}
+
+// Catálogo de servicios solicitables. Requisitos de aprobación futuros irán en
+// una tabla aparte referida a cada servicio.
+model Servicio {
+  id           String    @id @default(uuid()) @db.Uuid
+  nombre       String    @unique
+  descripcion  String?
+  categoria_id String    @db.Uuid
+  prioridad    Prioridad
+  activo       Boolean   @default(true)
+
+  categoria CategoriaProblema @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  tickets   Ticket[]
+
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+
+  @@index([categoria_id])
+  @@map("servicios")
 }

@@ -1,4 +1,5 @@
 // web/src/features/catalogos/api/catalogos.api.ts
+import type { ServicioCatalogo } from '@sigetic/contratos';
 import { api } from '../../../config/axios';
 import type { ApiResponse } from '../../../types';
 import type { Area, CategoriaProblema } from '../../configuracion/api/configuracion.api';
@@ -41,6 +42,11 @@ export const CatalogosAPI = {
 
     getCategoriasProblema: async (): Promise<CategoriaProblema[]> => {
         const response = await api.get<ApiResponse<CategoriaProblema[]>>('/catalogos/categorias-problema');
+        return response.data.data ?? [];
+    },
+
+    getServicios: async (): Promise<ServicioCatalogo[]> => {
+        const response = await api.get<ApiResponse<ServicioCatalogo[]>>('/catalogos/servicios');
         return response.data.data ?? [];
     },
 

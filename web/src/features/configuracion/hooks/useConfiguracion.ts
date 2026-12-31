@@ -113,6 +113,9 @@ export const useCrearCategoriaProblema = () => {
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
             void qc.invalidateQueries({ queryKey: ['categorias-problema'] });
+            // Los servicios muestran y dependen de su categoría
+            void qc.invalidateQueries({ queryKey: ['config-servicios'] });
+            void qc.invalidateQueries({ queryKey: ['catalogo-servicios'] });
         },
     });
 };
@@ -127,6 +130,9 @@ export const useActualizarCategoriaProblema = () => {
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
             void qc.invalidateQueries({ queryKey: ['categorias-problema'] });
+            // Los servicios muestran y dependen de su categoría
+            void qc.invalidateQueries({ queryKey: ['config-servicios'] });
+            void qc.invalidateQueries({ queryKey: ['catalogo-servicios'] });
         },
     });
 };
@@ -139,6 +145,9 @@ export const useCambiarEstadoCategoriaProblema = () => {
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: KEYS.categoriasProblema });
             void qc.invalidateQueries({ queryKey: ['categorias-problema'] });
+            // Los servicios muestran y dependen de su categoría
+            void qc.invalidateQueries({ queryKey: ['config-servicios'] });
+            void qc.invalidateQueries({ queryKey: ['catalogo-servicios'] });
         },
     });
 };

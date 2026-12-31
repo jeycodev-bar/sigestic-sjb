@@ -14,7 +14,6 @@ const schema = z.object({
     nombre: z.string().min(2, 'Mínimo 2 caracteres').max(100),
     // descripcion: z.string().max(500).optional(),
     descripcion: z.string().max(MAX_DESCRIPCION, `Máximo ${MAX_DESCRIPCION} caracteres`).optional(),
-    prioridad_sugerida: z.enum(['BAJA', 'MEDIA', 'ALTA', 'CRITICA']).optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -45,8 +44,6 @@ export const CategoriaFormModal = ({
             defaultValues: {
                 nombre: categoriaEditar?.nombre ?? '',
                 descripcion: categoriaEditar?.descripcion ?? '',
-                prioridad_sugerida: (categoriaEditar as CategoriaProblema | undefined)
-                    ?.prioridad_sugerida ?? undefined,
             },
         });
 
@@ -84,24 +81,6 @@ export const CategoriaFormModal = ({
                     placeholder="Descripción breve..."
                     registration={register('descripcion')}
                 />
-
-                {variante === 'problema' && (
-                    <div>
-                        <label htmlFor={`categoria-${variante}-prioridad`} className="block text-sm font-medium text-text-muted">
-                            Prioridad sugerida <span className="text-text-placeholder font-normal">(opcional)</span>
-                        </label>
-                        <select id={`categoria-${variante}-prioridad`} {...register('prioridad_sugerida')} className={inputClass(false)}>
-                            <option value="">Sin sugerencia</option>
-                            <option value="BAJA">Baja</option>
-                            <option value="MEDIA">Media</option>
-                            <option value="ALTA">Alta</option>
-                            <option value="CRITICA">Crítica</option>
-                        </select>
-                        <p className="mt-1 text-xs text-text-placeholder">
-                            Se pre-seleccionará al crear un ticket de esta categoría
-                        </p>
-                    </div>
-                )}
 
                 <div className="flex justify-end gap-3 pt-2 border-t border-ui-divider">
                     <button

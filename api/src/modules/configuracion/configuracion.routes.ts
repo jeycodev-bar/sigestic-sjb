@@ -11,7 +11,11 @@ import {
     actualizarCategoriaActivoSchema,
     crearCategoriaProblemaSchema,
     actualizarCategoriaProblemaSchema,
+    crearServicioSchema,
+    actualizarServicioSchema,
+    estadoServicioSchema,
 } from './configuracion.schema.js';
+import { ServicioController } from './servicio.controller.js';
 
 const router = Router();
 
@@ -36,5 +40,10 @@ router.get('/categorias-problema', ConfiguracionController.obtenerCategoriasProb
 router.post('/categorias-problema', validate(crearCategoriaProblemaSchema), ConfiguracionController.crearCategoriaProblema);
 router.patch('/categorias-problema/:id', validate(actualizarCategoriaProblemaSchema), ConfiguracionController.actualizarCategoriaProblema);
 router.patch('/categorias-problema/:id/estado', ConfiguracionController.cambiarEstadoCategoriaProblema);
+
+router.get('/servicios', ServicioController.obtenerTodos);
+router.post('/servicios', validate(crearServicioSchema), ServicioController.crear);
+router.patch('/servicios/:id', validate(actualizarServicioSchema), ServicioController.actualizar);
+router.patch('/servicios/:id/estado', validate(estadoServicioSchema), ServicioController.cambiarEstado);
 
 export default router;

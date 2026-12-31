@@ -21,7 +21,6 @@ const CANTIDADES_ESPERADAS = {
     areas: 34,
     usuarios: 8,
     categoriasActivo: 7,
-    categoriasProblema: 8,
     activos: 14,
 } as const;
 
@@ -35,12 +34,6 @@ interface AreaSeed {
 interface CategoriaActivoSeed {
     nombre: string;
     descripcion: string;
-}
-
-interface CategoriaProblemaSeed {
-    nombre: string;
-    descripcion: string;
-    prioridad_sugerida: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 }
 
 interface UsuarioSeed {
@@ -325,52 +318,8 @@ const CATEGORIAS_ACTIVO: CategoriaActivoSeed[] = [
 // 3. CATÁLOGO DE PROBLEMAS
 // ============================================================
 
-const CATEGORIAS_PROBLEMA: CategoriaProblemaSeed[] = [
-    {
-        nombre: 'Hardware',
-        descripcion: 'Fallos físicos de computadoras y componentes.',
-        prioridad_sugerida: 'ALTA',
-    },
-    {
-        nombre: 'Software y sistema operativo',
-        descripcion: 'Errores de programas y sistemas operativos.',
-        prioridad_sugerida: 'MEDIA',
-    },
-    {
-        nombre: 'Red y conectividad',
-        descripcion: 'Problemas de conexión y acceso a la red institucional.',
-        prioridad_sugerida: 'ALTA',
-    },
-    {
-        nombre: 'Impresoras y escáneres',
-        descripcion: 'Incidencias de impresión y digitalización.',
-        prioridad_sugerida: 'MEDIA',
-    },
-    {
-        nombre: 'Sistemas y aplicaciones institucionales',
-        descripcion: 'Incidencias en aplicaciones y sistemas municipales.',
-        prioridad_sugerida: 'ALTA',
-    },
-    {
-        nombre: 'Correo electrónico',
-        descripcion: 'Problemas de acceso y funcionamiento del correo.',
-        prioridad_sugerida: 'MEDIA',
-    },
-    {
-        nombre: 'Cuentas y permisos de usuario',
-        descripcion: 'Altas, bloqueos, accesos y permisos.',
-        prioridad_sugerida: 'MEDIA',
-    },
-    {
-        nombre: 'Periféricos y accesorios',
-        descripcion: 'Teclados, mouse, monitores y otros periféricos.',
-        prioridad_sugerida: 'BAJA',
-    },
-];
-
-// ============================================================
-// 4. USUARIOS INSTITUCIONALES
-// ============================================================
+// Las categorías de problemas y el catálogo de servicios los crean las
+// migraciones; después los administra la web. La semilla no los reescribe.
 
 const USUARIOS: UsuarioSeed[] = [
     {
@@ -808,13 +757,6 @@ function validarDatosInstitucionales(): void {
         throw new Error('La cantidad de categorías de activos no coincide.');
     }
 
-    if (
-        CATEGORIAS_PROBLEMA.length !==
-        CANTIDADES_ESPERADAS.categoriasProblema
-    ) {
-        throw new Error('La cantidad de categorías de problemas no coincide.');
-    }
-
     if (ACTIVOS.length !== CANTIDADES_ESPERADAS.activos) {
         throw new Error(
             `Se esperaban ${CANTIDADES_ESPERADAS.activos} activos y se encontraron ${ACTIVOS.length}.`,
@@ -861,14 +803,6 @@ function validarDatosInstitucionales(): void {
 
     if (nombresCategoriaActivo.size !== CATEGORIAS_ACTIVO.length) {
         throw new Error('Hay categorías de activos duplicadas.');
-    }
-
-    const nombresCategoriaProblema = new Set(
-        CATEGORIAS_PROBLEMA.map((categoria) => categoria.nombre),
-    );
-
-    if (nombresCategoriaProblema.size !== CATEGORIAS_PROBLEMA.length) {
-        throw new Error('Hay categorías de problemas duplicadas.');
     }
 
     const codigosActivo = new Set(
@@ -1129,45 +1063,6 @@ async function ejecutarSeed(): Promise<void> {
             // 9.3. CATEGORÍAS DE PROBLEMAS
             // ------------------------------------------------
 
-            console.log('\nProcesando categorías de problemas...');
-
-            const categoriaProblemaIds = new Map<string, string>();
-
-            for (const categoria of CATEGORIAS_PROBLEMA) {
-                const registro = await tx.categoriaProblema.upsert({
-                    where: {
-                        nombre: categoria.nombre,
-                    },
-                    create: {
-                        nombre: categoria.nombre,
-                        descripcion: categoria.descripcion,
-                        prioridad_sugerida: categoria.prioridad_sugerida,
-                        activo: true,
-                    },
-                    update: {
-                        descripcion: categoria.descripcion,
-                        prioridad_sugerida: categoria.prioridad_sugerida,
-                        activo: true,
-                    },
-                    select: {
-                        id: true,
-                    },
-                });
-
-                categoriaProblemaIds.set(
-                    categoria.nombre,
-                    registro.id,
-                );
-            }
-
-            console.log(
-                `Categorías de problemas procesadas: ${categoriaProblemaIds.size}`,
-            );
-
-            // ------------------------------------------------
-            // 9.4. USUARIOS
-            // ------------------------------------------------
-
             console.log('\nProcesando usuarios institucionales...');
 
             const usuarioIds = new Map<string, string>();
@@ -1319,7 +1214,6 @@ async function ejecutarSeed(): Promise<void> {
             console.log('\nResumen de operaciones:');
             console.log(`- Áreas: ${areaIds.size}`);
             console.log(`- Categorías de activos: ${categoriaActivoIds.size}`);
-            console.log(`- Categorías de problemas: ${categoriaProblemaIds.size}`);
             console.log(`- Usuarios: ${usuarioIds.size}`);
             console.log(`- Activos: ${ACTIVOS.length}`);
         },

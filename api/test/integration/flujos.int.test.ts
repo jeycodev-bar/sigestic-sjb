@@ -166,6 +166,68 @@ describe('flujos principales', () => {
         }
     });
 
+    it('carga el catálogo inicial y una solicitud toma prioridad y categoría del servicio', async () => {
+        const catalogo = await prisma.servicio.findMany();
+        expect(catalogo.length).toBeGreaterThanOrEqual(12);
+        const servicio = await prisma.servicio.findFirstOrThrow({
+            where: { nombre: 'Configuración y soporte de periféricos' },
+        });
+        const solicitud = {
+            titulo: 'Configurar un teclado', descripcion: 'Se requiere configurar un teclado nuevo',
+            tipo: 'SOLICITUD', servicio_id: servicio.id,
+        };
+
+        const res = await llamar('POST', '/tickets', solicitud);
+        expect(res.status).toBe(201);
+        expect(await prisma.ticket.findUniqueOrThrow({ where: { id: res.cuerpo.data.id } })).toMatchObject({
+            prioridad: 'BAJA', categoria_id: servicio.categoria_id, servicio_id: servicio.id,
+        });
+
+        // Reclasificar en ambos sentidos mantiene coherentes servicio y categoría
+        const ruta2 = `/tickets/${res.cuerpo.data.id}/clasificacion`;
+        const leer = () => prisma.ticket.findUniqueOrThrow({ where: { id: res.cuerpo.data.id } });
+        const motivo = 'Comprobación de reclasificación';
+        expect((await llamar('PATCH', ruta2, { tipo: 'INCIDENTE', impacto: 'ALTO', urgencia: 'ALTA', motivo })).status).toBe(200);
+        expect(await leer()).toMatchObject({ prioridad: 'CRITICA', servicio_id: null });
+        expect((await llamar('PATCH', ruta2, { tipo: 'SOLICITUD', servicio_id: servicio.id, motivo })).status).toBe(200);
+        expect(await leer()).toMatchObject({ prioridad: 'BAJA', servicio_id: servicio.id, impacto: null });
+
+        // El administrador lo desactiva: deja de poder solicitarse
+        const ruta = `/configuracion/servicios/${servicio.id}/estado`;
+        try {
+            expect((await llamar('PATCH', ruta, { activo: false })).status).toBe(200);
+            expect((await llamar('POST', '/tickets', solicitud)).status).toBeGreaterThanOrEqual(400);
+        } finally {
+            await llamar('PATCH', ruta, { activo: true });
+        }
+        const repetido = await llamar('POST', '/configuracion/servicios', {
+            nombre: servicio.nombre.toUpperCase(), categoria_id: servicio.categoria_id, prioridad: 'BAJA',
+        });
+        expect(repetido.status).toBe(409);
+    });
+
+    it('mantiene coherentes las categorías y sus servicios', async () => {
+        const base = await prisma.categoriaProblema.findMany({ select: { nombre: true } });
+        expect(base.map((c) => c.nombre)).toContain('Correo electrónico');
+
+        const nombre = `Categoría ${sufijo}`;
+        const categoria = await prisma.categoriaProblema.create({ data: { nombre } });
+        const servicio = await prisma.servicio.create({
+            data: { nombre: `Servicio ${sufijo}`, categoria_id: categoria.id, prioridad: 'BAJA' },
+        });
+        const estadoCategoria = `/configuracion/categorias-problema/${categoria.id}/estado`;
+        const estadoServicio = `/configuracion/servicios/${servicio.id}/estado`;
+
+        const repetida = await llamar('POST', '/configuracion/categorias-problema', { nombre: nombre.toUpperCase() });
+        expect(repetida.status).toBe(409);
+        // Con servicios activos no se desactiva la categoría
+        expect((await llamar('PATCH', estadoCategoria, { activo: false })).status).toBeGreaterThanOrEqual(400);
+        expect((await llamar('PATCH', estadoServicio, { activo: false })).status).toBe(200);
+        expect((await llamar('PATCH', estadoCategoria, { activo: false })).status).toBe(200);
+        // Ni se activa un servicio dentro de una categoría inactiva
+        expect((await llamar('PATCH', estadoServicio, { activo: true })).status).toBeGreaterThanOrEqual(400);
+    });
+
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {
         const { cuerpo } = await llamar('POST', '/tickets', nuevoTicket());
         const id = cuerpo.data.id;

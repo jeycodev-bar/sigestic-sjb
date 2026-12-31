@@ -3,8 +3,9 @@
 import { emitirTicketActualizado } from '#shared/sockets/socketEmitter.js';
 import prisma from '#shared/config/prisma.js';
 import { ForbiddenError, InvalidStateError } from '#shared/errors/index.js';
-import { RolUsuario, TipoAccion } from '#generated/prisma/index.js';
+import { RolUsuario, TipoAccion, TipoTicket } from '#generated/prisma/index.js';
 import { ESTADOS_ACTIVOS } from '../ticket.estados.js';
+import { exigirServicioDisponible } from '../ticket.servicio.js';
 import { clasificar } from '../ticket.prioridad.js';
 import type { ClasificarTicketDTO } from '../ticket.schema.js';
 import { aplicarSiNoCambio, buildSocketPayload, cargarSnapshot, recargar, registrarSeguimiento } from '../ticket.comun.js';
@@ -25,16 +26,22 @@ export async function clasificarTicket(
 
         const previo = await tx.ticket.findUniqueOrThrow({
             where: { id: ticketId },
-            select: { tipo: true, prioridad: true, categoria: { select: { prioridad_sugerida: true } } },
+            select: { tipo: true, prioridad: true, categoria_id: true },
         });
-        const nueva = clasificar(datos, previo.categoria.prioridad_sugerida);
+        const servicio =
+            datos.tipo === TipoTicket.SOLICITUD ? await exigirServicioDisponible(datos.servicio_id) : null;
+        const nueva = clasificar(datos, servicio?.prioridad ?? null);
 
-        await aplicarSiNoCambio(tx, snapshot, { ...nueva });
+        await aplicarSiNoCambio(tx, snapshot, {
+            ...nueva,
+            servicio_id: servicio?.id ?? null,
+            categoria_id: servicio?.categoria_id ?? previo.categoria_id,
+        });
         await registrarSeguimiento(tx, {
             ticketId,
             usuarioId: usuario.id,
             tipo: TipoAccion.CAMBIO_PRIORIDAD,
-            comentario: `${previo.tipo} ${previo.prioridad} → ${nueva.tipo} ${nueva.prioridad}. Motivo: ${datos.motivo}`,
+            comentario: `${previo.tipo} ${previo.prioridad} → ${nueva.tipo} ${nueva.prioridad}. ${servicio ? `Servicio: ${servicio.nombre}. ` : ''}Motivo: ${datos.motivo}`,
             de: null,
             a: null,
         });

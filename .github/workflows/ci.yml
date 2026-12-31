@@ -35,6 +35,18 @@ jobs:
       - run: pnpm --filter api test
       - run: pnpm --filter api test:integration
       - run: pnpm --filter api build
+      # Semillas: compilan y corren (dos veces la institucional) sobre una base nueva
+      - run: pnpm --filter api exec tsc -p prisma/tsconfig.json
+      - name: Semillas sobre base nueva
+        working-directory: api
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/sigetic_seeds
+          LOCALAPPDATA: ${{ runner.temp }}
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm exec prisma db seed
+          pnpm exec prisma db seed
+          pnpm exec tsx --conditions=development prisma/seed-demo.ts
 
   web:
     runs-on: ubuntu-latest

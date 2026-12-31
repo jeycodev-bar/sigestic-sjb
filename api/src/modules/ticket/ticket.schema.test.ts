@@ -64,7 +64,9 @@ describe('crearTicketSchema', () => {
     it('exige impacto y urgencia solo en incidentes', () => {
         const sinClasificar = { ...valido, impacto: undefined, urgencia: undefined };
         expect(crearTicketSchema.safeParse(sinClasificar).success).toBe(false);
-        expect(crearTicketSchema.safeParse({ ...sinClasificar, tipo: 'SOLICITUD' }).success).toBe(true);
+        expect(crearTicketSchema.safeParse({ ...sinClasificar, tipo: 'SOLICITUD' }).success).toBe(false);
+        const solicitud = { ...sinClasificar, tipo: 'SOLICITUD', categoria_id: undefined, servicio_id: valido.categoria_id };
+        expect(crearTicketSchema.safeParse(solicitud).success).toBe(true);
     });
 
     it('acepta un ticket válido con o sin equipo', () => {

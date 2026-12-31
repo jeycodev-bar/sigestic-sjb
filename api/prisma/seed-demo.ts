@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 
 import type { Prisma } from '#generated/prisma/index.js';
 import prisma from '#shared/config/prisma.js';
+import { MATRIZ_PRIORIDAD } from '#modules/ticket/ticket.prioridad.js';
 
 const ANIO = 2026;
 const TOTAL_TICKETS = 75;
@@ -194,12 +195,29 @@ const ESTADOS = [
     ...Array<string>(3).fill('CANCELADO'),
 ];
 
+// Impacto y urgencia de cada prioridad, según la matriz del sistema
+const CLASIFICACION_DEMO = {
+  CRITICA: { impacto: 'ALTO', urgencia: 'ALTA' },
+  ALTA: { impacto: 'MEDIO', urgencia: 'ALTA' },
+  MEDIA: { impacto: 'MEDIO', urgencia: 'MEDIA' },
+  BAJA: { impacto: 'BAJO', urgencia: 'MEDIA' },
+} as const;
+
 const PRIORIDADES = [
     ...Array<string>(15).fill('BAJA'),
     ...Array<string>(30).fill('MEDIA'),
     ...Array<string>(21).fill('ALTA'),
     ...Array<string>(9).fill('CRITICA'),
 ];
+
+function clasificacionDe(prioridad: unknown) {
+  const clave = prioridad as keyof typeof CLASIFICACION_DEMO;
+  const { impacto, urgencia } = CLASIFICACION_DEMO[clave];
+  if (MATRIZ_PRIORIDAD[impacto][urgencia] !== clave) {
+    throw new Error(`La clasificación de demostración no coincide con la matriz: ${clave}`);
+  }
+  return { impacto, urgencia };
+}
 
 function uuidDeterminista(nombre: string): string {
     const bytes = createHash('sha1')
@@ -552,6 +570,8 @@ function construirTickets(catalogos: CatalogosDemo): {
             titulo,
             descripcion,
             prioridad: prioridad as Prisma.TicketCreateManyInput['prioridad'],
+            tipo: 'INCIDENTE',
+            ...clasificacionDe(prioridad),
             estado: estado as NonNullable<Prisma.TicketCreateManyInput['estado']>,
             fecha_creacion: fechaCreacion,
             fecha_actualizacion: fechaActualizacion,
