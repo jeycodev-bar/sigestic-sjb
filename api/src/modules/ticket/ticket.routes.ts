@@ -1,4 +1,6 @@
 // api/src/modules/ticket/ticket.routes.ts
+import { recibirAdjunto } from '#shared/middlewares/upload.middleware.js';
+import { AdjuntoController } from './adjunto.controller.js';
 import { Router } from 'express';
 import { TicketController } from './ticket.controller.js';
 import { AuthMiddleware } from '#shared/middlewares/auth.middleware.js';
@@ -57,6 +59,11 @@ router.patch('/:id/cerrar', validate(cerrarTicketSchema), TicketController.cerra
 router.patch('/:id/cancelar', soloAdminOSolicitante, validate(motivoTicketSchema), TicketController.cancelarTicket);
 
 // ── Complementos ──────────────────────────────────────────────────────────────
+// Adjuntos: la política del ticket decide en cada petición
+router.post('/:id/adjuntos', recibirAdjunto, AdjuntoController.subir);
+router.get('/:id/adjuntos/:adjuntoId', AdjuntoController.descargar);
+router.delete('/:id/adjuntos/:adjuntoId', AdjuntoController.retirar);
+
 // Abierto a todos los roles: la política del ticket decide quién participa
 router.post(
     '/:id/comentarios',

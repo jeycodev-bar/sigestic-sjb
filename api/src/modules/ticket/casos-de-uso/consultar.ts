@@ -1,6 +1,7 @@
 // api/src/modules/ticket/casos-de-uso/consultar.ts
 // Lectura de tickets.
 import prisma from '#shared/config/prisma.js';
+import { MAX_ADJUNTOS, SELECT_ADJUNTO } from './adjuntos.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
 import { NotFoundError, ForbiddenError } from '#shared/errors/index.js';
 import { RolUsuario, TipoAccion } from '#generated/prisma/index.js';
@@ -81,14 +82,8 @@ export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioR
                 orderBy: { fecha: 'asc' as const },
             },
             adjuntos: {
-                select: {
-                    id: true,
-                    nombre_archivo: true,
-                    ruta: true,
-                    tipo_mime: true,
-                    tamanio_bytes: true,
-                    fecha_subida: true,
-                },
+                where: { retirado_en: null },
+                select: SELECT_ADJUNTO,
             },
             evaluacion: {
                 select: { id: true, calificacion: true, comentario: true, fecha: true },
@@ -102,13 +97,22 @@ export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioR
         throw new ForbiddenError('No tienes permiso para ver este ticket');
     }
 
+    // Se calcula con todos los archivos: el solicitante no ve los internos, pero ocupan cupo.
+    // Es un sí/no para no revelar cuántos hay
+    const admite_adjuntos = ticket.adjuntos.length < MAX_ADJUNTOS;
+
     if (veSoloLoPublico(ticket, usuarioId, usuarioRol)) {
         // Las reclasificaciones antiguas se guardaron como públicas: se excluyen por tipo
         const publicos = ticket.seguimientos.filter(
             (s) => s.es_publico && s.tipo_accion !== TipoAccion.CAMBIO_PRIORIDAD
         );
-        return { ...ticket, seguimientos: publicos };
+        return {
+            ...ticket,
+            admite_adjuntos,
+            seguimientos: publicos,
+            adjuntos: ticket.adjuntos.filter((a) => a.es_publico),
+        };
     }
 
-    return ticket;
+    return { ...ticket, admite_adjuntos };
 }

@@ -10,7 +10,7 @@ export type EstadoTicket =
 export type Prioridad = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 export type TipoAccion =
     | 'CREACION' | 'ASIGNACION' | 'CAMBIO_ESTADO'
-    | 'COMENTARIO' | 'RESOLUCION' | 'EVALUACION' | 'CAMBIO_PRIORIDAD';
+    | 'COMENTARIO' | 'RESOLUCION' | 'EVALUACION' | 'CAMBIO_PRIORIDAD' | 'ADJUNTO';
 export type TipoTicket = 'INCIDENTE' | 'SOLICITUD';
 export type Impacto = 'ALTO' | 'MEDIO' | 'BAJO';
 export type Urgencia = 'ALTA' | 'MEDIA' | 'BAJA';
@@ -84,10 +84,11 @@ export interface SeguimientoTicket {
 export interface AdjuntoTicket {
     id: string;
     nombre_archivo: string;
-    ruta: string;
     tipo_mime: string;
     tamanio_bytes: number;
     fecha_subida: string;
+    es_publico: boolean;
+    subido_por: { id: string; nombre: string } | null;
 }
 
 export interface EvaluacionTicket {
@@ -100,6 +101,8 @@ export interface EvaluacionTicket {
 export interface TicketDetalle extends Ticket {
     seguimientos: SeguimientoTicket[];
     adjuntos: AdjuntoTicket[];
+    /** Queda cupo, contando también los archivos que este usuario no ve. */
+    admite_adjuntos: boolean;
     evaluacion: EvaluacionTicket | null;
 }
 
