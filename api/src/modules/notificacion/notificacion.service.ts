@@ -6,11 +6,10 @@ import type { Notificacion, Prisma, TipoNotificacion } from '#generated/prisma/i
 import { crearLogger } from '#shared/utils/logger.util.js';
 import { AppError, NotFoundError } from '#shared/errors/index.js';
 import { idTrabajoCorreo } from '#shared/utils/correo.util.js';
-import { env } from '#shared/config/env.js';
+import { correoHabilitado } from '#shared/config/env.js';
 import { getPaginationParams } from '#shared/utils/pagination.util.js';
 
 const log = crearLogger('Notificaciones');
-const SMTP_CONFIGURADO = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 
 export interface CrearNotificacionDTO {
     destinatario_id: string;
@@ -48,7 +47,7 @@ export class NotificacionService {
                 titulo: data.titulo,
                 mensaje: data.mensaje,
                 enviar_email: enviarEmail,
-                ...(enviarEmail && !SMTP_CONFIGURADO && {
+                ...(enviarEmail && !correoHabilitado && {
                     estado_email: 'FALLIDO' as const,
                     error_mensaje: 'SMTP no configurado en este entorno',
                 }),
@@ -70,7 +69,7 @@ export class NotificacionService {
                 leida: false,
             });
 
-            if (notificacion.enviar_email && SMTP_CONFIGURADO) {
+            if (notificacion.enviar_email && correoHabilitado) {
                 await emailQueue.add(
                     'enviar-correo',
                     {
