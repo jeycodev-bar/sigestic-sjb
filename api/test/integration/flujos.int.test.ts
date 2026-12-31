@@ -239,6 +239,71 @@ describe('flujos principales', () => {
         expect(nuevo.status).toBeGreaterThanOrEqual(400);
     });
 
+    it('conversación: respuestas públicas, notas internas y avisos', async () => {
+        const admin = token;
+        const sesion = async (email: string) =>
+            (await llamar('POST', '/auth/login', { email, password: clave })).cuerpo.data.token;
+        const crearUsuario = async (nombre: string, rol: 'SOLICITANTE' | 'TECNICO') =>
+            prisma.usuario.create({
+                data: { nombre, rol, area_id: areaId, email: `${nombre}-${sufijo}@prueba.pe`, password: await bcrypt.hash(clave, 4) },
+            });
+        const [vecino, extrano] = [await crearUsuario('vecino', 'SOLICITANTE'), await crearUsuario('extrano', 'SOLICITANTE')];
+        const propio = await crearUsuario('tecnico-cliente', 'TECNICO');
+
+        try {
+            const id = (await llamar('POST', '/tickets', { ...nuevoTicket(), solicitante_id: vecino.id })).cuerpo.data.id;
+            await llamar('PATCH', `/tickets/${id}/asignar`, { tecnico_id: tecnicoId });
+            const ruta = `/tickets/${id}/comentarios`;
+            const avisos = (destinatario_id: string) =>
+                prisma.notificacion.count({ where: { ticket_id: id, destinatario_id, tipo: 'COMENTARIO_PUBLICO' } });
+            const visibles = async () => {
+                const res = await llamar('GET', `/tickets/${id}`);
+                return (res.cuerpo.data as unknown as { seguimientos: { comentario: string | null }[] }).seguimientos.map((x) => x.comentario);
+            };
+
+            expect((await llamar('POST', ruta, { comentario: 'Nota solo del equipo' })).status).toBe(201);
+            expect(await avisos(vecino.id)).toBe(0);
+            await llamar('POST', ruta, { comentario: 'Revisaremos hoy', es_publico: true });
+            expect(await avisos(vecino.id)).toBe(1);
+
+            // El motivo de una reclasificación es interno, también el de registros antiguos
+            await llamar('PATCH', `/tickets/${id}/clasificacion`, {
+                tipo: 'INCIDENTE', impacto: 'ALTO', urgencia: 'ALTA', motivo: 'Motivo reservado del equipo',
+            });
+            await prisma.seguimientoTicket.create({
+                data: {
+                    ticket_id: id, usuario_id: tecnicoId, tipo_accion: 'CAMBIO_PRIORIDAD',
+                    comentario: 'Motivo antiguo reservado', es_publico: true,
+                },
+            });
+            expect(await visibles()).toEqual(expect.arrayContaining(['Motivo antiguo reservado']));
+
+            token = await sesion(vecino.email);
+            // Aunque pida una nota interna, lo del solicitante es público
+            expect((await llamar('POST', ruta, { comentario: 'Gracias, espero', es_publico: false })).status).toBe(201);
+            expect(await avisos(tecnicoId)).toBe(1);
+            const delVecino = await visibles();
+            expect(delVecino).toEqual(expect.arrayContaining(['Revisaremos hoy', 'Gracias, espero']));
+            expect(delVecino).not.toContain('Nota solo del equipo');
+            expect(JSON.stringify(delVecino)).not.toContain('reservado');
+
+            token = await sesion(extrano.email);
+            expect((await llamar('POST', ruta, { comentario: 'No es mío' })).status).toBe(403);
+
+            // Un técnico que pide soporte ve su ticket como solicitante
+            token = admin;
+            const suyo = (await llamar('POST', '/tickets', { ...nuevoTicket(), solicitante_id: propio.id })).cuerpo.data.id;
+            await llamar('PATCH', `/tickets/${suyo}/asignar`, { tecnico_id: tecnicoId });
+            await llamar('POST', `/tickets/${suyo}/comentarios`, { comentario: 'Interno sobre el pedido' });
+            token = await sesion(propio.email);
+            const detalle = await llamar('GET', `/tickets/${suyo}`);
+            expect(detalle.status).toBe(200);
+            expect(JSON.stringify(detalle.cuerpo.data)).not.toContain('Interno sobre el pedido');
+        } finally {
+            token = admin;
+        }
+    });
+
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {
         const { cuerpo } = await llamar('POST', '/tickets', nuevoTicket());
         const id = cuerpo.data.id;

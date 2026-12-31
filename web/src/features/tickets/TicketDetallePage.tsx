@@ -85,14 +85,16 @@ export const TicketDetallePage = () => {
     const esTecnico = user?.id === ticket.tecnico_id;
     const esAdmin = user?.rol === 'ADMINISTRADOR';
     const puedeEvaluar = esSolicitante && ticket.estado === 'RESUELTO' && !ticket.evaluacion;
-    const puedeCommentar = (esTecnico || esAdmin) && ticket.estado !== 'CERRADO' && ticket.estado !== 'CANCELADO';
+    // Misma regla que la API: gestiona el personal; el solicitante responde en público
+    const gestiona = esAdmin || esTecnico || (user?.rol === 'TECNICO' && ticket.estado === 'PENDIENTE' && !ticket.tecnico);
+    const puedeCommentar = (gestiona || esSolicitante) && ticket.estado !== 'CERRADO' && ticket.estado !== 'CANCELADO';
 
     const evaluacion = ticket.evaluacion; // capturado una vez: el narrowing de una const local sí sobrevive dentro de closures anidados
 
     const handleEnviarComentario = () => {
         if (!comentario.trim()) return;
         agregarComentario.mutate(
-            { comentario: comentario.trim(), es_publico: esPublico },
+            { comentario: comentario.trim(), es_publico: gestiona ? esPublico : true },
             { onSuccess: () => { setComentario(''); } }
         );
     };
@@ -294,14 +296,14 @@ export const TicketDetallePage = () => {
                         {ticket.seguimientos.map((s) => (
                             <div
                                 key={s.id}
-                                className={`px-5 py-4 ${s.tipo_accion === 'COMENTARIO' && !s.es_publico ? 'bg-amber-500/5 border-l-2 border-amber-500/40' : ''}`}
+                                className={`px-5 py-4 ${(!s.es_publico || s.tipo_accion === 'CAMBIO_PRIORIDAD') ? 'bg-amber-500/5 border-l-2 border-amber-500/40' : ''}`}
                             >
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs font-semibold text-brand-primary bg-brand-primary/10 px-2 py-0.5 rounded-full">
                                             {TIPO_ACCION_LABEL[s.tipo_accion] ?? s.tipo_accion}
                                         </span>
-                                        {s.tipo_accion === 'COMENTARIO' && !s.es_publico && (
+                                        {(!s.es_publico || s.tipo_accion === 'CAMBIO_PRIORIDAD') && (
                                             <span className="text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">
                                                 Nota interna
                                             </span>
@@ -323,15 +325,18 @@ export const TicketDetallePage = () => {
 
                 {puedeCommentar && (
                     <div className="px-5 py-4 border-t border-ui-divider bg-surface-muted/40">
-                        <p className="text-xs font-medium text-text-muted mb-2">Agregar nota</p>
+                        <p className="text-xs font-medium text-text-muted mb-2">{gestiona ? 'Agregar nota' : 'Responder'}</p>
                         <textarea
                             value={comentario}
                             onChange={(e) => { setComentario(e.target.value); }}
                             rows={3}
-                            placeholder="Escribe una nota sobre el avance..."
+                            aria-label={gestiona ? 'Nota de seguimiento' : 'Respuesta al equipo de TIC'}
+                            maxLength={1000}
+                            placeholder={gestiona ? 'Escribe una nota sobre el avance...' : 'Escribe tu respuesta al equipo de TIC...'}
                             className="block w-full rounded-md border border-ui-border bg-surface-main text-text-main py-2 px-3 text-sm focus:ring-2 focus:ring-brand-primary focus:border-brand-primary resize-none"
                         />
                         <div className="flex items-center justify-between mt-3">
+                            {gestiona ? (
                             <label className="flex items-center gap-2 text-sm text-text-muted cursor-pointer select-none">
                                 <input
                                     type="checkbox"
@@ -341,6 +346,9 @@ export const TicketDetallePage = () => {
                                 />
                                 Visible para el solicitante
                             </label>
+                            ) : (
+                                <span className="text-xs text-text-muted">Tu respuesta la verá el equipo de TIC</span>
+                            )}
                             <button
                                 onClick={handleEnviarComentario}
                                 disabled={!comentario.trim() || agregarComentario.isPending}

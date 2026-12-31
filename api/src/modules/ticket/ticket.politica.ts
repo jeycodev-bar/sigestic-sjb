@@ -9,21 +9,28 @@ export function condicionVisibilidad(usuarioId: string, rol: RolUsuario): Prisma
             return { solicitante_id: usuarioId };
         case RolUsuario.TECNICO:
             return {
-                OR: [{ tecnico_id: usuarioId }, { estado: EstadoTicket.PENDIENTE, tecnico_id: null }],
+                OR: [
+                    { tecnico_id: usuarioId },
+                    { solicitante_id: usuarioId },
+                    { estado: EstadoTicket.PENDIENTE, tecnico_id: null },
+                ],
             };
         case RolUsuario.ADMINISTRADOR:
             return {};
     }
 }
 
-export function puedeAccederTicket(
-    ticket: { solicitante_id?: string; tecnico_id: string | null; estado: EstadoTicket },
-    usuarioId: string,
-    rol: RolUsuario
-): boolean {
+interface TicketConAcceso {
+    solicitante_id?: string;
+    tecnico_id: string | null;
+    estado: EstadoTicket;
+}
+
+/** Trabajar el ticket: notas internas, equipo, etc. Personal de TIC únicamente. */
+export function puedeGestionarTicket(ticket: TicketConAcceso, usuarioId: string, rol: RolUsuario): boolean {
     switch (rol) {
         case RolUsuario.SOLICITANTE:
-            return ticket.solicitante_id === usuarioId;
+            return false;
         case RolUsuario.TECNICO:
             return (
                 ticket.tecnico_id === usuarioId ||
@@ -32,6 +39,17 @@ export function puedeAccederTicket(
         case RolUsuario.ADMINISTRADOR:
             return true;
     }
+}
+
+/** Participar en el ticket: quien lo gestiona o quien lo solicitó (con cualquier rol). */
+export function puedeAccederTicket(ticket: TicketConAcceso, usuarioId: string, rol: RolUsuario): boolean {
+    return puedeGestionarTicket(ticket, usuarioId, rol) || ticket.solicitante_id === usuarioId;
+}
+
+/** Quien participa solo como solicitante ve únicamente lo público. */
+export function veSoloLoPublico(ticket: TicketConAcceso, usuarioId: string, rol: RolUsuario): boolean {
+    if (puedeGestionarTicket(ticket, usuarioId, rol)) return false;
+    return rol === RolUsuario.SOLICITANTE || ticket.solicitante_id === usuarioId;
 }
 
 /** Solo lectura: además, el técnico consulta los tickets del historial de cualquier activo. */

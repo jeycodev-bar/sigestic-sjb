@@ -41,6 +41,7 @@ export async function clasificarTicket(
             ticketId,
             usuarioId: usuario.id,
             tipo: TipoAccion.CAMBIO_PRIORIDAD,
+            esPublico: false, // el motivo es información interna de TIC
             comentario: `${previo.tipo} ${previo.prioridad} → ${nueva.tipo} ${nueva.prioridad}. ${servicio ? `Servicio: ${servicio.nombre}. ` : ''}Motivo: ${datos.motivo}`,
             de: null,
             a: null,

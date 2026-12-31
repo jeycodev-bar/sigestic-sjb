@@ -663,7 +663,7 @@ describe('TicketService.vincularActivo', () => {
 // ── agregarComentario ────────────────────────────────────────────────────────
 describe('TicketService.agregarComentario', () => {
     it('rechaza comentar en un ticket cerrado o cancelado', async () => {
-        prismaMock.ticket.findUnique.mockResolvedValue({ id: 't1', estado: EstadoTicket.CERRADO });
+        prismaMock.ticket.findUnique.mockResolvedValue({ id: 't1', estado: EstadoTicket.CERRADO, tecnico_id: null, solicitante_id: 's1' });
         await expect(TicketService.agregarComentario('t1', { comentario: 'Hola', es_publico: false, usuario_id: 'tec-1', usuario_rol: 'ADMINISTRADOR' }))
             .rejects.toMatchObject({ name: 'InvalidStateError' });
     });
@@ -694,10 +694,14 @@ describe('TicketService.obtenerTodosLosTickets', () => {
         expect(whereUsado().AND[1]).toMatchObject({ tecnico_id: 'tec-X' });
     });
 
-    it('el TÉCNICO ve los suyos más el pool de pendientes', async () => {
+    it('el TÉCNICO ve los asignados, los que solicitó y el pool de pendientes', async () => {
         await TicketService.obtenerTodosLosTickets(base, 'tec-1', RolUsuario.TECNICO);
         expect(whereUsado().AND[0]).toEqual({
-            OR: [{ tecnico_id: 'tec-1' }, { estado: EstadoTicket.PENDIENTE, tecnico_id: null }],
+            OR: [
+                { tecnico_id: 'tec-1' },
+                { solicitante_id: 'tec-1' },
+                { estado: EstadoTicket.PENDIENTE, tecnico_id: null },
+            ],
         });
     });
 
@@ -715,7 +719,11 @@ describe('TicketService.obtenerTodosLosTickets', () => {
         await TicketService.obtenerTodosLosTickets({ ...base, estado: EstadoTicket.PENDIENTE }, 'tec-1', RolUsuario.TECNICO);
         const { AND } = whereUsado();
         expect(AND[0]).toEqual({
-            OR: [{ tecnico_id: 'tec-1' }, { estado: EstadoTicket.PENDIENTE, tecnico_id: null }],
+            OR: [
+                { tecnico_id: 'tec-1' },
+                { solicitante_id: 'tec-1' },
+                { estado: EstadoTicket.PENDIENTE, tecnico_id: null },
+            ],
         });
         expect(AND[1]).toMatchObject({ estado: EstadoTicket.PENDIENTE });
         expect(AND[1]).not.toHaveProperty('tecnico_id');
