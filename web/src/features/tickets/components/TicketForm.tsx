@@ -10,6 +10,7 @@ import {
     useAreas,
     useCategoriasProblema,
     useMisActivos,
+    useServicios,
 } from '../../catalogos/hooks/useCatalogos';
 import { useAuth } from '../../../hooks/useAuth';
 import { api } from '../../../config/axios';
@@ -30,14 +31,19 @@ const ticketSchema = z
         tipo: z.enum(['INCIDENTE', 'SOLICITUD']),
         impacto: z.enum(['', 'ALTO', 'MEDIO', 'BAJO']),
         urgencia: z.enum(['', 'ALTA', 'MEDIA', 'BAJA']),
-        categoria_id: z.string().min(1, 'Selecciona una categoría'),
+        categoria_id: z.string(),
+        servicio_id: z.string(),
         activo_id: z.string(),
         solicitante_id: z.string(),
         area_id: z.string(),
         canal: z.enum(['WEB', 'TELEFONO', 'PRESENCIAL']),
     })
     .superRefine((datos, ctx) => {
-        if (datos.tipo !== 'INCIDENTE') return;
+        if (datos.tipo === 'SOLICITUD') {
+            if (!datos.servicio_id) ctx.addIssue({ code: 'custom', path: ['servicio_id'], message: 'Elige un servicio' });
+            return;
+        }
+        if (!datos.categoria_id) ctx.addIssue({ code: 'custom', path: ['categoria_id'], message: 'Selecciona una categoría' });
         if (!datos.impacto) ctx.addIssue({ code: 'custom', path: ['impacto'], message: 'Indica a quién afecta' });
         if (!datos.urgencia) ctx.addIssue({ code: 'custom', path: ['urgencia'], message: 'Indica cuánto te afecta' });
     });
@@ -75,6 +81,7 @@ export const TicketForm = ({ defaultActivoId = '', onSuccessCallback, onCancel }
         staleTime: 1000 * 60 * 5,
     });
 
+    const { data: servicios = [] } = useServicios();
     const createTicket = useCreateTicket();
 
     const { register, handleSubmit, formState: { errors }, reset, setValue, control } =
@@ -87,6 +94,7 @@ export const TicketForm = ({ defaultActivoId = '', onSuccessCallback, onCancel }
                 impacto: '',
                 urgencia: '',
                 categoria_id: '',
+                servicio_id: '',
                 activo_id: defaultActivoId,
                 solicitante_id: '',
                 area_id: '',
@@ -114,7 +122,7 @@ export const TicketForm = ({ defaultActivoId = '', onSuccessCallback, onCancel }
                 titulo: data.titulo,
                 descripcion: data.descripcion,
                 tipo: data.tipo,
-                categoria_id: data.categoria_id,
+                ...(esIncidente ? { categoria_id: data.categoria_id } : { servicio_id: data.servicio_id }),
                 ...(esIncidente && data.impacto && { impacto: data.impacto }),
                 ...(esIncidente && data.urgencia && { urgencia: data.urgencia }),
                 ...(data.activo_id && { activo_id: data.activo_id }),
@@ -221,6 +229,7 @@ export const TicketForm = ({ defaultActivoId = '', onSuccessCallback, onCancel }
                     {errors.tipo && <p className="mt-1 text-xs text-red-500">{errors.tipo.message}</p>}
                 </div>
 
+                {tipo === 'INCIDENTE' ? (
                 <div>
                     <LabelConTooltip htmlFor="categoria_id" requerido tooltip="La categoría ayuda al técnico a prepararse.">
                         Categoría
@@ -231,6 +240,18 @@ export const TicketForm = ({ defaultActivoId = '', onSuccessCallback, onCancel }
                     </select>
                     {errors.categoria_id && <p className="mt-1 text-xs text-red-500">{errors.categoria_id.message}</p>}
                 </div>
+                ) : (
+                <div>
+                    <LabelConTooltip htmlFor="servicio_id" requerido tooltip="El servicio define la categoría y la prioridad.">
+                        Servicio
+                    </LabelConTooltip>
+                    <select id="servicio_id" {...register('servicio_id')} className={inputClass(!!errors.servicio_id)}>
+                        <option value="">Seleccione un servicio...</option>
+                        {servicios.map((sv) => <option key={sv.id} value={sv.id}>{sv.nombre}</option>)}
+                    </select>
+                    {errors.servicio_id && <p className="mt-1 text-xs text-red-500">{errors.servicio_id.message}</p>}
+                </div>
+                )}
 
                 {tipo === 'INCIDENTE' && (
                     <>

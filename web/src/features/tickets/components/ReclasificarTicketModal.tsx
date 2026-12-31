@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import type { Impacto, TipoTicket, Urgencia } from '@sigetic/contratos';
 import { ModalShell } from '../../../components/ui/ModalShell';
+import { useServicios } from '../../catalogos/hooks/useCatalogos';
 import { useClasificarTicket } from '../hooks/useTickets';
 import type { Ticket } from '../api/tickets.api';
 import { OPCIONES_IMPACTO, OPCIONES_URGENCIA } from '../utils/clasificacion';
@@ -19,8 +20,12 @@ export const ReclasificarTicketModal = ({ ticket, onClose }: Props) => {
     const [impacto, setImpacto] = useState<Impacto | ''>(ticket.impacto ?? '');
     const [urgencia, setUrgencia] = useState<Urgencia | ''>(ticket.urgencia ?? '');
     const [motivo, setMotivo] = useState('');
+    const [servicioId, setServicioId] = useState(ticket.servicio_id ?? '');
+    const { data: servicios = [] } = useServicios();
+    // Un servicio desactivado no puede volver a elegirse
+    const servicioValido = servicios.some((s) => s.id === servicioId);
 
-    const completo = motivo.trim().length >= 10 && (tipo === 'SOLICITUD' || (impacto !== '' && urgencia !== ''));
+    const completo = motivo.trim().length >= 10 && (tipo === 'SOLICITUD' ? servicioValido : impacto !== '' && urgencia !== '');
 
     const guardar = () => {
         clasificar.mutate(
@@ -28,6 +33,7 @@ export const ReclasificarTicketModal = ({ ticket, onClose }: Props) => {
                 id: ticket.id,
                 tipo,
                 motivo,
+                ...(tipo === 'SOLICITUD' && { servicio_id: servicioId }),
                 ...(tipo === 'INCIDENTE' && impacto && { impacto }),
                 ...(tipo === 'INCIDENTE' && urgencia && { urgencia }),
             },
@@ -63,6 +69,16 @@ export const ReclasificarTicketModal = ({ ticket, onClose }: Props) => {
                             </select>
                         </label>
                     </>
+                )}
+
+                {tipo === 'SOLICITUD' && (
+                    <label className="block">
+                        Servicio
+                        <select value={servicioValido ? servicioId : ''} onChange={(e) => { setServicioId(e.target.value); }} className={campo}>
+                            <option value="">Seleccione...</option>
+                            {servicios.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                        </select>
+                    </label>
                 )}
 
                 <label className="block">

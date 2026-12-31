@@ -1,5 +1,5 @@
 // Prioridad = impacto × urgencia (matriz aprobada por la Municipalidad)
-import { Prioridad, TipoTicket, type Impacto, type Urgencia } from '#generated/prisma/index.js';
+import { TipoTicket, type Prioridad, type Impacto, type Urgencia } from '#generated/prisma/index.js';
 import { InvalidStateError } from '#shared/errors/index.js';
 
 export const MATRIZ_PRIORIDAD: Readonly<Record<Impacto, Record<Urgencia, Prioridad>>> = {
@@ -17,11 +17,12 @@ export interface Clasificacion {
 
 export function clasificar(
     datos: { tipo: TipoTicket; impacto?: Impacto | undefined; urgencia?: Urgencia | undefined },
-    prioridadSugerida: Prioridad | null
+    prioridadServicio: Prioridad | null
 ): Clasificacion {
     if (datos.tipo === TipoTicket.SOLICITUD) {
-        // Provisional hasta el catálogo de servicios (PR 3.2), que la definirá
-        return { tipo: datos.tipo, impacto: null, urgencia: null, prioridad: prioridadSugerida ?? Prioridad.MEDIA };
+        // La prioridad de una solicitud la define su servicio del catálogo
+        if (!prioridadServicio) throw new InvalidStateError('Una solicitud requiere un servicio del catálogo');
+        return { tipo: datos.tipo, impacto: null, urgencia: null, prioridad: prioridadServicio };
     }
     if (!datos.impacto || !datos.urgencia) {
         throw new InvalidStateError('Un incidente requiere impacto y urgencia');

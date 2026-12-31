@@ -5,7 +5,8 @@ import { anioActualLima } from '#shared/utils/fecha.util.js';
 import { emitirTicketNuevo } from '#shared/sockets/socketEmitter.js';
 import { transaccionConAvisos } from '#modules/notificacion/notificacion.transaccion.js';
 import { NotFoundError, ForbiddenError, InvalidStateError } from '#shared/errors/index.js';
-import { EstadoTicket, EstadoActivo, RolUsuario, TipoAccion, TipoNotificacion, CanalTicket, type TipoTicket, type Impacto, type Urgencia } from '#generated/prisma/index.js';
+import { EstadoTicket, EstadoActivo, RolUsuario, TipoAccion, TipoNotificacion, CanalTicket, TipoTicket, type Impacto, type Urgencia } from '#generated/prisma/index.js';
+import { exigirServicioDisponible } from '../ticket.servicio.js';
 import { clasificar } from '../ticket.prioridad.js';
 import { buildSocketPayload, registrarSeguimiento } from '../ticket.comun.js';
 
@@ -15,7 +16,8 @@ export interface CrearTicketInput {
     tipo: TipoTicket;
     impacto?: Impacto | undefined;
     urgencia?: Urgencia | undefined;
-    categoria_id: string;
+    categoria_id?: string | undefined;
+    servicio_id?: string | undefined;
     activo_id?: string | undefined;
     solicitante_id?: string | undefined;
     area_id?: string | undefined;
@@ -54,10 +56,16 @@ async function resolverSolicitante(data: CrearTicketInput) {
 export async function crearTicket(data: CrearTicketInput) {
     const { solicitanteId, areaId, esPersonal } = await resolverSolicitante(data);
 
+    // En una solicitud, el servicio decide categoría y prioridad
+    const servicio =
+        data.tipo === TipoTicket.SOLICITUD ? await exigirServicioDisponible(data.servicio_id) : null;
+    const categoriaId = servicio?.categoria_id ?? data.categoria_id;
+    if (!categoriaId) throw new InvalidStateError('Indica la categoría del incidente');
+
     const [categoria, area, activo] = await Promise.all([
         prisma.categoriaProblema.findUnique({
-            where: { id: data.categoria_id },
-            select: { id: true, activo: true, prioridad_sugerida: true },
+            where: { id: categoriaId },
+            select: { id: true, activo: true },
         }),
         prisma.area.findUnique({ where: { id: areaId }, select: { id: true, activo: true } }),
         data.activo_id
@@ -82,7 +90,7 @@ export async function crearTicket(data: CrearTicketInput) {
         }
     }
 
-    const clasificacion = clasificar(data, categoria.prioridad_sugerida);
+    const clasificacion = clasificar(data, servicio?.prioridad ?? null);
     const aNombreDeOtro = data.actor.id !== solicitanteId;
 
     const ticket = await transaccionConAvisos(async (tx, avisar) => {
@@ -104,7 +112,8 @@ export async function crearTicket(data: CrearTicketInput) {
                 ...clasificacion,
                 canal: data.canal ?? CanalTicket.WEB,
                 registrado_por_id: aNombreDeOtro ? data.actor.id : null,
-                categoria_id: data.categoria_id,
+                categoria_id: categoriaId,
+                servicio_id: servicio?.id ?? null,
                 area_id: areaId,
                 solicitante_id: solicitanteId,
                 activo_id: data.activo_id ?? null,

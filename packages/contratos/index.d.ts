@@ -45,6 +45,7 @@ export interface TicketBase {
     solicitante_id: string;
     tecnico_id: string | null;
     categoria_id: string;
+    servicio_id: string | null;
     area_id: string;
     activo_id: string | null;
 }
@@ -64,6 +65,7 @@ export interface Ticket extends TicketBase {
     solicitante: { id: string; nombre: string; email: string } | null;
     tecnico: { id: string; nombre: string } | null;
     categoria: { id: string; nombre: string } | null;
+    servicio: { id: string; nombre: string } | null;
     area: { id: string; nombre: string } | null;
     activo: ActivoEnTicket | null;
 }
@@ -113,7 +115,10 @@ export interface CrearTicketDTO {
     tipo?: TipoTicket | undefined;
     impacto?: Impacto | undefined;
     urgencia?: Urgencia | undefined;
-    categoria_id: string;
+    /** Obligatoria en incidentes; en solicitudes la define el servicio. */
+    categoria_id?: string | undefined;
+    /** Obligatorio en solicitudes. */
+    servicio_id?: string | undefined;
     activo_id?: string | undefined;
     /** Solo personal de TIC. */
     solicitante_id?: string | undefined;
@@ -125,6 +130,7 @@ export interface ClasificarTicketDTO {
     tipo: TipoTicket;
     impacto?: Impacto | undefined;
     urgencia?: Urgencia | undefined;
+    servicio_id?: string | undefined;
     motivo: string;
 }
 
@@ -158,4 +164,27 @@ export interface PayloadMantenimientoActualizado {
     estado: string;
     fechaRealizada: string | null;
     timestamp: string;
+}
+
+// ── Catálogo de servicios ────────────────────────────────────────────────────
+export interface ServicioCatalogo {
+    id: string;
+    nombre: string;
+    descripcion: string | null;
+    prioridad: Prioridad;
+    categoria: { id: string; nombre: string };
+}
+
+export interface ServicioAdmin extends ServicioCatalogo {
+    categoria_id: string;
+    categoria: { id: string; nombre: string; activo: boolean };
+    activo: boolean;
+    _count: { tickets: number };
+}
+
+export interface GuardarServicioDTO {
+    nombre: string;
+    descripcion?: string | undefined;
+    categoria_id: string;
+    prioridad: Prioridad;
 }

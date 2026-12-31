@@ -13,6 +13,7 @@ router.get('/areas', CatalogoController.obtenerAreas);
 router.get('/categorias-problema', CatalogoController.obtenerCategoriasProblema);
 
 // Rutas protegidas que dependen del usuario actual
+router.get('/servicios', CatalogoController.obtenerServicios);
 router.get('/mis-activos', CatalogoController.obtenerActivosMiArea);
 
 // Ruta pública para selectores — técnico y admin la necesitan

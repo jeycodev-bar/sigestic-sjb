@@ -21,6 +21,14 @@ export class CatalogoController {
         }
     }
 
+    static async obtenerServicios(_req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            res.json({ success: true, data: await CatalogoService.obtenerServicios() });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async obtenerActivosMiArea(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const area_id = req.usuario?.area_id;

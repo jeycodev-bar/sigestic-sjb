@@ -5,15 +5,16 @@ const tipo = z.enum(['INCIDENTE', 'SOLICITUD']);
 const impacto = z.enum(['ALTO', 'MEDIO', 'BAJO']);
 const urgencia = z.enum(['ALTA', 'MEDIA', 'BAJA']);
 
-function exigirImpactoYUrgencia(
-    datos: { tipo: z.infer<typeof tipo>; impacto?: unknown; urgencia?: unknown },
+function exigirDatosPorTipo(
+    datos: { tipo: z.infer<typeof tipo>; impacto?: unknown; urgencia?: unknown; servicio_id?: unknown },
     ctx: z.RefinementCtx
 ): void {
-    if (datos.tipo !== 'INCIDENTE') return;
-    for (const campo of ['impacto', 'urgencia'] as const) {
-        if (!datos[campo]) {
-            ctx.addIssue({ code: 'custom', path: [campo], message: `Indica ${campo === 'impacto' ? 'el impacto' : 'la urgencia'}` });
-        }
+    const faltan =
+        datos.tipo === 'INCIDENTE'
+            ? ([['impacto', 'Indica el impacto'], ['urgencia', 'Indica la urgencia']] as const)
+            : ([['servicio_id', 'Elige un servicio']] as const);
+    for (const [campo, message] of faltan) {
+        if (!datos[campo]) ctx.addIssue({ code: 'custom', path: [campo], message });
     }
 }
 
@@ -25,23 +26,31 @@ export const crearTicketSchema = z
         tipo: tipo.default('INCIDENTE'),
         impacto: impacto.optional(),
         urgencia: urgencia.optional(),
-        categoria_id: z.uuid('ID de categoría inválido'),
+        // Incidentes: categoría. Solicitudes: servicio (que define la categoría)
+        categoria_id: z.uuid('ID de categoría inválido').optional(),
+        servicio_id: z.uuid('ID de servicio inválido').optional(),
         activo_id: z.uuid('ID de activo inválido').optional(),
         // Solo personal de TIC (registro por teléfono o presencial)
         solicitante_id: z.uuid('ID de solicitante inválido').optional(),
         area_id: z.uuid('ID de área inválido').optional(),
         canal: z.enum(['WEB', 'TELEFONO', 'PRESENCIAL']).optional(),
     })
-    .superRefine(exigirImpactoYUrgencia);
+    .superRefine((datos, ctx) => {
+        exigirDatosPorTipo(datos, ctx);
+        if (datos.tipo === 'INCIDENTE' && !datos.categoria_id) {
+            ctx.addIssue({ code: 'custom', path: ['categoria_id'], message: 'Elige una categoría' });
+        }
+    });
 
 export const clasificarTicketSchema = z
     .object({
         tipo,
         impacto: impacto.optional(),
         urgencia: urgencia.optional(),
+        servicio_id: z.uuid('ID de servicio inválido').optional(),
         motivo: z.string().trim().min(10, 'El motivo debe tener al menos 10 caracteres').max(500, 'Máximo 500 caracteres'),
     })
-    .superRefine(exigirImpactoYUrgencia);
+    .superRefine(exigirDatosPorTipo);
 export type ClasificarTicketDTO = z.infer<typeof clasificarTicketSchema>;
 
 export type CrearTicketDTO = z.infer<typeof crearTicketSchema>;

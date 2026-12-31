@@ -13,9 +13,10 @@ describe('matriz de prioridad', () => {
         expect(() => clasificar({ tipo: 'INCIDENTE' }, 'ALTA')).toThrow(/impacto y urgencia/);
     });
 
-    it('una solicitud usa la prioridad de la categoría y no guarda impacto ni urgencia', () => {
-        expect(clasificar({ tipo: 'SOLICITUD', impacto: 'ALTO', urgencia: 'ALTA' }, null)).toEqual({
-            tipo: 'SOLICITUD', impacto: null, urgencia: null, prioridad: 'MEDIA',
+    it('una solicitud usa la prioridad del servicio y no guarda impacto ni urgencia', () => {
+        expect(clasificar({ tipo: 'SOLICITUD', impacto: 'ALTO', urgencia: 'ALTA' }, 'BAJA')).toEqual({
+            tipo: 'SOLICITUD', impacto: null, urgencia: null, prioridad: 'BAJA',
         });
+        expect(() => clasificar({ tipo: 'SOLICITUD' }, null)).toThrow(/servicio/);
     });
 });

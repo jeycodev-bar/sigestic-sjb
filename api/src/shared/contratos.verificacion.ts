@@ -5,6 +5,9 @@ import type { z } from 'zod';
 import type * as P from '#generated/prisma/index.js';
 import type * as E from '#shared/sockets/eventos.js';
 import type { crearTicketSchema, clasificarTicketSchema } from '#modules/ticket/ticket.schema.js';
+import type { crearServicioSchema } from '#modules/configuracion/configuracion.schema.js';
+import type { ServicioService } from '#modules/configuracion/servicio.service.js';
+import type { CatalogoService } from '#modules/catalogo/catalogo.service.js';
 import type { TicketService } from '#modules/ticket/ticket.service.js';
 
 type Exigir<T extends true> = T;
@@ -41,6 +44,9 @@ export type VerificacionesDeContrato = [
     Exigir<Igual<C.CanalTicket, P.CanalTicket>>,
     Exigir<Igual<C.ClasificarTicketDTO, z.input<typeof clasificarTicketSchema>>>,
     Exigir<Cumple<Respuesta<'clasificarTicket'>, C.Ticket>>,
+    Exigir<Igual<C.GuardarServicioDTO, z.input<typeof crearServicioSchema>>>,
+    Exigir<Cumple<Json<Awaited<ReturnType<typeof CatalogoService.obtenerServicios>>>[number], C.ServicioCatalogo>>,
+    Exigir<Cumple<Json<Awaited<ReturnType<typeof ServicioService.obtenerTodos>>>[number], C.ServicioAdmin>>,
     Exigir<Igual<C.CrearTicketDTO, z.input<typeof crearTicketSchema>>>,
     Exigir<Cumple<Respuesta<'crearTicket'>, C.TicketBase>>,
     Exigir<Cumple<Respuesta<'obtenerTodosLosTickets'>['data'][number], C.Ticket>>,

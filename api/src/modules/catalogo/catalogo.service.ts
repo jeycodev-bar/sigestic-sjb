@@ -25,6 +25,20 @@ export class CatalogoService {
 
     // Ahora incluye usuario_asignado_id para que el frontend pueda
     // pre-seleccionar el activo asignado al usuario autenticado.
+    static async obtenerServicios() {
+        return await prisma.servicio.findMany({
+            where: { activo: true, categoria: { activo: true } },
+            select: {
+                id: true,
+                nombre: true,
+                descripcion: true,
+                prioridad: true,
+                categoria: { select: { id: true, nombre: true } },
+            },
+            orderBy: { nombre: 'asc' },
+        });
+    }
+
     static async obtenerActivosPorArea(area_id: string) {
         return await prisma.activo.findMany({
             where: {

@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import {
     Settings, MapPin, Monitor, Tag,
     Plus, Pencil, CheckCircle2, XCircle,
-    Users, Ticket,
+    Users, Ticket, Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -12,18 +12,20 @@ import {
     useCategoriasProblema, useCambiarEstadoCategoriaProblema, useCrearCategoriaProblema, useActualizarCategoriaProblema,
 } from './hooks/useConfiguracion';
 import { AreaFormModal } from './components/AreaFormModal';
+import { TabServicios } from './components/TabServicios';
 import { CategoriaFormModal } from './components/CategoriaFormModal';
 import type { Area, CategoriaActivo, CategoriaProblema } from './api/configuracion.api';
 
 import { ConfirmActionModal } from '../../components/ui/ConfirmActionModal';
 import { PageHeader, Button, Badge, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 
-type Tab = 'areas' | 'categorias-activo' | 'categorias-problema';
+type Tab = 'areas' | 'categorias-activo' | 'categorias-problema' | 'servicios';
 
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'areas', label: 'Áreas', icon: MapPin },
     { id: 'categorias-activo', label: 'Categorías de activos', icon: Monitor },
     { id: 'categorias-problema', label: 'Categorías de problemas', icon: Tag },
+    { id: 'servicios', label: 'Catálogo de servicios', icon: Wrench },
 ];
 
 export const ConfiguracionPage = () => {
@@ -71,6 +73,7 @@ export const ConfiguracionPage = () => {
             {tabActiva === 'areas' && <TabAreas />}
             {tabActiva === 'categorias-activo' && <TabCategoriasActivo />}
             {tabActiva === 'categorias-problema' && <TabCategoriasProblema />}
+            {tabActiva === 'servicios' && <TabServicios />}
         </div>
     );
 };
@@ -379,7 +382,6 @@ const TabCategoriasProblema = () => {
     const handleSubmit = (data: {
         nombre: string;
         descripcion?: string;
-        prioridad_sugerida?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
     }) => {
         if (catEditar) {
             actualizar.mutate(
@@ -391,13 +393,6 @@ const TabCategoriasProblema = () => {
                 onSuccess: () => { toast.success('Categoría creada', { description: data.nombre }); cerrar(); },
             });
         }
-    };
-
-    const PRIORIDAD_TONE: Record<string, 'emerald' | 'amber' | 'orange' | 'rose'> = {
-        BAJA: 'emerald',
-        MEDIA: 'amber',
-        ALTA: 'orange',
-        CRITICA: 'rose',
     };
 
     return (
@@ -420,11 +415,6 @@ const TabCategoriasProblema = () => {
                             descripcion={cat.descripcion}
                             activo={cat.activo}
                             badge={`${cat._count.tickets} tickets`}
-                            extraBadge={
-                                cat.prioridad_sugerida ? (
-                                    <Badge tone={PRIORIDAD_TONE[cat.prioridad_sugerida] ?? 'neutral'}>{cat.prioridad_sugerida}</Badge>
-                                ) : undefined
-                            }
                             onEditar={() => { setCatEditar(cat); setModalAbierto(true); }}
                             onToggleEstado={() => { setCatConfirmar(cat); }}
                             isMutating={cambiarEstado.isPending}

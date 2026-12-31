@@ -238,8 +238,8 @@ export class ConfiguracionService {
     }
 
     static async crearCategoriaProblema(data: CrearCategoriaProblemaDTO) {
-        const existente = await prisma.categoriaProblema.findUnique({
-            where: { nombre: data.nombre },
+        const existente = await prisma.categoriaProblema.findFirst({
+            where: { nombre: { equals: data.nombre, mode: 'insensitive' } },
         });
         if (existente) {
             throw new ConflictError(`Ya existe una categoría de problema con el nombre "${data.nombre}"`);
@@ -263,8 +263,8 @@ export class ConfiguracionService {
         if (!cat) throw new NotFoundError('Categoría');
 
         if (data.nombre && data.nombre !== cat.nombre) {
-            const existente = await prisma.categoriaProblema.findUnique({
-                where: { nombre: data.nombre },
+            const existente = await prisma.categoriaProblema.findFirst({
+                where: { id: { not: id }, nombre: { equals: data.nombre, mode: 'insensitive' } },
             });
             if (existente) {
                 throw new ConflictError(`Ya existe una categoría con el nombre "${data.nombre}"`);
@@ -293,6 +293,15 @@ export class ConfiguracionService {
             throw new InvalidStateError(
                 `No se puede desactivar una categoría con ${cat._count.tickets} ticket(s) registrado(s)`
             );
+        }
+
+        if (!activo) {
+            const servicios = await prisma.servicio.count({ where: { categoria_id: id, activo: true } });
+            if (servicios > 0) {
+                throw new InvalidStateError(
+                    `No se puede desactivar: tiene ${servicios} servicio(s) activo(s). Desactívalos o muévelos primero`
+                );
+            }
         }
 
         return await prisma.categoriaProblema.update({

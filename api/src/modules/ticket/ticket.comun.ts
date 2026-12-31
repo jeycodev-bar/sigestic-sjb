@@ -15,6 +15,7 @@ export const INCLUDE_TICKET_LISTA = {
     solicitante: { select: { id: true, nombre: true, email: true } },
     tecnico: { select: { id: true, nombre: true } },
     categoria: { select: { id: true, nombre: true } },
+    servicio: { select: { id: true, nombre: true } },
     area: { select: { id: true, nombre: true } },
     activo: {
         select: {

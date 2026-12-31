@@ -38,6 +38,9 @@ export const useCategoriasProblema = () =>
         staleTime: Infinity,
     });
 
+export const useServicios = () =>
+    useQuery({ queryKey: ['catalogo-servicios'], queryFn: CatalogosAPI.getServicios, staleTime: 1000 * 60 });
+
 export const useMisActivos = () =>
     useQuery({
         queryKey: ['mis-activos'],

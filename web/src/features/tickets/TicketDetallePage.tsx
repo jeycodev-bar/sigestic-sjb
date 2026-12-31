@@ -137,6 +137,9 @@ export const TicketDetallePage = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-ui-divider border-t border-ui-divider">
                     <DetailField icon={User} label="Solicitante">{ticket.solicitante?.nombre ?? '—'}</DetailField>
                     <DetailField icon={User} label="Técnico">{ticket.tecnico?.nombre ?? 'Sin asignar'}</DetailField>
+                    {ticket.servicio && (
+                        <DetailField icon={TicketIcon} label="Servicio">{ticket.servicio.nombre}</DetailField>
+                    )}
                     <DetailField icon={TicketIcon} label="Categoría">{ticket.categoria?.nombre ?? '—'}</DetailField>
                     <DetailField icon={Clock} label="Tiempo atención">{formatearDuracion(ticket.tiempo_atencion_min)}</DetailField>
                 </div>
