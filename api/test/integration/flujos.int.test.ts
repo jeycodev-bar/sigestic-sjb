@@ -228,6 +228,17 @@ describe('flujos principales', () => {
         expect((await llamar('PATCH', estadoServicio, { activo: true })).status).toBeGreaterThanOrEqual(400);
     });
 
+    it('permite retirar una categoría con historial sin alterar sus tickets', async () => {
+        const categoria = await prisma.categoriaProblema.create({ data: { nombre: `Retirada ${sufijo}` } });
+        const creado = await llamar('POST', '/tickets', { ...nuevoTicket(), categoria_id: categoria.id });
+        const ruta = `/configuracion/categorias-problema/${categoria.id}/estado`;
+
+        expect((await llamar('PATCH', ruta, { activo: false })).status).toBe(200);
+        expect((await llamar('GET', `/tickets/${creado.cuerpo.data.id}`)).status).toBe(200);
+        const nuevo = await llamar('POST', '/tickets', { ...nuevoTicket(), categoria_id: categoria.id });
+        expect(nuevo.status).toBeGreaterThanOrEqual(400);
+    });
+
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {
         const { cuerpo } = await llamar('POST', '/tickets', nuevoTicket());
         const id = cuerpo.data.id;

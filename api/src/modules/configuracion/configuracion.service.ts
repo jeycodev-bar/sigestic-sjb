@@ -283,17 +283,9 @@ export class ConfiguracionService {
     }
 
     static async cambiarEstadoCategoriaProblema(id: string, activo: boolean) {
-        const cat = await prisma.categoriaProblema.findUnique({
-            where: { id },
-            include: { _count: { select: { tickets: true } } },
-        });
+        const cat = await prisma.categoriaProblema.findUnique({ where: { id }, select: { id: true } });
         if (!cat) throw new NotFoundError('Categoría');
-
-        if (!activo && cat._count.tickets > 0) {
-            throw new InvalidStateError(
-                `No se puede desactivar una categoría con ${cat._count.tickets} ticket(s) registrado(s)`
-            );
-        }
+        // Los tickets históricos conservan su categoría: desactivar solo impide usarla en adelante
 
         if (!activo) {
             const servicios = await prisma.servicio.count({ where: { categoria_id: id, activo: true } });
