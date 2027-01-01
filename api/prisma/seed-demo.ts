@@ -5,6 +5,11 @@ import type { Prisma } from '#generated/prisma/index.js';
 import prisma from '#shared/config/prisma.js';
 import { MATRIZ_PRIORIDAD } from '#modules/ticket/ticket.prioridad.js';
 
+// Las semillas usan claves conocidas: nunca en producción
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('Las semillas no se ejecutan en producción. Usa: pnpm --filter api crear-admin');
+}
+
 const ANIO = 2026;
 const TOTAL_TICKETS = 75;
 const TOTAL_MANTENIMIENTOS = 14;

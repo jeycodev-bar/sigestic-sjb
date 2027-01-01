@@ -7,6 +7,7 @@ import type { ApiResponse, RolUsuario } from '../../../types';
 // Entidad raíz — usuarios es el dueño. AuthContext y cualquier otro
 // consumidor transversal importan Usuario desde aquí, no desde types/.
 export interface Usuario {
+    debe_cambiar_password?: boolean;
     id: string;
     nombre: string;
     email: string;

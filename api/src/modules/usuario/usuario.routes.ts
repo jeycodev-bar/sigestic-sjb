@@ -7,8 +7,7 @@ import { RolUsuario } from '#generated/prisma/index.js';
 import {
     filtrosUsuarioSchema,
     crearUsuarioSchema,
-    actualizarUsuarioSchema,
-} from './usuario.schema.js';
+    actualizarUsuarioSchema, restablecerPasswordSchema } from './usuario.schema.js';
 
 const router = Router();
 
@@ -58,6 +57,7 @@ router.patch(
 );
 
 // PATCH /api/v1/usuarios/:id/estado — activar/desactivar
+router.patch('/:id/password', soloAdmin, validate(restablecerPasswordSchema), UsuarioController.restablecerPassword);
 router.patch('/:id/estado', soloAdmin, UsuarioController.cambiarEstado);
 
 export default router;

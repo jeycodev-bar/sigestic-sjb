@@ -1,7 +1,7 @@
 // web/src/components/layout/Header.tsx
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, ChevronDown, Mail, Shield, Sun, Moon } from 'lucide-react';
+import { KeyRound, LogOut, ChevronDown, Mail, Shield, Sun, Moon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../context/ThemeContext';
@@ -150,6 +150,15 @@ const MenuPerfil = () => {
                     </div>
 
                     <div className="p-2 bg-surface-muted/10">
+                        <button
+                            role="menuitem"
+                            type="button"
+                            onClick={() => { setIsOpen(false); navigate('/cambiar-contrasena'); }}
+                            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-text-main hover:bg-surface-hover"
+                        >
+                            <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            Cambiar contraseña
+                        </button>
                         <button
                             role="menuitem"
                             type="button"

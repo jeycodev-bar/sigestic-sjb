@@ -63,7 +63,7 @@ export interface PayloadNotificacion {
     leida: boolean;
 }
 
-export type MotivoSesionInvalidada = 'CUENTA_DESACTIVADA' | 'PERMISOS_MODIFICADOS' | 'TOKEN_EXPIRADO';
+export type MotivoSesionInvalidada = 'CUENTA_DESACTIVADA' | 'PERMISOS_MODIFICADOS' | 'TOKEN_EXPIRADO' | 'CONTRASENA_CAMBIADA';
 
 /** El servidor cierra la sesión: el cliente debe volver al login. */
 export interface PayloadSesionInvalidada {

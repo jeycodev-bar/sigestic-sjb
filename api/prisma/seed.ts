@@ -14,6 +14,11 @@ import { join } from 'node:path';
 
 import prisma from '#shared/config/prisma.js';
 
+// Las semillas usan claves conocidas: nunca en producción
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('Las semillas no se ejecutan en producción. Usa: pnpm --filter api crear-admin');
+}
+
 const SALT_ROUNDS = 12;
 const PASSWORD_BYTES = 24;
 

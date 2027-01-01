@@ -1,8 +1,9 @@
 // web/src/features/usuarios/UsuariosPage.tsx
+import { RestablecerPasswordModal } from './components/RestablecerPasswordModal';
 import { useState } from 'react';
 import {
     Users, Plus, UserRoundCog,
-    ShieldUser, Building2, Pencil,
+    ShieldUser, Building2, Pencil, KeyRound,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUsuarios, useCambiarEstadoUsuario } from './hooks/useUsuarios';
@@ -50,6 +51,7 @@ export const UsuariosPage = () => {
 
     const { data: resultado, isLoading, isFetching, isError } = useUsuarios(filtros);
     const cambiarEstado = useCambiarEstadoUsuario();
+    const [usuarioRestablecer, setUsuarioRestablecer] = useState<UsuarioAdmin | null>(null);
 
     const usuarios = resultado?.data ?? [];
     const paginationMeta = resultado?.pagination ?? null;
@@ -150,6 +152,7 @@ export const UsuariosPage = () => {
                         esUnoMismo={usuario.id === user?.id}
                         onToggleEstado={() => { setUsuarioConfirmar(usuario); }}
                         onEditar={() => { abrirEditar(usuario); }}
+                        onRestablecer={() => { setUsuarioRestablecer(usuario); }}
                         isMutating={cambiarEstado.isPending}
                     />
                 )}
@@ -170,6 +173,9 @@ export const UsuariosPage = () => {
                 onClose={cerrarForm}
                 usuarioEditar={usuarioEditar}
             />
+            {usuarioRestablecer && (
+                <RestablecerPasswordModal usuario={usuarioRestablecer} onClose={() => { setUsuarioRestablecer(null); }} />
+            )}
             <ConfirmActionModal
                 isOpen={!!usuarioConfirmar}
                 onClose={() => { setUsuarioConfirmar(null); }}
@@ -204,12 +210,15 @@ interface FilaUsuarioProps {
     esUnoMismo: boolean;
     onToggleEstado: () => void;
     onEditar: () => void;
+    onRestablecer: () => void;
     isMutating: boolean;
 }
 
-const FilaUsuario = ({ usuario, esUnoMismo, onToggleEstado, onEditar, isMutating }: FilaUsuarioProps) => {
+const FilaUsuario = ({ usuario, esUnoMismo, onToggleEstado, onEditar, onRestablecer, isMutating }: FilaUsuarioProps) => {
     const accionesUsuario: DropdownItem[] = [
         { label: 'Editar información', icon: Pencil, onClick: onEditar },
+        // La propia se cambia desde el menú de perfil
+        ...(esUnoMismo ? [] : [{ label: 'Restablecer contraseña', icon: KeyRound, onClick: onRestablecer }]),
     ];
 
     return (

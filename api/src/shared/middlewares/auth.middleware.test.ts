@@ -101,7 +101,7 @@ describe("AuthMiddleware.verifyToken", () => {
 
         expect(prismaMock.usuario.findUnique).toHaveBeenCalledWith({
             where: { id: "u1" },
-            select: { id: true, nombre: true, rol: true, area_id: true, activo: true },
+            select: { id: true, nombre: true, rol: true, area_id: true, activo: true, debe_cambiar_password: true, version_sesion: true },
         });
     });
 
