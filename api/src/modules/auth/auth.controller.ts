@@ -1,4 +1,6 @@
 // api/src/modules/auth/auth.controller.ts
+import { usuarioAutenticado } from '#shared/utils/request.utils.js';
+import type { CambiarPasswordDTO } from './auth.schema.js';
 import type { Request, Response, NextFunction } from 'express';
 import type { LoginDTO } from './auth.schema.js';
 import { AuthService } from './auth.service.js';
@@ -66,6 +68,32 @@ export class AuthController {
         }
     }
 
+    static async cambiarPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = usuarioAutenticado(req);
+            const { password_actual, password_nueva } = req.body as CambiarPasswordDTO;
+            const ip = req.ip ?? 'desconocida';
+
+            // Mismo freno que el login: la contraseña actual no se puede adivinar a ciegas
+            const clave = `cambio:${id}`;
+            const { bloqueado, segundosRestantes } = await AuthRateLimiter.verificarBloqueo(clave, ip);
+            if (bloqueado) {
+                next(new TooManyRequestsError('Demasiados intentos fallidos. Espera unos minutos.', segundosRestantes));
+                return;
+            }
+            try {
+                const data = await AuthService.cambiarPassword(id, password_actual, password_nueva);
+                await AuthRateLimiter.registrarExito(clave);
+                res.json({ success: true, data, message: 'Contraseña actualizada' });
+            } catch (error) {
+                if (error instanceof ValidationError) await AuthRateLimiter.registrarFallo(clave, ip);
+                throw error;
+            }
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async getMe(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = req.usuario?.id;
@@ -84,6 +112,7 @@ export class AuthController {
                     rol: true,
                     // Campo escalar necesario para TicketForm y AsignarUsuarioModal
                     area_id: true,
+                    debe_cambiar_password: true,
                     area: { select: { id: true, nombre: true } },
                 },
             });

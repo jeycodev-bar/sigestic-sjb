@@ -10,11 +10,16 @@ import { useAreas } from '../../catalogos/hooks/useCatalogos';
 import { ModalShell } from '../../../components/ui/ModalShell';
 import type { UsuarioAdmin } from '../api/usuarios.api';
 import { vacioAIndefinido } from '../../../utils/formulario.util';
+import { CampoPassword } from '../../../components/ui/CampoPassword';
+import { problemaPassword } from '../../../lib/password';
 
 const construirSchema = (esEdicion: boolean) => z.object({
     nombre: z.string().min(2, 'Mínimo 2 caracteres').max(100),
     email: z.email('Correo inválido'),
-    password: esEdicion ? z.string().optional() : z.string().min(8, 'Mínimo 8 caracteres'),
+    password: esEdicion ? z.string().optional() : z.string().superRefine((valor, ctx) => {
+        const problema = problemaPassword(valor);
+        if (problema) ctx.addIssue({ code: 'custom', message: problema });
+    }),
     rol: z.enum(['SOLICITANTE', 'TECNICO', 'ADMINISTRADOR']),
     area_id: z.string().optional(),
 });
@@ -196,7 +201,7 @@ export const UsuarioFormModal = ({ isOpen, onClose, usuarioEditar }: Props) => {
                         <label htmlFor="usuario-password" className="block text-sm font-medium text-text-muted">
                             Contraseña temporal <span className="text-red-500">*</span>
                         </label>
-                        <input id="usuario-password" type="password" {...register('password')} placeholder="Mínimo 8 caracteres" className={getInputClass(!!errors.password)} />
+                        <CampoPassword id="usuario-password" autoComplete="new-password" {...register('password')} placeholder="Temporal, mínimo 12 caracteres" className={getInputClass(!!errors.password)} />
                         {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
                     </div>
                 )}

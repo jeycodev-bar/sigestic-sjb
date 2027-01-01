@@ -388,3 +388,15 @@ Las pruebas de mayor peso cubren el servicio y los estados del ticket (núcleo d
 **Entidad auspiciadora:** Municipalidad Distrital de San Juan Bautista, Ayacucho.
 
 Proyecto desarrollado en el marco de las prácticas preprofesionales para la Municipalidad Distrital de San Juan Bautista. Uso interno / institucional.
+
+## Primer administrador (instalación nueva)
+
+Las semillas usan claves conocidas y no se ejecutan en producción. Tras aplicar las migraciones:
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm \
+  -e ADMIN_EMAIL=correo@entidad.gob.pe -e ADMIN_NOMBRE="Nombre Apellido" \
+  api node dist/scripts/crearAdministrador.js
+```
+
+Muestra una contraseña temporal una sola vez y obliga a cambiarla en el primer acceso. Sin Docker: `pnpm --filter api crear-admin:dev` con las mismas variables.

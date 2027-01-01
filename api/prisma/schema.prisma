@@ -204,6 +204,8 @@ model Usuario {
   nombre   String
   email    String     @unique
   password String     // bcrypt hash — nunca se almacena en texto plano
+  debe_cambiar_password Boolean @default(false)
+  version_sesion Int @default(0)
   rol      RolUsuario
   activo   Boolean    @default(true) // false = suspendido sin eliminar historial
 

@@ -18,6 +18,7 @@ process.env.REDIS_URL = redis.toString();
 const { default: app } = await import('../../src/app.js');
 const { default: prisma } = await import('#shared/config/prisma.js');
 const { transaccionConAvisos } = await import('#modules/notificacion/notificacion.transaccion.js');
+const { crearPrimerAdministrador } = await import('#modules/usuario/primerAdministrador.js');
 const { emailQueue } = await import('#shared/config/queue.config.js');
 const { inicializarSocketServer } = await import('#shared/sockets/socketServer.js');
 
@@ -366,6 +367,55 @@ describe('flujos principales', () => {
             const creados = await prisma.adjuntoTicket.findMany({ where: { ticket_id: id }, select: { ruta: true } });
             await Promise.all(creados.map((a) => rm(a.ruta, { force: true })));
         }
+    });
+
+    it('contraseña temporal: bloquea, exige cambio y anula sesiones anteriores', async () => {
+        const admin = token;
+        const email = `nuevo-${sufijo}@prueba.pe`;
+        const temporal = 'Temporal-segura-2027';
+        const definitiva = 'una frase larga y propia';
+        const entrar = async (password: string) => {
+            token = '';
+            return llamar('POST', '/auth/login', { email, password });
+        };
+
+        try {
+            const corta = await llamar('POST', '/usuarios', { nombre: 'Corta', email, password: 'corta123', rol: 'TECNICO' });
+            expect(corta.status).toBeGreaterThanOrEqual(400);
+            const alta = await llamar('POST', '/usuarios', { nombre: 'Nuevo', email, password: temporal, rol: 'TECNICO' });
+            expect(alta.status).toBe(201);
+
+            token = (await entrar(temporal)).cuerpo.data.token;
+            const anterior = token;
+            expect((await llamar('GET', '/tickets')).status).toBe(403);
+            expect((await llamar('GET', '/auth/me')).status).toBe(200);
+            const errada = await llamar('POST', '/auth/cambiar-password', { password_actual: 'no es', password_nueva: definitiva });
+            expect(errada.status).toBe(422);
+
+            const cambio = await llamar('POST', '/auth/cambiar-password', { password_actual: temporal, password_nueva: definitiva });
+            expect(cambio.status).toBe(200);
+            expect((await llamar('GET', '/tickets')).status).toBe(401); // token anterior
+            token = cambio.cuerpo.data.token;
+            expect(token).not.toBe(anterior);
+            expect((await llamar('GET', '/tickets')).status).toBe(200);
+            const vigente = token;
+
+            // El restablecimiento del administrador cierra la sesión y vuelve a exigir el cambio
+            token = admin;
+            expect((await llamar('PATCH', `/usuarios/${alta.cuerpo.data.id}/password`, { password: temporal })).status).toBe(200);
+            token = vigente;
+            expect((await llamar('GET', '/tickets')).status).toBe(401);
+            token = (await entrar(temporal)).cuerpo.data.token;
+            expect((await llamar('GET', '/tickets')).status).toBe(403);
+        } finally {
+            token = admin;
+        }
+    });
+
+    it('no crea un primer administrador si ya hay uno', async () => {
+        await expect(
+            crearPrimerAdministrador({ email: `otro-admin-${sufijo}@prueba.pe`, nombre: 'Otro' })
+        ).rejects.toThrow(/Ya existe/);
     });
 
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {

@@ -1,5 +1,5 @@
 // api/src/modules/usuario/usuario.service.ts
-import bcrypt from 'bcrypt';
+import { hashearPassword } from '#shared/utils/password.util.js';
 import prisma from '#shared/config/prisma.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
 import { EstadoMantenimiento, EstadoTicket, RolUsuario } from '#generated/prisma/index.js';
@@ -27,7 +27,6 @@ const SELECT_USUARIO_SEGURO = {
     },
 } as const;
 
-const SALT_ROUNDS = 12;
 
 // Clave del candado de PostgreSQL que serializa las operaciones capaces de dejar
 // al sistema sin administradores activos (desactivar o quitar el rol a uno).
@@ -152,13 +151,14 @@ export class UsuarioService {
             if (!area.activo) throw new InvalidStateError('El área está inactiva');
         }
 
-        const passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
+        const passwordHash = await hashearPassword(data.password);
 
         return await prisma.usuario.create({
             data: {
                 nombre: data.nombre,
                 email: data.email,
                 password: passwordHash,
+                debe_cambiar_password: true,
                 rol: data.rol,
                 area_id: data.area_id ?? null,
             },
@@ -294,6 +294,24 @@ export class UsuarioService {
 
     // Método específico para selectores — payload mínimo, accesible por técnicos.
     // No usa paginación porque el volumen de una municipalidad es manejable.
+    /** El administrador fija una contraseña temporal y cierra las sesiones de la cuenta. */
+    static async restablecerPassword(id: string, password: string, administradorId: string) {
+        if (id === administradorId) {
+            throw new InvalidStateError('Para tu propia cuenta usa «Cambiar contraseña»');
+        }
+        const usuario = await prisma.usuario.findUnique({ where: { id }, select: { id: true } });
+        if (!usuario) throw new NotFoundError('Usuario');
+        await prisma.usuario.update({
+            where: { id },
+            data: {
+                password: await hashearPassword(password),
+                debe_cambiar_password: true,
+                version_sesion: { increment: 1 },
+            },
+        });
+        invalidarSesionesDeUsuario(id, 'CONTRASENA_CAMBIADA');
+    }
+
     static async obtenerTodosParaSelector() {
         return await prisma.usuario.findMany({
             where: { activo: true },

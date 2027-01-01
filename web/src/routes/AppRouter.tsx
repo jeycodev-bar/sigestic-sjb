@@ -13,6 +13,7 @@ import { RouteLoadingFallback } from '../components/ui/RouteLoadingFallback';
 // en todo flujo real, así que hacerlos lazy solo añadiría una espera de
 // red sin reducir trabajo neto.
 import { Login } from '../features/auth/Login';
+import { CambiarPasswordPage } from '../features/auth/CambiarPasswordPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { TicketsPage } from '../features/tickets/TicketsPage';
 import { TicketDetallePage } from '../features/tickets/TicketDetallePage';
@@ -53,6 +54,7 @@ export const AppRouter = () => {
 
             {/* Rutas Protegidas (Requieren estar logueado) */}
             <Route element={<ProtectedRoute />}>
+                <Route path="/cambiar-contrasena" element={<CambiarPasswordPage />} />
                 <Route element={<MainLayout />}>
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/sin-acceso" element={<SinAccesoPage />} />

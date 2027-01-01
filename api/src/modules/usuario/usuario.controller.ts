@@ -114,4 +114,16 @@ export class UsuarioController {
             next(error);
         }
     }
+
+    static async restablecerPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const id = extraerParamId(req.params, 'id', next);
+            if (id === null) return;
+            const { password } = req.body as { password: string };
+            await UsuarioService.restablecerPassword(id, password, usuarioAutenticado(req).id);
+            res.json({ success: true, message: 'Contraseña restablecida' });
+        } catch (error) {
+            next(error);
+        }
+    }
 }

@@ -1,5 +1,5 @@
 // web/src/routes/ProtectedRoute.tsx
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Loader2 } from 'lucide-react';
 import type { RolUsuario } from '../types';
@@ -10,6 +10,7 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
     const { isAuthenticated, isLoading, user } = useAuth();
+    const { pathname } = useLocation();
 
     // 1. Mientras verifica el token
     if (isLoading) {
@@ -26,6 +27,11 @@ export const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
     }
 
     // 3. Control de Acceso por Roles (RBAC)
+    // Con contraseña temporal solo se puede llegar a la pantalla de cambio
+    if (user.debe_cambiar_password && pathname !== '/cambiar-contrasena') {
+        return <Navigate to="/cambiar-contrasena" replace />;
+    }
+
     if (allowedRoles && !allowedRoles.includes(user.rol)) {
         return <Navigate to="/" replace />;
     }

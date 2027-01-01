@@ -1,4 +1,5 @@
 // api/src/modules/usuario/usuario.schema.ts
+import { passwordNueva } from '#shared/utils/password.util.js';
 import { z } from 'zod';
 import { RolUsuario } from '#generated/prisma/index.js';
 
@@ -21,7 +22,7 @@ export const filtrosUsuarioSchema = z.object({
 export const crearUsuarioSchema = z.object({
     nombre: z.string().min(2, 'Mínimo 2 caracteres').max(100),
     email: z.email('Correo inválido'),
-    password: z.string().min(8, 'Mínimo 8 caracteres'),
+    password: passwordNueva, // temporal: se cambia en el primer acceso
     rol: z.enum(RolUsuario),
     area_id: z.uuid('ID de área inválido').optional(),
 });
@@ -35,3 +36,5 @@ export const actualizarUsuarioSchema = z.object({
 export type FiltrosUsuarioDTO = z.infer<typeof filtrosUsuarioSchema>;
 export type CrearUsuarioDTO = z.infer<typeof crearUsuarioSchema>;
 export type ActualizarUsuarioDTO = z.infer<typeof actualizarUsuarioSchema>;
+
+export const restablecerPasswordSchema = z.object({ password: passwordNueva });
