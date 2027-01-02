@@ -103,6 +103,8 @@ export interface TicketDetalle extends Ticket {
     adjuntos: AdjuntoTicket[];
     /** Queda cupo, contando también los archivos que este usuario no ve. */
     admite_adjuntos: boolean;
+    /** Vacío para el solicitante y en tickets anteriores a la activación. */
+    sla: RelojSla[];
     evaluacion: EvaluacionTicket | null;
 }
 
@@ -190,4 +192,35 @@ export interface GuardarServicioDTO {
     descripcion?: string | undefined;
     categoria_id: string;
     prioridad: Prioridad;
+}
+
+// ── SLA ──────────────────────────────────────────────────────────────────────
+export type MetricaSla = 'RESPUESTA' | 'RESOLUCION';
+export type EstadoSla = 'EN_CURSO' | 'VENCIDO' | 'PAUSADO' | 'CUMPLIDO' | 'INCUMPLIDO' | 'ANULADO';
+
+export interface RelojSla {
+    metrica: MetricaSla;
+    estado: EstadoSla;
+    objetivo_min: number;
+    vence_en: string | null;
+    detenido_en: string | null;
+}
+
+export interface FranjaLaboral {
+    dia_semana: number;
+    inicio_min: number;
+    fin_min: number;
+}
+
+export interface ObjetivoSla {
+    tipo: TipoTicket;
+    prioridad: Prioridad;
+    min_respuesta: number;
+    min_resolucion: number;
+}
+
+export interface ConfiguracionSla {
+    franjas: FranjaLaboral[];
+    feriados: { id: string; fecha: string; nombre: string }[];
+    objetivos: ObjetivoSla[];
 }

@@ -418,6 +418,73 @@ describe('flujos principales', () => {
         ).rejects.toThrow(/Ya existe/);
     });
 
+    it('relojes SLA: inicio, respuesta, pausa, reclasificación, feriado y privacidad', async () => {
+        const admin = token;
+        const sesion = async (email: string) =>
+            (await llamar('POST', '/auth/login', { email, password: clave })).cuerpo.data.token;
+        const vecino = await prisma.usuario.create({
+            data: { nombre: 'Plazos', email: `sla-${sufijo}@prueba.pe`, password: await bcrypt.hash(clave, 4), rol: 'SOLICITANTE', area_id: areaId },
+        });
+        const id = (await llamar('POST', '/tickets', { ...nuevoTicket(), solicitante_id: vecino.id })).cuerpo.data.id;
+        const leer = async () => {
+            const filas = await prisma.slaTicket.findMany({ where: { ticket_id: id } });
+            const de = (m: string) => {
+                const f = filas.find((x) => x.metrica === m);
+                if (!f) throw new Error(`sin reloj ${m}`);
+                return f;
+            };
+            return { respuesta: de('RESPUESTA'), resolucion: de('RESOLUCION') };
+        };
+
+        let r = await leer(); // impacto MEDIO y urgencia ALTA = ALTA
+        expect([r.respuesta.objetivo_min, r.resolucion.objetivo_min]).toEqual([60, 480]);
+        expect(r.resolucion.vence_en).not.toBeNull();
+
+        await llamar('PATCH', `/tickets/${id}/asignar`, { tecnico_id: tecnicoId });
+        expect((await leer()).respuesta.detenido_en).toBeNull(); // asignar no es responder
+
+        try {
+            token = await sesion(`tecnico-${sufijo}@prueba.pe`);
+            await llamar('PATCH', `/tickets/${id}/iniciar`);
+            expect((await leer()).respuesta.detenido_en).not.toBeNull();
+            await llamar('PATCH', `/tickets/${id}/espera`, { motivo: 'A la espera del repuesto solicitado' });
+            r = await leer();
+            expect(r.resolucion.corriendo_desde).toBeNull();
+            await llamar('PATCH', `/tickets/${id}/reanudar`);
+            expect((await leer()).resolucion.corriendo_desde).not.toBeNull();
+
+            token = admin;
+            await llamar('PATCH', `/tickets/${id}/clasificacion`, {
+                tipo: 'INCIDENTE', impacto: 'ALTO', urgencia: 'ALTA', motivo: 'Afecta toda la atención',
+            });
+            expect((await leer()).resolucion.objetivo_min).toBe(240);
+
+            // Declarar no laborable el día del vencimiento lo desplaza; quitarlo lo restituye
+            const antes = (await leer()).resolucion.vence_en;
+            if (!antes) throw new Error('sin vencimiento');
+            const dia = new Date(antes.getTime() - 5 * 3_600_000).toISOString().slice(0, 10);
+            await prisma.feriado.deleteMany({ where: { fecha: new Date(`${dia}T00:00:00Z`) } });
+            const alta = await llamar('POST', '/configuracion/sla/feriados', { fecha: dia, nombre: 'Prueba temporal' });
+            expect(alta.status).toBe(200);
+            expect((await leer()).resolucion.vence_en?.getTime()).toBeGreaterThan(antes.getTime());
+            const creado = await prisma.feriado.findUniqueOrThrow({ where: { fecha: new Date(`${dia}T00:00:00Z`) } });
+            await llamar('DELETE', `/configuracion/sla/feriados/${creado.id}`);
+            expect((await leer()).resolucion.vence_en).toEqual(antes);
+
+            const solapado = await llamar('PUT', '/configuracion/sla/horario', {
+                franjas: [{ dia_semana: 1, inicio_min: 465, fin_min: 780 }, { dia_semana: 1, inicio_min: 700, fin_min: 900 }],
+            });
+            expect(solapado.status).toBeGreaterThanOrEqual(400);
+
+            const verSla = async () => ((await llamar('GET', `/tickets/${id}`)).cuerpo.data as unknown as { sla: unknown[] }).sla;
+            expect(await verSla()).toHaveLength(2);
+            token = await sesion(vecino.email);
+            expect(await verSla()).toHaveLength(0);
+        } finally {
+            token = admin;
+        }
+    });
+
     it('recorre el ciclo de un ticket hasta resolverlo', async () => {
         const { cuerpo } = await llamar('POST', '/tickets', nuevoTicket());
         const id = cuerpo.data.id;

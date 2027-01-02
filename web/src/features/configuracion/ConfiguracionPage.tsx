@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import {
     Settings, MapPin, Monitor, Tag,
     Plus, Pencil, CheckCircle2, XCircle,
-    Users, Ticket, Wrench,
+    Users, Ticket, Wrench, CalendarClock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -12,6 +12,7 @@ import {
     useCategoriasProblema, useCambiarEstadoCategoriaProblema, useCrearCategoriaProblema, useActualizarCategoriaProblema,
 } from './hooks/useConfiguracion';
 import { AreaFormModal } from './components/AreaFormModal';
+import { TabSla } from './components/TabSla';
 import { TabServicios } from './components/TabServicios';
 import { CategoriaFormModal } from './components/CategoriaFormModal';
 import type { Area, CategoriaActivo, CategoriaProblema } from './api/configuracion.api';
@@ -19,13 +20,14 @@ import type { Area, CategoriaActivo, CategoriaProblema } from './api/configuraci
 import { ConfirmActionModal } from '../../components/ui/ConfirmActionModal';
 import { PageHeader, Button, Badge, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 
-type Tab = 'areas' | 'categorias-activo' | 'categorias-problema' | 'servicios';
+type Tab = 'areas' | 'categorias-activo' | 'categorias-problema' | 'servicios' | 'sla';
 
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'areas', label: 'Áreas', icon: MapPin },
     { id: 'categorias-activo', label: 'Categorías de activos', icon: Monitor },
     { id: 'categorias-problema', label: 'Categorías de problemas', icon: Tag },
     { id: 'servicios', label: 'Catálogo de servicios', icon: Wrench },
+    { id: 'sla', label: 'Calendario y SLA', icon: CalendarClock },
 ];
 
 export const ConfiguracionPage = () => {
@@ -74,6 +76,7 @@ export const ConfiguracionPage = () => {
             {tabActiva === 'categorias-activo' && <TabCategoriasActivo />}
             {tabActiva === 'categorias-problema' && <TabCategoriasProblema />}
             {tabActiva === 'servicios' && <TabServicios />}
+            {tabActiva === 'sla' && <TabSla />}
         </div>
     );
 };

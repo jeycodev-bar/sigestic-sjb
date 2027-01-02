@@ -1,5 +1,6 @@
 // api/src/modules/ticket/casos-de-uso/colaborar.ts
 // Comentarios y equipo involucrado.
+import { sincronizarRelojes } from '#modules/sla/sla.relojes.js';
 import { transaccionConAvisos } from '#modules/notificacion/notificacion.transaccion.js';
 import { emitirTicketActualizado, emitirNotaInterna } from '#shared/sockets/socketEmitter.js';
 import prisma from '#shared/config/prisma.js';
@@ -57,6 +58,9 @@ export async function agregarComentario(ticketId: string, data: AgregarComentari
             },
             include: { usuario: { select: { id: true, nombre: true, rol: true } } },
         });
+
+        // Una respuesta pública del personal cuenta como primera respuesta
+        if (gestiona && esPublico) await sincronizarRelojes(tx, ticketId, { respondido: true });
 
         // Las notas internas no generan avisos
         const destinatarios = esPublico

@@ -1,4 +1,8 @@
 // api/src/modules/configuracion/configuracion.routes.ts
+import {
+    crearFeriado, eliminarFeriado, feriadoSchema, guardarHorario, guardarObjetivos, horarioSchema,
+    objetivosSchema, obtenerSla,
+} from '#modules/sla/sla.admin.js';
 import { Router } from 'express';
 import { ConfiguracionController } from './configuracion.controller.js';
 import { AuthMiddleware } from '#shared/middlewares/auth.middleware.js';
@@ -45,5 +49,12 @@ router.get('/servicios', ServicioController.obtenerTodos);
 router.post('/servicios', validate(crearServicioSchema), ServicioController.crear);
 router.patch('/servicios/:id', validate(actualizarServicioSchema), ServicioController.actualizar);
 router.patch('/servicios/:id/estado', validate(estadoServicioSchema), ServicioController.cambiarEstado);
+
+// Calendario laboral y objetivos SLA
+router.get('/sla', obtenerSla);
+router.put('/sla/horario', validate(horarioSchema), guardarHorario);
+router.post('/sla/feriados', validate(feriadoSchema), crearFeriado);
+router.delete('/sla/feriados/:id', eliminarFeriado);
+router.put('/sla/objetivos', validate(objetivosSchema), guardarObjetivos);
 
 export default router;

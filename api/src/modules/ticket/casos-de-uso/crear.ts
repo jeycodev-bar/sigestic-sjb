@@ -1,5 +1,6 @@
 // api/src/modules/ticket/casos-de-uso/crear.ts
 // Registro de un ticket.
+import { iniciarRelojes } from '#modules/sla/sla.relojes.js';
 import prisma from '#shared/config/prisma.js';
 import { anioActualLima } from '#shared/utils/fecha.util.js';
 import { emitirTicketNuevo } from '#shared/sockets/socketEmitter.js';
@@ -157,6 +158,8 @@ export async function crearTicket(data: CrearTicketInput) {
                 enviar_email: false,
             });
         }
+
+        await iniciarRelojes(tx, nuevo.id);
 
         return nuevo;
     });

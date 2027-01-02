@@ -1,5 +1,6 @@
 // api/src/modules/ticket/casos-de-uso/consultar.ts
 // Lectura de tickets.
+import { estadoDeReloj } from '#modules/sla/sla.relojes.js';
 import prisma from '#shared/config/prisma.js';
 import { MAX_ADJUNTOS, SELECT_ADJUNTO } from './adjuntos.js';
 import { getPaginationParams, buildPaginatedResponse } from '#shared/utils/pagination.util.js';
@@ -85,6 +86,7 @@ export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioR
                 where: { retirado_en: null },
                 select: SELECT_ADJUNTO,
             },
+            sla: { orderBy: { metrica: 'asc' } },
             evaluacion: {
                 select: { id: true, calificacion: true, comentario: true, fecha: true },
             },
@@ -111,8 +113,16 @@ export async function obtenerTicketPorId(id: string, usuarioId: string, usuarioR
             admite_adjuntos,
             seguimientos: publicos,
             adjuntos: ticket.adjuntos.filter((a) => a.es_publico),
+            sla: [], // los plazos son de gestión interna en esta entrega
         };
     }
 
-    return { ...ticket, admite_adjuntos };
+    const sla = ticket.sla.map((r) => ({
+        metrica: r.metrica,
+        estado: estadoDeReloj(r),
+        objetivo_min: r.objetivo_min,
+        vence_en: r.vence_en,
+        detenido_en: r.detenido_en,
+    }));
+    return { ...ticket, admite_adjuntos, sla };
 }
