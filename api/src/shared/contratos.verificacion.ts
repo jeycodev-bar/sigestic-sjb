@@ -1,5 +1,6 @@
 // Comprobaciones de tipos: si la API deja de cumplir el contrato, falla el typecheck.
 // No genera código en ejecución.
+import type { EstadoSla as EstadoSlaApi } from '#modules/sla/sla.relojes.js';
 import type * as C from '@sigetic/contratos';
 import type { z } from 'zod';
 import type * as P from '#generated/prisma/index.js';
@@ -47,6 +48,8 @@ export type VerificacionesDeContrato = [
     Exigir<Igual<C.GuardarServicioDTO, z.input<typeof crearServicioSchema>>>,
     Exigir<Cumple<Json<Awaited<ReturnType<typeof CatalogoService.obtenerServicios>>>[number], C.ServicioCatalogo>>,
     Exigir<Cumple<Json<Awaited<ReturnType<typeof ServicioService.obtenerTodos>>>[number], C.ServicioAdmin>>,
+    Exigir<Igual<C.MetricaSla, P.MetricaSla>>,
+    Exigir<Igual<C.EstadoSla, EstadoSlaApi>>,
     Exigir<Igual<C.CrearTicketDTO, z.input<typeof crearTicketSchema>>>,
     Exigir<Cumple<Respuesta<'crearTicket'>, C.TicketBase>>,
     Exigir<Cumple<Respuesta<'obtenerTodosLosTickets'>['data'][number], C.Ticket>>,

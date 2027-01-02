@@ -450,6 +450,7 @@ model Ticket {
   adjuntos       AdjuntoTicket[]
   notificaciones Notificacion[]
   evaluacion     Evaluacion?         // Relación 1:1 — un ticket tiene máximo una evaluación
+  sla SlaTicket[]
 
   @@index([solicitante_id])
 
@@ -626,4 +627,61 @@ model Servicio {
 
   @@index([categoria_id])
   @@map("servicios")
+}
+
+// ── SLA ──────────────────────────────────────────────────────────────────────
+enum MetricaSla {
+  RESPUESTA
+  RESOLUCION
+
+  @@map("metrica_sla")
+}
+
+model FranjaLaboral {
+  id         String @id @default(uuid()) @db.Uuid
+  dia_semana Int
+  inicio_min Int
+  fin_min    Int
+
+  @@map("franjas_laborales")
+}
+
+model Feriado {
+  id     String   @id @default(uuid()) @db.Uuid
+  fecha  DateTime @unique @db.Date
+  nombre String
+
+  @@map("feriados")
+}
+
+model ObjetivoSla {
+  id             String     @id @default(uuid()) @db.Uuid
+  tipo           TipoTicket
+  prioridad      Prioridad
+  min_respuesta  Int
+  min_resolucion Int
+
+  @@unique([tipo, prioridad])
+  @@map("objetivos_sla")
+}
+
+// El objetivo se copia al ticket: cambiar la política no altera los anteriores
+model SlaTicket {
+  id              String     @id @default(uuid()) @db.Uuid
+  ticket_id       String     @db.Uuid
+  metrica         MetricaSla
+  tipo            TipoTicket
+  prioridad       Prioridad
+  objetivo_min    Int
+  consumido_seg   Int        @default(0)
+  corriendo_desde DateTime?
+  vence_en        DateTime?
+  detenido_en     DateTime?
+  anulado_en      DateTime?
+
+  ticket Ticket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+
+  @@unique([ticket_id, metrica])
+  @@index([vence_en])
+  @@map("sla_tickets")
 }

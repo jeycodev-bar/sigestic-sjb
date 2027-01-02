@@ -15,6 +15,7 @@ import { useTicketDetalle, useAgregarComentario } from './hooks/useTickets';
 import { EvaluarTicketModal } from './components/EvaluarTicketModal';
 import { VincularActivoModal } from './components/VincularActivoModal';
 import { useAuth } from '../../hooks/useAuth';
+import { TarjetaSla } from './components/TarjetaSla';
 import { AdjuntosTicket } from './components/AdjuntosTicket';
 import { ReclasificarTicketModal } from './components/ReclasificarTicketModal';
 import { TIPO_LABEL, CANAL_LABEL } from './utils/clasificacion';
@@ -250,6 +251,8 @@ export const TicketDetallePage = () => {
                     </button>
                 </div>
             )}
+
+            <TarjetaSla relojes={ticket.sla} />
 
             <AdjuntosTicket
                 ticketId={ticket.id}

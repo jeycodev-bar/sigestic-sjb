@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { TicketService } from './ticket.service.js';
 import { RolUsuario, EstadoTicket, EstadoActivo } from '#generated/prisma/index.js';
 import { NotificacionService } from '#modules/notificacion/notificacion.service.js';
+import { sincronizarRelojes } from '#modules/sla/sla.relojes.js';
 import { emitirTicketActualizado } from '#shared/sockets/socketEmitter.js';
 
 // Los efectos secundarios (socket, notificaciones, logger) se neutralizan: este
@@ -14,6 +15,13 @@ vi.mock('#shared/sockets/socketEmitter.js', () => ({
 
 vi.mock('#modules/notificacion/notificacion.service.js', () => ({
     NotificacionService: { registrar: vi.fn(), despachar: vi.fn() },
+}));
+
+// Los relojes SLA tienen sus propias pruebas (unitarias y de integración)
+vi.mock('#modules/sla/sla.relojes.js', () => ({
+    sincronizarRelojes: vi.fn(),
+    iniciarRelojes: vi.fn(),
+    estadoDeReloj: vi.fn(),
 }));
 
 vi.mock('#shared/utils/logger.util.js', () => ({
@@ -145,6 +153,7 @@ describe('TicketService.tomarTicket', () => {
             },
         });
         expect(prismaMock.seguimientoTicket.create).toHaveBeenCalledOnce();
+        expect(sincronizarRelojes).toHaveBeenCalledWith(expect.anything(), 't1');
         expect(emitirTicketActualizado).toHaveBeenCalledOnce();
     });
 

@@ -1,5 +1,6 @@
 // api/src/modules/ticket/ticket.comun.ts
 // Piezas compartidas por los casos de uso: consultas, concurrencia e historial.
+import { sincronizarRelojes } from '#modules/sla/sla.relojes.js';
 import { NotFoundError, InvalidStateError, ConflictError } from '#shared/errors/index.js';
 import type { EstadoTicket, TipoAccion } from '#generated/prisma/index.js';
 import type { Prisma } from '#generated/prisma/index.js';
@@ -108,6 +109,7 @@ export async function aplicarSiNoCambio(
         data,
     });
     if (count !== 1) throw new ConflictError(MENSAJE_CONFLICTO);
+    await sincronizarRelojes(tx, snapshot.id);
 }
 
 export async function registrarSeguimiento(tx: Tx, input: SeguimientoInput): Promise<void> {
